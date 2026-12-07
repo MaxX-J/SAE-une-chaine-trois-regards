@@ -11,7 +11,7 @@ SAÉ 5D.01 « Une chaîne, trois regards », BUT MMI 3, IUT de Béziers. Trois b
 | Mardi 24/11, matin | Premier daily ; avis du prof sur l'œuvre |
 | Jeudi 26/11, 12h30 | Spec commune, un seul dépôt Moodle pour les six |
 | Vendredi 27/11, 17h | Dossier de binôme, charte éditoriale, bible DA (8 éléments), backlog et plan S50/S2. PDF sur Moodle (backlog : PDF ou lien) |
-| Lundi 07/12 au soir | Nos cas de test partagés : vecteurs 11 à 14, 17 à 19, 28, 29, 31 et scénarios 16, 34, au format commun (branche `feat/vecteurs-communs`, dépôt dans le dépôt commun à faire) |
+| Lundi 07/12 au soir | Nos cas de test partagés : vecteurs 11 à 14, 17 à 19, 28, 29, 31 et scénarios 16, 34, au format commun (PR 97). Déposés dans le dépôt commun le 07/12 (PR 1 de `dyzlek/sae501-chaine-commune`), en attente de l'accord des binômes 1 et 3 |
 | Mercredi 09/12, jeudi 10/12 | Essais à deux, puis jonction à trois |
 | 11 au 15/01 | Finalisation et oral |
 
@@ -76,7 +76,7 @@ Elle fait foi ; elle est dans `docs/spec-commune/README.md` sur `main`.
 | Accès à l'application | Par Tailscale, port séparé du 8080 | Choix de MaxX-J |
 | Modèle | `nvidia/nemotron-3.5-super-vl:free`, secours `openrouter/free` au 3e appel | Choix de MaxX-J, validé par withRen le 26/11 |
 | Docker | Non | Choix de MaxX-J |
-| Stable | Après 3 blocs suivants (repère d'affichage) ; le 07/12, ajout de la seconde condition de la spec v1.1 (5.3) : 60 s sans changement et tous les pairs joignables sur la même tête | Choix de MaxX-J ; ajout proposé par Claude pour suivre la spec, **à valider** |
+| Stable | Après 3 blocs suivants (repère d'affichage) ; le 07/12, ajout de la seconde condition de la spec v1.1 (5.3) : 60 s sans changement et tous les pairs joignables sur la même tête | Choix de MaxX-J ; seconde condition validée par MaxX-J le 07/12 |
 | Limite visiteur | Cookie anonyme, 5 messages par 10 s | Choix de MaxX-J |
 | Sauvegarde | Export JSON quotidien des résultats IA | Choix de MaxX-J |
 | Échec de l'IA | Élément neutre, avec son `status` | Proposé, **à valider** |
@@ -121,9 +121,9 @@ Notes de référence : `docs/test-valeurs/decision.csv`.
 
 ## 9. La suite (semaine du jalon)
 
-1. Fusionner la PR 94 (relue par Claude pour MaxX-J le 07/12, rien de bloquant), puis la PR 96 et `feat/vecteurs-communs`.
-2. Déposer nos cas dans le dépôt commun, par PR, avec l'accord de MaxX-J.
-3. Clés réelles de `noeud-a` et `noeud-c` : `npm run chaine-reelle -- --noeud-a … --noeud-c …`, puis comparer le bloc zéro réel avec les deux autres binômes.
+1. PR 94 fusionnée le 07/12. Reste : relecture par withRen puis fusion des PR 96 et 97 (`feat/vecteurs-communs`).
+2. Nos cas sont déposés dans le dépôt commun (PR 1 de `dyzlek/sae501-chaine-commune`, 07/12) : il manque l'accord des binômes 1 et 3.
+3. Clés réelles : `noeud-b` et `noeud-c` sont dans `infra/chaine-reelle.json`. Il manque `noeud-a` : `npm run chaine-reelle -- --noeud-a <clé>`, puis comparer le bloc zéro réel avec les deux autres binômes.
 4. Mardi 08/12 : premier `GET /status` d'un autre nœud sur Tailscale. Mercredi 09/12 : essai à deux (J01).
 5. Jeudi 10/12 : `npm run horloge` en début de séance, cas rejoués, trois messages par binôme, coupure, redémarrage, puis chaîne réelle (10.3).
 6. Installer le démarrage automatique sur le PC du nœud (`infra/demarrage-auto.ps1`, à lancer par MaxX-J).
