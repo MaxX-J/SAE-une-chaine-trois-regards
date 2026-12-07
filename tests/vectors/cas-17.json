@@ -1,15 +1,19 @@
 {
-  "cas": 17,
-  "titre": "41 messages valides et différents en une minute depuis un même pair",
-  "spec": "8.2",
-  "heure_simulee": 1796889615000,
-  "chaine": [],
-  "note": "Tous envoyés par le même pair, à l’heure simulée, limites remises à zéro. Le 41e reçoit aussi l’en-tête Retry-After.",
+  "version_spec": "1.1",
+  "numero": 17,
+  "nom": "41 messages valides et différents en une minute depuis un même pair",
+  "section": "8.2",
+  "type": "requete",
+  "etat_initial": {
+    "chaine": "genese",
+    "file_d_attente": [],
+    "heure_du_noeud": 1796889615000
+  },
   "etapes": [
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "d9c1487dc6b39225aad75f015be666620824eb342c1037e6870276d383de86c9",
@@ -20,14 +24,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "0d55eb0dc663ea527b919c4220a01db18e5569d3f17cdc19fff9031d57aaa2a1",
@@ -38,14 +41,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "d5463d864ed8917cfee4753989d509acc2621c24aab1f04873504ce86241d032",
@@ -56,14 +58,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "2848945ca5f773bdf351b8f3b0c23dc8e128a81f102e7e50ffe0a3ec70c4355e",
@@ -74,14 +75,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "44da723fc42ffd8d89e2991f55b0ead71c67a11ff2888c0fc69e79ff3c3b0498",
@@ -92,14 +92,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "88a2127d027ce28ea5934cc62db645506f02eb5473103fa255108b120193623e",
@@ -110,14 +109,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "0ab541f27d5bc3a5593381e8e755b5f172f54bf8a9e8f6bfe47a353235710dbc",
@@ -128,14 +126,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "941dba84d523dc29aac893835a408b3f64d9538b34aee8b37c30b3cc25fcc750",
@@ -146,14 +143,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "40d7293b58c892771f2256b409ae8cfff4d90ad639dff768e793e769633ff714",
@@ -164,14 +160,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "fb0953153a85620b85c0326fe581f3d3b65787218ce88beb748b8226aaa8e1c7",
@@ -182,14 +177,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "07c64f63b34361c582a662df7d2e7c90e44c3a812c6ed6d90d1a74ffd7b2ad5e",
@@ -200,14 +194,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "6e021b3b266bddd129cbd7aa74645933d8f19d7303ddb2d0f33ecc8e9d512c45",
@@ -218,14 +211,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "6def9f5770fb17a7f9f945870dcd91ea5a4e5f78db4e42c7481f2ee86aef039c",
@@ -236,14 +228,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "6347617bbb4d1064f80cc0f95606ee4afe347c7a0852ca5dd7a5a10fe151fdaa",
@@ -254,14 +245,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "5d8d8cc9070d5d678e96f5590e564950c4ddb5137da5a984d47cfe89d5bcabe6",
@@ -272,14 +262,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "4eebec11a9b209e7028907db3441bab66428567362bcf40d7d327bf769a1ffbe",
@@ -290,14 +279,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "7fd79d2c4bce0e4e320523ed864fd4653081ec9f0f366f03626f7173af88fb23",
@@ -308,14 +296,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "e22641daa27367f9fef4aeef98ec4c5ef2f5c7ca53b87aae5cc54d06a132550b",
@@ -326,14 +313,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "1b830269b854b0b009a634d5e1237c9fc4e837cec03a66e6b649f1d000d1d933",
@@ -344,14 +330,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "fd44d49a837d6a89f0d93ad7bc471eb975a53f8710b7aa9c606c0d3ec81f0f92",
@@ -362,14 +347,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "12d083132af2005f24524899dabea56ed188611ee9857ce891a09d7da1a95da7",
@@ -380,14 +364,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "a2b2b0d5ed248e189d3d273f3457900989012f97beef6c4ad90cd87102df4b69",
@@ -398,14 +381,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "c40f046fd5f39737c3f4bd3ccbb0be9e9a2f834d5612f79b7d02fbaf2b694e8e",
@@ -416,14 +398,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "cc359e124bd4bbc3722463bde09e7f285b91038dfc444d1b3ceed4d53b7046f4",
@@ -434,14 +415,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "6d5c39cb942c9474389e98615348af557ce7b2d7410192fd1f759527799b99ea",
@@ -452,14 +432,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "2e1e3f995b42bf808015ea7f4af14003b195e2f03af6e77ccd7d5edaaed8db43",
@@ -470,14 +449,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "91b6ab09da30ea41efcdf28f383d69a5975b95e111914cb9ba9094e408e177f4",
@@ -488,14 +466,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "d415a73e9306afdc1d071aadaace282652e1caf516929ac8cb92133459216754",
@@ -506,14 +483,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "20c80197c91798671fe8043bc46289cc406f0a2b8beb263a479d3da547afed30",
@@ -524,14 +500,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "94d1360c001802e8dff5189ddb02d4df0a374efd9b5a24499b3cf589694adbca",
@@ -542,14 +517,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "94b0931165e029e723a1f10ffc9098070cb613620d5de761a487a38b1cb1589d",
@@ -560,14 +534,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "b25b5cd43a5fecae4fd8101eeb52ebe3faca8839840670937154c3d51b675b6f",
@@ -578,14 +551,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "9f326240545ca21182bc04335d4ba295dc77a4de4a307942981bfc4bcc04f81c",
@@ -596,14 +568,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "e4ad3c5319da9c5e610e243f398166c8d3019731e36985b3c7d0e86debd0710b",
@@ -614,14 +585,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "3ee132f7ae1aa6de543b542cba16408ac485df079e2d80a55c1676e0deb7df81",
@@ -632,14 +602,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "247232fbed3fe9892c64def678885ce58ec49417371da47c3d0409eb3ae5c8ae",
@@ -650,14 +619,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "172bb3a520d22c64baf7b397cbe9330d114986990f4d881d1e71c6395a7bbbda",
@@ -668,14 +636,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "72b0c7ee98eb72b21a3f36957093fd7521ee759cf486cb00b9030988dda8acfd",
@@ -686,14 +653,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "2a6739be37573479925755c85a70af902fd7b3d6f7235fb5b1bfd8cbfa9939b3",
@@ -704,14 +670,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "4320b26692a7abdefbda475eb98296edb2dfbdd21e5a591c2894917bc2961584",
@@ -722,14 +687,13 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "50566683ad060db1931d561c9166b216f4dc9654a1f62771441e1d5da19f5abc",
@@ -740,9 +704,10 @@
         }
       },
       "attendu": {
-        "http": 429,
+        "statut": 429,
         "error": "RATE_LIMIT"
       }
     }
-  ]
+  ],
+  "explication": "Tous envoyés depuis la même adresse, limites remises à zéro, à moins de 60 s de l’heure du nœud. Le 41e reçoit 429 et l’en-tête Retry-After. Ce cas peut attendre la S2 (10.0)."
 }

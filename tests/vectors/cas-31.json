@@ -1,0 +1,37 @@
+{
+  "version_spec": "1.1",
+  "numero": 31,
+  "nom": "Contenu qui n’est pas en NFC (e + U+0301), recalculé et signé",
+  "section": "2.1 (M1), 3.1.2",
+  "type": "requete",
+  "etat_initial": {
+    "chaine": "genese",
+    "file_d_attente": [],
+    "heure_du_noeud": 1796889615000
+  },
+  "etapes": [
+    {
+      "requete": {
+        "methode": "POST",
+        "chemin": "/api/v1/messages",
+        "corps": {
+          "version": 1,
+          "id": "0f94001486bbdd9535818824f1c5910d3a4edee89fffbeb511639b49332faa38",
+          "node": "noeud-a",
+          "timestamp": 1796889610000,
+          "content": "Café en terrasse sur les allées.",
+          "signature": "FuTy04lIYSewcuyDNzmcClL8IeqSsv0S9FeqkNcNx0UTXvN4BCPD45wcSsmOrZZQKfCBo4MsWcBrVmf8GcHoBQ=="
+        }
+      },
+      "attendu": {
+        "statut": 201
+      }
+    }
+  ],
+  "mesures": {
+    "content_utf8_hex": "43616665cc8120656e20746572726173736520737572206c657320616c6cc3a965732e",
+    "id_recu": "0f94001486bbdd9535818824f1c5910d3a4edee89fffbeb511639b49332faa38",
+    "id_si_nfc": "de9084950b463c64579396a4830edd8f98ecb8a35df4979b6990cff2c55e6566"
+  },
+  "explication": "Le nœud d’origine met le texte en NFC avant de signer, mais un nœud qui reçoit ne le vérifie pas (2.1, M1) : le message est accepté tel quel. Son id est calculé sur les octets reçus (65 cc 81), pas sur la forme NFC (c3 a9)."
+}

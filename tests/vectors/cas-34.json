@@ -1,0 +1,32 @@
+{
+  "version_spec": "1.1",
+  "numero": 34,
+  "nom": "Horloge à 10 s des deux pairs, messages en file, son créneau arrive",
+  "section": "4.2 (condition 8), 6.4.3",
+  "type": "scenario",
+  "etat_initial": {
+    "chaine": "genese",
+    "file_d_attente": [
+      {
+        "version": 1,
+        "id": "b3bca9b7e87d09c8e6754051d2ec82ce06a3107ebf2f401e6e8945283e71192e",
+        "node": "noeud-a",
+        "timestamp": 1796889603000,
+        "content": "Il pleut sur Béziers ce matin.",
+        "signature": "MDaU5p5ra2cUCfZuZeLzwTu/pAZQEmYH/AGL1c9fv0jQM9GdFIShIfxFq6Kx8ZtVU4+zLMM2++mKECqsdrRhDg=="
+      }
+    ],
+    "pairs": "les deux autres nœuds en marche, à l’heure"
+  },
+  "etapes": [
+    "Avancer l’horloge du nœud testé de 10 s (réglage du poste, ou heure de départ du mode test).",
+    "Attendre un sondage (10 s), puis deux créneaux du nœud testé.",
+    "Essayer d’écrire un message depuis son application.",
+    "Remettre son horloge à l’heure, attendre un sondage et son créneau suivant."
+  ],
+  "attendu": {
+    "pendant_l_ecart": "écart d’environ 10 s affiché avec chaque pair ; aucun bloc produit par le nœud testé, hauteur inchangée chez lui, message toujours dans GET /messages/pending ; l’application ne signe aucun message",
+    "apres_correction": "écart de 2 s au plus avec au moins un pair au sondage suivant ; le nœud produit à son créneau suivant (ou reçoit le bloc d’un autre qui contient le message)"
+  },
+  "explication": "Condition 8 de 4.2 : à plus de 2 s de tous les pairs qui répondent, le nœud cesse de produire et de signer. L’écart se mesure à chaque sondage : time − (t_envoi + t_réception) / 2. Un seul pair à moins de 2 s suffit pour reprendre."
+}

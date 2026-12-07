@@ -1,14 +1,19 @@
 {
-  "cas": 13,
-  "titre": "Bloc 1 de 51 messages valides triés, recalculé",
-  "spec": "3.2.7",
-  "heure_simulee": 1796889615000,
-  "chaine": [],
+  "version_spec": "1.1",
+  "numero": 13,
+  "nom": "Bloc 1 de 51 messages valides triés, recalculé",
+  "section": "3.2.7",
+  "type": "requete",
+  "etat_initial": {
+    "chaine": "genese",
+    "file_d_attente": [],
+    "heure_du_noeud": 1796889615000
+  },
   "etapes": [
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/blocks",
+        "chemin": "/api/v1/blocks",
         "corps": {
           "version": 1,
           "index": 1,
@@ -431,9 +436,10 @@
         }
       },
       "attendu": {
-        "http": 422,
+        "statut": 422,
         "error": "BAD_MESSAGES"
       }
     }
-  ]
+  ],
+  "explication": "51 messages de noeud-a, un par seconde à partir de 1796889550000, triés, recalculés et signés. Un bloc en porte 50 au plus (règle 7). Le corps fait moins de 64 Ko (pas de 413)."
 }

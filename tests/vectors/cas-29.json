@@ -1,0 +1,61 @@
+{
+  "version_spec": "1.1",
+  "numero": 29,
+  "nom": "Le bloc du cas 28 avec les deux messages de même milliseconde inversés, recalculé",
+  "section": "2.2 (M5), 3.2.7",
+  "type": "requete",
+  "etat_initial": {
+    "chaine": "genese",
+    "file_d_attente": [],
+    "heure_du_noeud": 1796889615000
+  },
+  "etapes": [
+    {
+      "requete": {
+        "methode": "POST",
+        "chemin": "/api/v1/blocks",
+        "corps": {
+          "version": 1,
+          "index": 1,
+          "timestamp": 1796889610000,
+          "previous_hash": "9af1db54d0c85ea360676841bb029ce5371987373ad199f80ba7d3f5ba652b08",
+          "producer": "noeud-a",
+          "messages": [
+            {
+              "version": 1,
+              "id": "7dc24045a52f742340076c0a0ca57a247d7d7f127fc30600af89000a9f99b939",
+              "node": "noeud-b",
+              "timestamp": 1796889601000,
+              "content": "Le marché des allées est déjà plein.",
+              "signature": "3jCMnD4RrjF9obYApH0VqZPg0Z4bMF5m1Yq/eKLfXT2sM8ESqjJDlWnYrWy6WUW90sTt37uemCJIYlE2xASgAA=="
+            },
+            {
+              "version": 1,
+              "id": "d9c3d01a1d04c21d5c13d50060804e2fb4c77fef61e01139088ea710768b911a",
+              "node": "noeud-c",
+              "timestamp": 1796889606000,
+              "content": "Odeur de châtaignes grillées place de la Madeleine.",
+              "signature": "Ci+SRDBS1dW67YGI6mFSPVEpeBMoMVqgQImevDwI7e6Lg0Oe503bgejoP2ZOkL3IdvRzMEi0GuKqt4d5sKeHCQ=="
+            },
+            {
+              "version": 1,
+              "id": "427e7c351ce6f2e244d632fad4e1d491d36d55ca7b74ab8bda3c2cc5562cb5d2",
+              "node": "noeud-a",
+              "timestamp": 1796889606000,
+              "content": "Les platanes perdent leurs dernières feuilles.",
+              "signature": "iqxQ5kWTfxYMjp/DMyhTp0arC2oMh7HPPTXpn5Tat085csCGtIQU1wDb1umuXn8DISLEqO6WyxCVrPuvARsKDQ=="
+            }
+          ],
+          "messages_hash": "6b5781dc79fa6c494367f30a03fab8efbba8a2942cb1c540884a587ed3ff74c5",
+          "hash": "02f41dd3f575af5545aa0d73577d29600c8e947af7cb02022c043f5f2d3c6925",
+          "signature": "DOdIn7Fr0LDr4VKTywnTf3LO2T0iXpeIfiDdDfA6PPRIRsAV80Y+ha2MScOLfwXG8xRGmsRHOzGEyh7IUC0aBA=="
+        }
+      },
+      "attendu": {
+        "statut": 422,
+        "error": "BAD_MESSAGES"
+      }
+    }
+  ],
+  "explication": "Mêmes messages que le cas 28, les deux derniers échangés ; messages_hash, hash et signature recalculés sur ce mauvais ordre. Les règles 1 à 6 passent ; le tri strict (timestamp, puis id) de la règle 7 échoue."
+}
