@@ -1,4 +1,6 @@
 // Appels vers les pairs (spec 6.2 à 6.4) : fetch natif, délais de la spec, pas de nouvelle tentative immédiate.
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import type { Bloc, Message } from '../commun/types.js';
 
 export const DELAI_REQUETE = 3_000;
@@ -37,10 +39,29 @@ export function lirePairs(texte: string | undefined, moi: string): Pair[] {
     .filter((p) => p.id !== moi);
 }
 
-/** Hôte d'un pair, pour le reconnaître à son adresse (v1.1). */
+/** Hôte d'un pair : son nom Tailscale ou son adresse IP. */
 export function hotePair(p: Pair): string {
-  return new URL(p.url).hostname;
+  return new URL(p.url).hostname.replace(/^\[|\]$/g, '');
 }
+
+/** Une adresse de boucle locale : réservée au réglage essai (v1.1, 6.1). */
+export function estBoucleLocale(hote: string): boolean {
+  return hote === 'localhost' || hote === '::1' || /^127\./.test(hote);
+}
+
+/** Écrit une adresse IP reçue comme on l'écrit dans la table (sans le préfixe IPv4 dans IPv6). */
+export function normaliserAdresse(ip: string): string {
+  return ip.replace(/^::ffff:/, '');
+}
+
+/** Résout le nom d'un pair en adresses IP. Une adresse IP est gardée telle quelle. */
+export type Resolveur = (hote: string) => Promise<string[]>;
+
+export const resoudreDns: Resolveur = async (hote) => {
+  if (isIP(hote)) return [hote];
+  const res = await lookup(hote, { all: true });
+  return res.map((r) => normaliserAdresse(r.address));
+};
 
 async function appel(url: string, init: RequestInit, delai: number): Promise<Response> {
   return fetch(url, {

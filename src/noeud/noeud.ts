@@ -7,10 +7,21 @@ import { idMessage } from '../commun/empreinte.js';
 import { signer } from '../commun/signature.js';
 import type { ConfigChaine } from '../commun/chaine-config.js';
 import type { Bloc, CodeErreur, Horloge, Message } from '../commun/types.js';
-import { PAGE_BLOCS, type ClientPairs, type Pair, type StatutPair } from './pairs.js';
+import { isIP } from 'node:net';
+import {
+  hotePair,
+  normaliserAdresse,
+  PAGE_BLOCS,
+  resoudreDns,
+  type ClientPairs,
+  type Pair,
+  type Resolveur,
+  type StatutPair,
+} from './pairs.js';
 import type { Stockage } from './stockage.js';
 import {
   dansLaFenetre,
+  FENETRE_MESSAGE,
   schemaMessage,
   verifierBloc,
   verifierChaine,
@@ -70,7 +81,12 @@ export interface OptionsNoeud {
   client: ClientPairs;
   /** Pause entre deux essais au démarrage ; réduite dans les tests. */
   pauseDemarrage?: number;
+  /** Résolution des noms des pairs (DNS par défaut, remplacée dans les tests). */
+  resoudre?: Resolveur;
 }
+
+/** Nom sous lequel on compte une adresse qui n'est pas celle d'un pair (v1.1, 6.1). */
+export const INCONNU = 'inconnu';
 
 export interface EvenementsNoeud {
   /** Un message entre dans la file (créé ici ou reçu). */
@@ -93,6 +109,9 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
   private syncing = false;
   private synchroEnCours: Promise<void> | null = null;
   private readonly tetesIgnorees = new Map<string, number>();
+  private readonly resoudre: Resolveur;
+  /** Table « adresse IP → identifiant » des pairs (v1.1, I3), tenue à jour au rattrapage et au sondage. */
+  private readonly adresses = new Map<string, string>();
 
   constructor(o: OptionsNoeud) {
     super();
@@ -104,6 +123,39 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
     this.clePrivee = o.clePrivee;
     this.client = o.client;
     this.pauseDemarrage = o.pauseDemarrage ?? PAUSE_DEMARRAGE;
+    this.resoudre = o.resoudre ?? resoudreDns;
+    // Une adresse IP écrite dans PEERS est connue tout de suite, sans attendre la résolution.
+    for (const p of this.pairs) {
+      const hote = hotePair(p);
+      if (isIP(hote)) this.adresses.set(hote, p.id);
+    }
+  }
+
+  /**
+   * Résout le nom de chaque pair et met à jour la table « adresse → identifiant » (v1.1, 6.1).
+   * Un nom qui ne se résout pas garde ses anciennes adresses : une coupure du DNS n'efface rien.
+   */
+  async actualiserAdresses(): Promise<void> {
+    await Promise.all(
+      this.pairs.map(async (p) => {
+        try {
+          const ips = await this.resoudre(hotePair(p));
+          for (const [ip, id] of this.adresses)
+            if (id === p.id && !ips.includes(ip)) this.adresses.delete(ip);
+          for (const ip of ips) this.adresses.set(ip, p.id);
+        } catch {
+          this.journal('nom_non_resolu', hotePair(p), p.id);
+        }
+      }),
+    );
+  }
+
+  /**
+   * Qui nous parle, d'après l'adresse IP source de la requête (v1.1, I3).
+   * Une adresse inconnue est comptée à part, sous le nom `inconnu`.
+   */
+  expediteur(ip: string): string {
+    return this.adresses.get(normaliserAdresse(ip)) ?? INCONNU;
   }
 
   get enSynchro(): boolean {
@@ -319,6 +371,7 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
 
   private async rattraper(demarrage: boolean): Promise<void> {
     this.syncing = true;
+    await this.actualiserAdresses();
     let statuts = await this.statutsDesPairs();
     for (let i = 1; demarrage && statuts.length === 0 && i < ESSAIS_DEMARRAGE; i++) {
       await new Promise((r) => setTimeout(r, this.pauseDemarrage));
@@ -355,13 +408,17 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
     await this.recupererFiles(statuts.map((s) => s.pair));
   }
 
-  /** Récupère la file des pairs, sans la fenêtre de 60 s (7.5, 6.4.3). */
+  /**
+   * Récupère la file des pairs (7.5, 6.4.3). Seule la borne future de 3.1.7 s'applique (v1.1, B1) :
+   * un message daté de plus de 60 s dans le futur est sauté sans erreur, un message ancien est pris (cas 22).
+   */
   async recupererFiles(pairs: Pair[] = this.pairs): Promise<void> {
     for (const pair of pairs) {
       const msgs = (await this.client.file(pair)) ?? [];
       for (const brut of msgs) {
         if (!verifierMessage(brut, this.config).ok) continue;
         const m = schemaMessage.parse(brut) as Message;
+        if (m.timestamp >= this.maintenant() + FENETRE_MESSAGE) continue;
         if (this.stockage.messageConnu(m.id) || this.stockage.tailleFile() >= FILE_MAX) continue;
         this.stockage.ajouterEnFile(m, this.maintenant());
         this.emit('message', m);

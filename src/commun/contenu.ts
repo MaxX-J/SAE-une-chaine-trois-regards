@@ -42,7 +42,7 @@ export function problemeContenu(content: string): string | null {
   if (cps.some(estInterdit)) return 'caractere interdit';
   if (estEspaceDeBord(cps[0]!) || estEspaceDeBord(cps[cps.length - 1]!))
     return 'espace au debut ou a la fin';
-  // Après le test des demi-codets : normalize() ne s'applique qu'à un texte bien formé.
-  if (content.normalize('NFC') !== content) return 'pas en forme NFC';
+  // Pas de test NFC ici (v1.1, M1, cas 31) : le résultat dépend de la version d'Unicode du langage.
+  // Le nœud d'origine met le texte en NFC avant de signer (Noeud.creerMessage) ; les autres ne vérifient pas.
   return null;
 }

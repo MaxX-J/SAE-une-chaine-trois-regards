@@ -1,6 +1,6 @@
 // A01 : règles du champ message côté navigateur (web/src/texte.ts), identiques à celles du nœud.
 import { describe, expect, it } from 'vitest';
-import { erreurLocale, longueur, preparer, sansRetourALaLigne } from '../web/src/texte';
+import { erreurLocale, longueur, preparer, sansRetourALaLigne } from '../web/src/texte.js';
 
 describe('champ message', () => {
   it('compte les points de code : 280 emojis tiennent, 281 non', () => {

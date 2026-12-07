@@ -67,10 +67,16 @@ describe('cas 1 à 8 : messages', () => {
     });
   });
 
-  it('4 bis. pas en NFC, retour à la ligne : MESSAGE_LIMITS', async () => {
-    attendre(await postMessage(message('noeud-a', HEURE(), 'Café')), 422, {
-      error: 'MESSAGE_LIMITS',
+  it('31. contenu pas en NFC : accepté tel quel, la NFC ne se vérifie pas à la réception (v1.1, M1)', async () => {
+    const decompose = 'Cafe\u0301 a\u0300 Be\u0301ziers';
+    expect(decompose.normalize('NFC')).not.toBe(decompose);
+    attendre(await postMessage(message('noeud-a', HEURE(), decompose)), 201, {
+      status: 'accepted',
     });
+    expect(noeud.stockage.file(10)[0]?.content).toBe(decompose);
+  });
+
+  it('4 bis. retour à la ligne : MESSAGE_LIMITS', async () => {
     attendre(await postMessage(message('noeud-a', HEURE(), 'a\nb')), 422, {
       error: 'MESSAGE_LIMITS',
     });
@@ -135,6 +141,16 @@ describe('cas 1 à 8 : messages', () => {
     await b.recupererFiles();
     expect(b.stockage.tailleFile()).toBe(1);
   });
+
+  it('la file d’un pair : un message à plus de 60 s dans le futur est sauté (v1.1, B1)', async () => {
+    const reseau = new Map<string, Noeud>();
+    const b = creerNoeud('noeud-b', { horloge, reseau });
+    const a = creerNoeud('noeud-a', { horloge, reseau });
+    a.stockage.ajouterEnFile(message('noeud-a', HEURE() + 61_000, 'Trop tôt'), HEURE());
+    a.stockage.ajouterEnFile(message('noeud-a', HEURE() + 30_000, 'Un peu en avance'), HEURE());
+    await b.recupererFiles();
+    expect(b.stockage.file(10).map((m) => m.content)).toEqual(['Un peu en avance']);
+  });
 });
 
 describe('cas 9 à 14, 18, 23 : blocs', () => {
@@ -198,6 +214,15 @@ describe('cas 9 à 14, 18, 23 : blocs', () => {
     );
   });
 
+  it('le même message deux fois dans un bloc : BAD_MESSAGES, pas DUPLICATE (v1.1, M5)', async () => {
+    const m = message('noeud-a', 1796889601000, 'Deux fois');
+    attendre(
+      await postBloc(bloc(ZERO, 'noeud-a', BLOC1_SPEC.timestamp, [m, m], { trier: false })),
+      422,
+      { error: 'BAD_MESSAGES' },
+    );
+  });
+
   it('14. bloc 2 de noeud-b avec le message du bloc 1 : DUPLICATE', async () => {
     await postBloc(BLOC1_SPEC);
     horloge.t = 1796889625000;
@@ -236,6 +261,53 @@ describe('cas 9 à 14, 18, 23 : blocs', () => {
     const b = bloc(ZERO, 'noeud-a', BLOC1_SPEC.timestamp, [faux]);
     expect(b.messages_hash).toBe(messagesHash([MESSAGE_SPEC.id]));
     attendre(await postBloc(b), 422, { error: 'BAD_SIGNATURE' });
+  });
+});
+
+describe('expéditeur reconnu par son adresse (v1.1, I3)', () => {
+  // supertest appelle depuis 127.0.0.1 : on fait de noeud-a « le pair qui a l'adresse 127.0.0.1 ».
+  const noms = { 'noeud-a': ['127.0.0.1'], 'noeud-c': ['127.0.0.3'] };
+
+  it('le nom d’un pair est résolu en adresse ; une adresse inconnue est « inconnu »', async () => {
+    const b = creerNoeud('noeud-b', { horloge, noms });
+    expect(b.expediteur('::ffff:127.0.0.1')).toBe('inconnu');
+    await b.actualiserAdresses();
+    expect(b.expediteur('::ffff:127.0.0.1')).toBe('noeud-a');
+    expect(b.expediteur('127.0.0.3')).toBe('noeud-c');
+    expect(b.expediteur('100.64.0.9')).toBe('inconnu');
+  });
+
+  it('un bloc accepté est relayé à l’autre pair, pas à son expéditeur (6.4.2)', async () => {
+    const envois: string[] = [];
+    const client = {
+      statut: async () => null,
+      blocs: async () => null,
+      file: async () => null,
+      envoyerMessage: async () => undefined,
+      envoyerBloc: async (p: { id: string }) => void envois.push(p.id),
+    };
+    const b = creerNoeud('noeud-b', { horloge, noms, client });
+    await b.actualiserAdresses();
+    attendre(await request(creerApiNoeud(b)).post('/api/v1/blocks').send(BLOC1_SPEC), 201, {
+      status: 'accepted',
+    });
+    expect(envois).toEqual(['noeud-c']);
+  });
+
+  it('les limites se comptent par pair reconnu, pas par producer ni node', async () => {
+    const b = creerNoeud('noeud-b', { horloge, noms });
+    await b.actualiserAdresses();
+    const apiB = creerApiNoeud(b);
+    // Des messages « de noeud-c » envoyés depuis l'adresse de noeud-a comptent pour noeud-a.
+    for (let i = 0; i < 40; i++) {
+      await request(apiB)
+        .post('/api/v1/messages')
+        .send(message('noeud-c', HEURE() - 1000 + i, `Relais ${i}`));
+    }
+    const r = await request(apiB)
+      .post('/api/v1/messages')
+      .send(message('noeud-a', HEURE(), 'Le 41e de cette adresse'));
+    attendre(r, 429, { error: 'RATE_LIMIT' });
   });
 });
 

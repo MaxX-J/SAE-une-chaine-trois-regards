@@ -1,6 +1,11 @@
 // Palier 1 de la spec (10) : les exemples de la section 2 retrouvés à l'identique.
 import { describe, expect, it } from 'vitest';
-import { construireBlocZero, producteurDu, creneau } from '../src/commun/chaine-config.js';
+import {
+  construireBlocZero,
+  creneau,
+  empreinteCles,
+  producteurDu,
+} from '../src/commun/chaine-config.js';
 import {
   hashBloc,
   idMessage,
@@ -19,6 +24,18 @@ describe('vecteurs de la spec, section 2', () => {
       'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     );
     expect(zero.hash).toBe('9af1db54d0c85ea360676841bb029ce5371987373ad199f80ba7d3f5ba652b08');
+  });
+
+  it('bloc zéro réel, calculé avec les clés de test (v1.1, 2.3.1) : ec91e835…', () => {
+    const empreinte = empreinteCles({
+      'noeud-a': '5bTCJXZw1DH2Dt/gc6q7I3azTjFG1HvkqFYZtrkYa4c=',
+      'noeud-b': 'YEC7uOIARLnYMok+dtOkwb7wwfECNHtipPzsIFqQM0g=',
+      'noeud-c': 'BE9363BJ5YM3PQ6iQI9srAtza72zGwqu09g9gb2614U=',
+    });
+    expect(empreinte).toBe('ee98b5f5955490f7d16442fd8071cfddfcc8f0561f239b4452c567f5db1ba1f9');
+    expect(construireBlocZero(1796889600000, empreinte).hash).toBe(
+      'ec91e835ee5a01baa0d962afa32d8b2a7270e5baeb1c24912866214adaef0a7f',
+    );
   });
 
   it('empreinte du contenu du message de 2.1', () => {

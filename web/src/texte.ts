@@ -1,6 +1,6 @@
 // Règles du champ message côté navigateur. Elles reprennent celles du nœud (src/commun/contenu.ts),
 // pour que le compteur et les refus affichés soient les mêmes que ceux du serveur.
-import { LONGUEUR_MAX, pointsDeCode, problemeContenu } from '../../src/commun/contenu';
+import { LONGUEUR_MAX, pointsDeCode, problemeContenu } from '../../src/commun/contenu.js';
 
 export { LONGUEUR_MAX };
 
