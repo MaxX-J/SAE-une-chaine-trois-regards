@@ -11,7 +11,7 @@ SAÉ 5D.01 « Une chaîne, trois regards », BUT MMI 3, IUT de Béziers. Trois b
 | Mardi 24/11, matin | Premier daily ; avis du prof sur l'œuvre |
 | Jeudi 26/11, 12h30 | Spec commune, un seul dépôt Moodle pour les six |
 | Vendredi 27/11, 17h | Dossier de binôme, charte éditoriale, bible DA (8 éléments), backlog et plan S50/S2. PDF sur Moodle (backlog : PDF ou lien) |
-| Lundi 07/12 au soir | Nos cas de test partagés : vecteurs 11 à 14, 17 à 19, 28, 29, 31 et scénarios 16, 34, au format commun (PR 97). Déposés dans le dépôt commun le 07/12 (PR 1 de `dyzlek/sae501-chaine-commune`), en attente de l'accord des binômes 1 et 3 |
+| Lundi 07/12 au soir | Nos cas de test partagés : vecteurs 11 à 14, 17 à 19, 28, 29, 31 et scénarios 16, 34, au format commun (PR 97, fusionnée le 07/12). Déposés dans le dépôt commun : PR 1 de `dyzlek/sae501-chaine-commune`, fusionnée le 07/12 |
 | Mercredi 09/12, jeudi 10/12 | Essais à deux, puis jonction à trois |
 | 11 au 15/01 | Finalisation et oral |
 
@@ -45,7 +45,7 @@ SAÉ 5D.01 « Une chaîne, trois regards », BUT MMI 3, IUT de Béziers. Trois b
 | Palette | v3.1 (`docs/bible-da/palette.md`, Figma), points ouverts tranchés par MaxX-J le 26/11 ; lumières à tester sur les assets |
 | Tailscale | `noeud-b` et `noeud-c` se joignent : premier essai à deux réussi le 07/12 au soir (blocs produits par chacun, même tête des deux côtés). `noeud-a` absent du tailnet |
 | Nœud (07/12) | N01 à N08 codés (PR 95 et 96 fusionnées). Mode test du processus (10.2), rejeu des cas sur le vrai processus (`npm run cas`), essai à trois sur un PC (`npm run essai:local`), réglage des horloges (`npm run horloge`), ouverture de la chaîne réelle (`npm run chaine-reelle`), relance automatique (`npm run noeud`, D01). Tous les cas rejouables des binômes 2 et 3 passent |
-| IA (07/12) | Worker IA (I01) codé par MaxX-J avec Claude, avancé du 11/12 : lots de 10, 3 appels au plus, réserve de 15 requêtes, chaîne réelle seulement. Essayé contre un faux serveur (`npm run ia:faux`), pas encore contre OpenRouter. PR à relire par withRen |
+| IA (07/12) | Worker IA (I01) codé par MaxX-J avec Claude, avancé du 11/12 : lots de 10, 3 appels au plus, réserve de 15 requêtes, chaîne réelle seulement. Essayé contre un faux serveur (`npm run ia:faux`), pas encore contre OpenRouter. PR 98 relue par withRen et fusionnée le 07/12 |
 
 
 ## 4. La spec en bref
@@ -122,8 +122,8 @@ Notes de référence : `docs/test-valeurs/decision.csv`.
 
 ## 9. La suite (semaine du jalon)
 
-1. PR 94 et 96 fusionnées le 07/12. Reste : relecture par withRen puis fusion de la PR 97 (`feat/vecteurs-communs`) et de celle du worker IA (`feat/worker-ia`).
-2. Nos cas sont déposés dans le dépôt commun (PR 1 de `dyzlek/sae501-chaine-commune`, 07/12) : il manque l'accord des binômes 1 et 3.
+1. PR 94, 96, 97 et 98 fusionnées le 07/12. withRen a relu la 97 et la 98 (il l'a dit à MaxX-J).
+2. Nos cas sont dans le dépôt commun : PR 1 de `dyzlek/sae501-chaine-commune`, fusionnée le 07/12.
 3. Clés réelles : les trois sont dans `infra/chaine-reelle.json` (`noeud-a` reçue le 07/12). Bloc zéro réel calculé chez nous : `440b204e6e00fd97d1d06e95c2691a7334cc239f978fb74558c949dfc987b453`. Reste à le comparer, caractère par caractère, avec celui des deux autres binômes (`npm run chaine-reelle` l'affiche).
 4. Mardi 08/12 : premier `GET /status` d'un autre nœud sur Tailscale. Mercredi 09/12 : essai à deux (J01).
 5. Jeudi 10/12 : `npm run horloge` en début de séance, cas rejoués, trois messages par binôme, coupure, redémarrage, puis chaîne réelle (10.3).
