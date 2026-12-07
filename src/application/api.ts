@@ -22,6 +22,8 @@ export interface OptionsApplication {
   filtre?: Filtre;
   /** 5 messages par 10 s et par visiteur (spec 8.2, choix du binôme). */
   limiteVisiteur?: Limiteur;
+  /** État du worker IA, montré au binôme dans /api/etat. */
+  etatIA?: () => object;
 }
 
 export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): express.Express {
@@ -92,7 +94,7 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
 
   // L'écart d'horloge est affiché au binôme (6.4.3) ; il n'est pas dans GET /status entre nœuds.
   app.get('/api/etat', (_req, res) =>
-    res.json({ ...noeud.statut(), horloge: noeud.etatHorloge() }),
+    res.json({ ...noeud.statut(), horloge: noeud.etatHorloge(), ia: o.etatIA?.() ?? null }),
   );
 
   // Les pages construites par Vite (npm run build:web), servies par le même processus.
