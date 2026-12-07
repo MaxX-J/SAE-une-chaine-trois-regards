@@ -1,0 +1,60 @@
+{
+  "cas": 14,
+  "titre": "Chaîne à la hauteur 1 ; bloc 2 de noeud-b contenant le message du bloc 1",
+  "spec": "3.2.8",
+  "heure_simulee": 1796889625000,
+  "chaine": [
+    {
+      "version": 1,
+      "index": 1,
+      "timestamp": 1796889610000,
+      "previous_hash": "9af1db54d0c85ea360676841bb029ce5371987373ad199f80ba7d3f5ba652b08",
+      "producer": "noeud-a",
+      "messages": [
+        {
+          "version": 1,
+          "id": "b3bca9b7e87d09c8e6754051d2ec82ce06a3107ebf2f401e6e8945283e71192e",
+          "node": "noeud-a",
+          "timestamp": 1796889603000,
+          "content": "Il pleut sur Béziers ce matin.",
+          "signature": "MDaU5p5ra2cUCfZuZeLzwTu/pAZQEmYH/AGL1c9fv0jQM9GdFIShIfxFq6Kx8ZtVU4+zLMM2++mKECqsdrRhDg=="
+        }
+      ],
+      "messages_hash": "4960c0f56cd9d1c72f0cd9788cb50d3ddf89623a8bd6fe6fa4d86d2772d85cab",
+      "hash": "7c8f7209446cda42875929688c6e65510decac8e0119d7cdc7ddf2b5ed5bc6be",
+      "signature": "i8Ahb43JUK56FnatEVe4e4lAEkvmMPOLJzBUhbpvS5YNUk4QlwlJpwweuKtpdC+Mzk/xC4RjE3CYMt4Z+FJsDw=="
+    }
+  ],
+  "etapes": [
+    {
+      "requete": {
+        "methode": "POST",
+        "route": "/api/v1/blocks",
+        "corps": {
+          "version": 1,
+          "index": 2,
+          "timestamp": 1796889623000,
+          "previous_hash": "7c8f7209446cda42875929688c6e65510decac8e0119d7cdc7ddf2b5ed5bc6be",
+          "producer": "noeud-b",
+          "messages": [
+            {
+              "version": 1,
+              "id": "b3bca9b7e87d09c8e6754051d2ec82ce06a3107ebf2f401e6e8945283e71192e",
+              "node": "noeud-a",
+              "timestamp": 1796889603000,
+              "content": "Il pleut sur Béziers ce matin.",
+              "signature": "MDaU5p5ra2cUCfZuZeLzwTu/pAZQEmYH/AGL1c9fv0jQM9GdFIShIfxFq6Kx8ZtVU4+zLMM2++mKECqsdrRhDg=="
+            }
+          ],
+          "messages_hash": "4960c0f56cd9d1c72f0cd9788cb50d3ddf89623a8bd6fe6fa4d86d2772d85cab",
+          "hash": "275227f277265e1ae79b990b2b62494378cdce642a87dbe8fbc0c3096d7d336c",
+          "signature": "9V+LuTm3nY+jQoTTAGG2K2HHE9VVM45KNlxehpHz/JSLwI3T6NNFphhUGhtQwMZW3xtm9R8a6/PqRG8hKZobCA=="
+        }
+      },
+      "attendu": {
+        "http": 422,
+        "error": "DUPLICATE"
+      }
+    }
+  ]
+}

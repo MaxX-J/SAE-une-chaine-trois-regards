@@ -1,0 +1,39 @@
+{
+  "cas": 11,
+  "titre": "Bloc 1 avec producer = noeud-b, recalculé et signé par noeud-b",
+  "spec": "3.2.4",
+  "heure_simulee": 1796889615000,
+  "chaine": [],
+  "etapes": [
+    {
+      "requete": {
+        "methode": "POST",
+        "route": "/api/v1/blocks",
+        "corps": {
+          "version": 1,
+          "index": 1,
+          "timestamp": 1796889610000,
+          "previous_hash": "9af1db54d0c85ea360676841bb029ce5371987373ad199f80ba7d3f5ba652b08",
+          "producer": "noeud-b",
+          "messages": [
+            {
+              "version": 1,
+              "id": "b3bca9b7e87d09c8e6754051d2ec82ce06a3107ebf2f401e6e8945283e71192e",
+              "node": "noeud-a",
+              "timestamp": 1796889603000,
+              "content": "Il pleut sur Béziers ce matin.",
+              "signature": "MDaU5p5ra2cUCfZuZeLzwTu/pAZQEmYH/AGL1c9fv0jQM9GdFIShIfxFq6Kx8ZtVU4+zLMM2++mKECqsdrRhDg=="
+            }
+          ],
+          "messages_hash": "4960c0f56cd9d1c72f0cd9788cb50d3ddf89623a8bd6fe6fa4d86d2772d85cab",
+          "hash": "69c2d242c2299902d090a9c2f10daf0e2d9ff69aabcb33ed598c0b079b5b8db2",
+          "signature": "tVyq1UZdosFcaSisgMe8uDEZe2pVlXHeDjvM3wK4eXv8HTFoIIW4Et/63BVAL7jVznT/hNePzbd4ftsym+L8AA=="
+        }
+      },
+      "attendu": {
+        "http": 422,
+        "error": "WRONG_PRODUCER"
+      }
+    }
+  ]
+}

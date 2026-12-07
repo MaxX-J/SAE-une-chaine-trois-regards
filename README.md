@@ -29,6 +29,7 @@ npm install
 cp .env.example .env   # Windows : copy .env.example .env, puis remplir NODE_SEED
 npm run keygen         # nouvelle graine et clé publique à envoyer aux six
 npm test               # vecteurs et cas de la spec
+npm run build:web      # construit la page d'écriture (web/), servie ensuite sur PORT_APP
 npm run dev            # nœud sur 8080 et API de l'application sur PORT_APP
 ```
 
@@ -37,6 +38,7 @@ npm run dev            # nœud sur 8080 et API de l'application sur PORT_APP
 | `src/commun/` | Textes canoniques, SHA-256, Ed25519, règles du contenu, bloc zéro et clés des deux chaînes |
 | `src/noeud/` | Validation, base SQLite, cinq routes `/api/v1`, choix de chaîne et rattrapage |
 | `src/application/` | API de l'application : filtre de la charte, limite par visiteur, suivi d'un message |
+| `web/` | Page d'écriture (React et Vite) ; `npm run dev:web` pour la développer |
 | `infra/` | `chaine-essai.json`, `chaine-reelle.json` (à remplir), listes du filtre |
 | `tests/` | Vitest : vecteurs et cas de la spec |
 

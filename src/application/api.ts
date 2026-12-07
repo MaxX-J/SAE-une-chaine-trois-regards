@@ -1,6 +1,8 @@
 // API de l'application (tâche A02) : écrire un message et suivre son état.
 // Port séparé du 8080, joignable par Tailscale seulement (dossier, partie 2).
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import { z } from 'zod';
@@ -92,5 +94,9 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
   app.get('/api/etat', (_req, res) =>
     res.json({ ...noeud.statut(), horloge: noeud.etatHorloge() }),
   );
+
+  // Les pages construites par Vite (npm run build:web), servies par le même processus.
+  const pages = fileURLToPath(new URL('../../dist/web/', import.meta.url));
+  if (existsSync(pages)) app.use(express.static(pages));
   return app;
 }
