@@ -1,8 +1,8 @@
-// Le sol : papier, parcs, eau, rues. Tout est posé à z = 0 et n'écrit pas la profondeur :
-// les volumes et les sprites passent toujours devant.
+// Le sol : papier, parcs, eau, trottoirs et chaussées. Tout est posé à z = 0 et n'écrit pas la
+// profondeur : les ombres, les volumes et les sprites passent toujours devant.
 import * as THREE from 'three';
 import type { Ville } from './lire-ville';
-import { hex, SOL, CREPUSCULE } from './couleurs';
+import { hex, SOL, CREPUSCULE, CREP_NUIT, CREP_VOILE, FONDU_QUARTIER } from './couleurs';
 import { MAX_QUARTIERS, type Quartier } from './quartiers';
 
 const TYPES = [
@@ -11,14 +11,24 @@ const TYPES = [
   'eau',
   'cimetiere',
   'champ',
-  'axe',
-  'rue',
-  'rue',
-  'axe',
+  'trottoir',
+  'chaussee',
+  'pieton',
+  'chemin',
   'rail',
 ] as const;
-const LARGEUR_ROUTE: Record<number, number> = { 1: 11, 2: 8, 3: 6, 4: 3.5, 5: 5, 6: 1.6, 7: 3 };
-const TYPE_ROUTE: Record<number, number> = { 1: 5, 2: 5, 3: 6, 4: 6, 5: 7, 6: 8, 7: 9 };
+const NB = TYPES.length;
+/** Demi-largeur de la chaussée par classe de rue (outils/extraire_overture.py), en mètres. */
+export const DEMI_CHAUSSEE: Record<number, number> = {
+  1: 5,
+  2: 3.75,
+  3: 2.75,
+  4: 1.75,
+  5: 2.5,
+  6: 0.8,
+  7: 1.5,
+};
+const TYPE_ROUTE: Record<number, number> = { 1: 6, 2: 6, 3: 6, 4: 6, 5: 7, 6: 8, 7: 9 };
 
 export interface Sol {
   mesh: THREE.Mesh;
@@ -38,7 +48,7 @@ export function construireSol(v: Ville, quartiers: Quartier[], bbox: THREE.Box3)
     }
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   };
-  const m = 3000;
+  const m = 30000;
   quad(
     [
       [bbox.min.x - m, bbox.min.y - m],
@@ -67,14 +77,12 @@ export function construireSol(v: Ville, quartiers: Quartier[], bbox: THREE.Box3)
   };
   polys(v.parc, (a) => (a === 2 ? 3 : a === 3 ? 4 : 1));
   polys(v.eau, () => 2);
-  // Rues : un quadrilatère par tronçon, prolongé d'une demi-largeur pour fermer les angles.
+  // Rues : un quadrilatère par tronçon, prolongé pour fermer les angles. D'abord les trottoirs de
+  // toutes les rues, puis les chaussées par-dessus, les plus grandes en dernier.
   const ordre = Array.from({ length: v.route.n }, (_, i) => i).sort(
     (a, b) => v.route.attr[b]! - v.route.attr[a]!,
   );
-  for (const e of ordre) {
-    const cl = v.route.attr[e]!;
-    const w = (LARGEUR_ROUTE[cl] ?? 4) / 2;
-    const t = TYPE_ROUTE[cl] ?? 6;
+  const ruban = (e: number, w: number, t: number) => {
     for (let i = v.route.debut[e]!; i < v.route.debut[e + 1]! - 1; i++) {
       const ax = v.route.pts[2 * i]!;
       const ay = v.route.pts[2 * i + 1]!;
@@ -97,16 +105,22 @@ export function construireSol(v: Ville, quartiers: Quartier[], bbox: THREE.Box3)
         t,
       );
     }
+  };
+  for (const e of ordre) {
+    const cl = v.route.attr[e]!;
+    if (cl <= 4) ruban(e, (DEMI_CHAUSSEE[cl] ?? 2) + 1.7, 5);
+  }
+  for (const e of ordre) {
+    const cl = v.route.attr[e]!;
+    ruban(e, DEMI_CHAUSSEE[cl] ?? 2, TYPE_ROUTE[cl] ?? 6);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('aType', new THREE.Float32BufferAttribute(type, 1));
   geo.setIndex(idx);
-  const jour = TYPES.map((t) => new THREE.Vector3(...hex(SOL.jour[t])));
-  const nuit = TYPES.map((t) => new THREE.Vector3(...hex(SOL.nuit[t])));
   const uniforms: Record<string, THREE.IUniform> = {
-    uJour: { value: jour },
-    uNuit: { value: nuit },
+    uJour: { value: TYPES.map((t) => new THREE.Vector3(...hex(SOL.jour[t]))) },
+    uNuit: { value: TYPES.map((t) => new THREE.Vector3(...hex(SOL.nuit[t]))) },
     uLum: { value: new Float32Array(MAX_QUARTIERS) },
     uEmoSol: { value: Array.from({ length: MAX_QUARTIERS }, () => new THREE.Vector4()) },
     uGraines: {
@@ -131,8 +145,8 @@ export function construireSol(v: Ville, quartiers: Quartier[], bbox: THREE.Box3)
       }`,
     fragmentShader: /* glsl */ `
       precision highp float;
-      uniform vec3 uJour[10];
-      uniform vec3 uNuit[10];
+      uniform vec3 uJour[${NB}];
+      uniform vec3 uNuit[${NB}];
       uniform float uLum[${MAX_QUARTIERS}];
       uniform vec4 uEmoSol[${MAX_QUARTIERS}];
       uniform vec2 uGraines[${MAX_QUARTIERS}];
@@ -142,16 +156,18 @@ export function construireSol(v: Ville, quartiers: Quartier[], bbox: THREE.Box3)
       vec3 couleur(int q) {
         float s = uLum[q];
         vec3 j = uJour[vType];
-        vec3 c = mix(j, vec3(${hex(CREPUSCULE)
+        vec3 c = mix(mix(j, uNuit[vType], ${CREP_NUIT}), vec3(${hex(CREPUSCULE)
           .map((x) => x.toFixed(4))
-          .join(',')}), 0.38);
+          .join(',')}), ${CREP_VOILE});
         vec3 col = s <= 0.5 ? mix(j, c, s * 2.0) : mix(c, uNuit[vType], s * 2.0 - 1.0);
         vec4 e = uEmoSol[q];
-        float surRue = (vType >= 5 && vType <= 8) ? 1.0 : (vType == 0 ? 0.7 : 0.25);
-        return mix(col, e.rgb, e.a * surRue);
+        // l'émotion du quartier, large et floue : surtout dans les rues, à peine sur le papier ;
+        // moins la nuit, où la moindre teinte vire au violet
+        float force = (vType >= 5 && vType <= 8) ? 1.0 : (vType == 0 ? 0.4 : 0.15);
+        return mix(col, e.rgb, e.a * force * mix(1.0, 0.45, s));
       }
       void main() {
-        // deux quartiers les plus proches : la limite est fondue sur ~150 m (palette, point 2)
+        // les deux quartiers les plus proches : la limite est fondue sur ~200 m
         int q1 = 0;
         int q2 = 0;
         float d1 = 1e20;
@@ -162,9 +178,8 @@ export function construireSol(v: Ville, quartiers: Quartier[], bbox: THREE.Box3)
           if (d < d1) { d2 = d1; q2 = q1; d1 = d; q1 = i; }
           else if (d < d2) { d2 = d; q2 = i; }
         }
-        float t = 0.5 * (1.0 - smoothstep(0.0, 150.0, d2 - d1));
-        vec3 col = mix(couleur(q1), couleur(q2), t);
-        gl_FragColor = vec4(col, 1.0);
+        float t = 0.5 * (1.0 - smoothstep(0.0, ${FONDU_QUARTIER.toFixed(1)}, d2 - d1));
+        gl_FragColor = vec4(mix(couleur(q1), couleur(q2), t), 1.0);
       }`,
   });
   const mesh = new THREE.Mesh(geo, mat);

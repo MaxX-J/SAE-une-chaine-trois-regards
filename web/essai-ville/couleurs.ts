@@ -57,29 +57,65 @@ export const SAISONS = ['printemps', 'ete', 'automne', 'hiver'] as const;
 /** Toits de la palette (matières, de jour). */
 export const TOITS = ['#C46A43', '#DB8F66', '#9E4F33', '#C46A43', '#B85E3D', '#CD7B4E'];
 
+/** Sol (palette « Sol et eau », et la nuit : papier, place, rue, pavé). */
 export const SOL = {
   jour: {
-    papier: '#F6F1E6',
-    rue: '#E8DFCB',
-    axe: '#D6CEBF',
-    parc: '#C9D0A9',
+    papier: '#EFE8D8',
+    parc: '#C9D2A8',
     eau: '#7FB1BD',
-    cimetiere: '#D6D6C4',
-    champ: '#EFE6CC',
+    cimetiere: '#DCDCCB',
+    champ: '#ECE4CC',
+    trottoir: '#E6DECD',
+    chaussee: '#D6CEBF',
+    pieton: '#E8DFCB',
+    chemin: '#DDD3BD',
     rail: '#BFB5A4',
+    berge: '#4F8C9E',
   },
   nuit: {
     papier: '#404253',
-    rue: '#393B4B',
-    axe: '#353646',
-    parc: '#38433F',
-    eau: '#2C4257',
-    cimetiere: '#3E4250',
-    champ: '#434455',
-    rail: '#2F3040',
+    parc: '#353F3E',
+    eau: '#27384D',
+    cimetiere: '#3B3F4C',
+    champ: '#3F4152',
+    trottoir: '#3D3E4D',
+    chaussee: '#393B4B',
+    pieton: '#3D3E4D',
+    chemin: '#353646',
+    rail: '#2E2F3E',
+    berge: '#1F2C3E',
   },
 };
 
-export const CREPUSCULE = '#8A5672'; // 38 % au crépuscule (palette)
+export const CREPUSCULE = '#8A5672'; // voile du crépuscule (palette : 38 %, à retoucher à l'œil)
+/** Crépuscule = versions jour et nuit superposées (ville-vivante.md) : part de la nuit, puis voile. */
+export const CREP_NUIT = '0.45';
+export const CREP_VOILE = '0.12';
+/** Largeur (m) sur laquelle la lumière passe d'un quartier à l'autre. */
+export const FONDU_QUARTIER = 320;
 export const FENETRE_CHAUDE = '#FFA957';
 export const FENETRE_CLAIRE = '#FFE7A8';
+
+/** Tracé la nuit : chaque émotion éclaircie à sa mesure (palette.md, « La nuit »). */
+export const TRACE_NUIT: Record<Emotion, string> = {
+  joie: '#FBE8C2',
+  tristesse: '#7C9FF2',
+  colere: '#DB847F',
+  peur: '#9E8AB9',
+  surprise: '#A8FEF0',
+  degout: '#9AA53A',
+  neutre: '#BDB9B3',
+};
+
+/** Motif du tracé (palette.md) : la couleur ne dit jamais l'émotion seule. */
+export const MOTIF: Record<Emotion, string> = {
+  joie: 'plein, épais',
+  tristesse: 'longs tirets',
+  colere: 'tirets courts',
+  peur: 'points',
+  surprise: 'tiret et point',
+  degout: 'double trait',
+  neutre: 'plein, fin',
+};
+
+export const ENCRE = '#1C2140';

@@ -4,21 +4,26 @@
 // Les arbres, passants et objets du même dessin sont dessinés en un seul appel (InstancedMesh).
 import * as THREE from 'three';
 import { U, ZK } from './projection';
-import { hex, CREPUSCULE } from './couleurs';
+import { hex, CREPUSCULE, CREP_NUIT, CREP_VOILE } from './couleurs';
 
 export interface Dessin {
   id: string;
   jour: THREE.Texture;
+  /** La nuit n'est rastérisée qu'au premier quartier qui s'assombrit : en attendant, le jour. */
   nuit: THREE.Texture;
   /** viewBox du SVG, en px : x, y, largeur, hauteur. */
   vb: [number, number, number, number];
   octets: number;
+  chargerNuit: () => Promise<void>;
 }
 
-async function rasteriser(url: string, echelle: number) {
-  const texte = await (await fetch(url)).text();
+/**
+ * Le SVG arrive en texte, compilé dans le code (import ?raw) : aucune requête réseau vers une
+ * URL data:, ce que la page en ligne refuse (c'était l'erreur « Load failed »).
+ */
+async function rasteriser(texte: string, echelle: number) {
   const m = /viewBox=["']([^"']+)["']/.exec(texte);
-  if (!m) throw new Error(`viewBox absent : ${url}`);
+  if (!m) throw new Error('viewBox absent');
   const vb = m[1]!
     .trim()
     .split(/[\s,]+/)
@@ -28,30 +33,51 @@ async function rasteriser(url: string, echelle: number) {
   const img = new Image();
   img.decoding = 'async';
   img.src = lien;
-  await img.decode();
-  const w = Math.max(1, Math.round(vb[2] * echelle));
-  const h = Math.max(1, Math.round(vb[3] * echelle));
+  try {
+    await img.decode();
+  } finally {
+    URL.revokeObjectURL(lien);
+  }
+  const max = 4096;
+  const k = Math.min(echelle, max / vb[2], max / vb[3]);
+  const w = Math.max(1, Math.round(vb[2] * k));
+  const h = Math.max(1, Math.round(vb[3] * k));
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   canvas.getContext('2d')!.drawImage(img, 0, 0, w, h);
-  URL.revokeObjectURL(lien);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = 4;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.premultiplyAlpha = false;
   return { tex, vb, octets: texte.length };
 }
 
 /** echelle : px de texture par px de SVG (2 = net jusqu'au zoom 2). */
 export async function chargerDessin(
   id: string,
-  urlJour: string,
-  urlNuit: string,
+  svgJour: () => Promise<string>,
+  svgNuit: () => Promise<string>,
   echelle: number,
 ): Promise<Dessin> {
-  const [j, n] = await Promise.all([rasteriser(urlJour, echelle), rasteriser(urlNuit, echelle)]);
-  return { id, jour: j.tex, nuit: n.tex, vb: j.vb, octets: j.octets + n.octets };
+  const j = await rasteriser(await svgJour(), echelle);
+  let enCours: Promise<void> | null = null;
+  const d: Dessin = {
+    id,
+    jour: j.tex,
+    nuit: j.tex,
+    vb: j.vb,
+    octets: j.octets,
+    chargerNuit: () =>
+      (enCours ??= svgNuit()
+        .then((t) => rasteriser(t, echelle))
+        .then((n) => {
+          d.nuit = n.tex;
+          d.octets += n.octets;
+        })),
+  };
+  return d;
 }
 
 /** Quadrilatère debout : l'horizontale de l'écran est (1, −1, 0)/√2, la verticale est z. */
@@ -141,8 +167,11 @@ export function groupeSprites(
       flat varying float vEtat;
       void main() {
         vec4 j = texture2D(uJour, vUv);
-        vec4 c = vec4(mix(j.rgb, vec3(${C}), 0.38), j.a);
-        vec4 col = vEtat <= 0.5 ? mix(j, c, vEtat * 2.0) : mix(c, texture2D(uNuit, vUv), vEtat * 2.0 - 1.0);
+        vec4 n = texture2D(uNuit, vUv);
+        // crépuscule : jour et nuit superposés, voile mauve léger (comme les volumes)
+        vec4 c = mix(j, n, ${CREP_NUIT});
+        c.rgb = mix(c.rgb, vec3(${C}), ${CREP_VOILE});
+        vec4 col = vEtat <= 0.5 ? mix(j, c, vEtat * 2.0) : mix(c, n, vEtat * 2.0 - 1.0);
         if (col.a < 0.02) discard;
         gl_FragColor = vec4(col.rgb, col.a * uOpacite);
       }`,

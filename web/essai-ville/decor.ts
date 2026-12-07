@@ -64,6 +64,7 @@ function tirerPondere(ts: Troncon[], r: () => number) {
 
 export interface Decor {
   platanes: Pose[];
+  lampadaires: Pose[];
   arbresParcs: Pose[][];
   passants: Pose[][];
   mobilier: Pose[][];
@@ -73,7 +74,7 @@ export interface Decor {
 export function placerDecor(
   v: Ville,
   qs: Quartier[],
-  nb: { platanes: number; parcs: number; passants: number; mobilier: number },
+  nb: { platanes: number; lampadaires: number; parcs: number; passants: number; mobilier: number },
   types: { parcs: number; passants: number; mobilier: number },
   rayon = 2600,
 ): Decor {
@@ -101,6 +102,24 @@ export function placerDecor(
   }
   // au-delà du plafond, on en retire au hasard (et pas les derniers axes lus)
   while (platanes.length > nb.platanes) platanes.splice(Math.floor(r() * platanes.length), 1);
+  // Lampadaires : tous les 30 m environ, en quinconce, le long des rues ordinaires et des axes.
+  const lampadaires: Pose[] = [];
+  let cote = 1;
+  for (const t of troncons(v, [1, 2, 3], rayon * 0.8)) {
+    for (let d = 8 + r() * 10; d < t.L; d += 30) {
+      const w = (DEMI_LARGEUR[t.cl] ?? 3) + 0.9;
+      const k = d / t.L;
+      cote = -cote;
+      lampadaires.push(
+        pose({
+          x: t.ax + (t.bx - t.ax) * k + (-(t.by - t.ay) / t.L) * w * cote,
+          y: t.ay + (t.by - t.ay) * k + ((t.bx - t.ax) / t.L) * w * cote,
+        }),
+      );
+    }
+  }
+  while (lampadaires.length > nb.lampadaires)
+    lampadaires.splice(Math.floor(r() * lampadaires.length), 1);
   // Arbres des parcs : tirés dans les polygones de parc proches du centre.
   const arbresParcs: Pose[][] = Array.from({ length: types.parcs }, () => []);
   let essais = 0;
@@ -144,5 +163,5 @@ export function placerDecor(
   const mobilier: Pose[][] = Array.from({ length: types.mobilier }, () => []);
   for (let i = 0; i < nb.mobilier; i++)
     mobilier[Math.floor(r() * types.mobilier)]!.push(pose(surTrottoir(tirer(), r, 0.3)));
-  return { platanes, arbresParcs, passants, mobilier };
+  return { platanes, lampadaires, arbresParcs, passants, mobilier };
 }

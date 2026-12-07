@@ -12,5 +12,6 @@
     "types": ["vite/client"],
     "resolveJsonModule": true
   },
-  "include": ["src", "essai-ville", "../src/commun/contenu.ts"]
+  "include": ["src", "essai-ville", "../src/commun/contenu.ts"],
+  "exclude": ["essai-ville/outils"]
 }

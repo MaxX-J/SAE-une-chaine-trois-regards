@@ -36,3 +36,35 @@ export function lireVille(buf: ArrayBuffer): Ville {
   }
   return out as Ville;
 }
+
+/**
+ * Toits précalculés par outils/toits.ts (squelette droit de chaque emprise).
+ * « TOI1 », n, N nœuds, F, puis debutNoeuds Uint32[n + 1], debutFaces Uint32[n + 1],
+ * nœuds Float32[3N] (x, y, distance au bord), faces Uint16[F] : pour chaque bâtiment,
+ * le nombre de faces (0 = toit plat), puis chaque face : son nombre de sommets et leurs indices
+ * (sous k : sommet k du contour ; à partir de k : nœud intérieur k − i).
+ */
+export interface Toits {
+  debutNoeuds: Uint32Array;
+  debutFaces: Uint32Array;
+  noeuds: Float32Array;
+  faces: Uint16Array;
+}
+
+export function lireToits(buf: ArrayBuffer): Toits {
+  const dv = new DataView(buf);
+  if (new TextDecoder().decode(new Uint8Array(buf, 0, 4)) !== 'TOI1')
+    throw new Error('fichier de toits inconnu');
+  const n = dv.getUint32(4, true);
+  const N = dv.getUint32(8, true);
+  const F = dv.getUint32(12, true);
+  let o = 16;
+  const debutNoeuds = new Uint32Array(buf, o, n + 1);
+  o += 4 * (n + 1);
+  const debutFaces = new Uint32Array(buf, o, n + 1);
+  o += 4 * (n + 1);
+  const noeuds = new Float32Array(buf, o, 3 * N);
+  o += 12 * N;
+  const faces = new Uint16Array(buf, o, F);
+  return { debutNoeuds, debutFaces, noeuds, faces };
+}
