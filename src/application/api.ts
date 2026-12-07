@@ -65,7 +65,8 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
     }
     const r = noeud.creerMessage(texte);
     if (!r.ok) {
-      return r.raison === 'file pleine'
+      // File pleine ou horloge fausse (4.2, condition 8) : le texte est gardé, on réessaie plus tard.
+      return r.raison === 'file pleine' || r.raison === 'horloge'
         ? refus(res, 503, 'indisponible')
         : refus(res, 400, 'longueur', { detail: r.raison });
     }
@@ -88,6 +89,9 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
     });
   });
 
-  app.get('/api/etat', (_req, res) => res.json(noeud.statut()));
+  // L'écart d'horloge est affiché au binôme (6.4.3) ; il n'est pas dans GET /status entre nœuds.
+  app.get('/api/etat', (_req, res) =>
+    res.json({ ...noeud.statut(), horloge: noeud.etatHorloge() }),
+  );
   return app;
 }

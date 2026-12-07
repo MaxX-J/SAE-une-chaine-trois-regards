@@ -175,11 +175,15 @@ describe('persistance (N03)', () => {
     expect(n1.stockage.reserverCreneau(89844481, horloge.t)).toBe(true);
     n1.stockage.fermer();
 
-    horloge.t -= 5000; // l'horloge recule : l'horodatage doit quand même croître
+    // L'horloge recule de 5 s : plus d'1 s sous le dernier timestamp, on ne signe pas (v1.1, 2.1).
+    horloge.t -= 5000;
     const n2 = creerNoeud('noeud-b', { horloge, chemin });
     expect(n2.stockage.hauteur()).toBe(2);
     expect(n2.stockage.tailleFile()).toBe(1);
     expect(n2.stockage.reserverCreneau(89844481, horloge.t)).toBe(false);
+    expect(n2.creerMessage('Trop tôt')).toEqual({ ok: false, raison: 'horloge' });
+    // Moins d'1 s de recul : on signe, et l'horodatage croît quand même (dernier + 1).
+    horloge.t += 4500;
     const apres = n2.creerMessage('Après');
     if (!apres.ok || !cree.ok) throw new Error('création refusée');
     expect(apres.message.timestamp).toBe(cree.message.timestamp + 1);

@@ -1,5 +1,6 @@
-// Appels vers les pairs (spec 6.2 à 6.4) : fetch natif, délais de la spec, pas de nouvelle tentative immédiate.
+// Appels vers les pairs (spec 6.2 à 6.4) : node:http, délais de la spec, pas de nouvelle tentative immédiate.
 import { lookup } from 'node:dns/promises';
+import { request } from 'node:http';
 import { isIP } from 'node:net';
 import type { Bloc, Message } from '../commun/types.js';
 
@@ -63,11 +64,44 @@ export const resoudreDns: Resolveur = async (hote) => {
   return res.map((r) => normaliserAdresse(r.address));
 };
 
-async function appel(url: string, init: RequestInit, delai: number): Promise<Response> {
-  return fetch(url, {
-    ...init,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    signal: AbortSignal.timeout(delai),
+interface ReponseHttp {
+  status: number;
+  json(): unknown;
+}
+
+/**
+ * Une requête HTTP vers un pair, avec le délai de la spec. `adresseLocale` fixe l'adresse d'où part
+ * la requête : en mode test, chaque nœud envoie depuis sa propre adresse 127.0.0.x, pour que le
+ * receveur le reconnaisse (v1.1, 6.1). Sur Tailscale, on la laisse au système.
+ */
+function appel(
+  url: string,
+  methode: 'GET' | 'POST',
+  corps: string | undefined,
+  delai: number,
+  adresseLocale?: string,
+): Promise<ReponseHttp> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      {
+        method: methode,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        signal: AbortSignal.timeout(delai),
+        ...(adresseLocale ? { localAddress: adresseLocale } : {}),
+      },
+      (res) => {
+        const morceaux: Buffer[] = [];
+        res.on('data', (m: Buffer) => morceaux.push(m));
+        res.on('end', () => {
+          const texte = Buffer.concat(morceaux).toString('utf8');
+          resolve({ status: res.statusCode ?? 0, json: () => JSON.parse(texte) as unknown });
+        });
+        res.on('error', reject);
+      },
+    );
+    req.on('error', reject);
+    req.end(corps);
   });
 }
 
@@ -80,51 +114,50 @@ export interface ClientPairs {
 }
 
 /** Client HTTP réel. Toute erreur réseau donne null : un pair muet n'arrête rien. */
-export const clientHttp: ClientPairs = {
-  async statut(p) {
-    try {
-      const r = await appel(`${p.url}/status`, { method: 'GET' }, DELAI_REQUETE);
-      return r.status === 200 ? ((await r.json()) as StatutPair) : null;
-    } catch {
-      return null;
-    }
-  },
-  async blocs(p, depuis, limite) {
-    try {
-      const r = await appel(
-        `${p.url}/blocks?from=${depuis}&limit=${limite}`,
-        { method: 'GET' },
-        DELAI_BLOCS,
-      );
-      if (r.status !== 200) return null;
-      const corps = (await r.json()) as { blocks?: unknown };
-      return Array.isArray(corps.blocks) ? corps.blocks : null;
-    } catch {
-      return null;
-    }
-  },
-  async file(p) {
-    try {
-      const r = await appel(`${p.url}/messages/pending`, { method: 'GET' }, DELAI_REQUETE);
-      if (r.status !== 200) return null;
-      const corps = (await r.json()) as { messages?: unknown };
-      return Array.isArray(corps.messages) ? corps.messages : null;
-    } catch {
-      return null;
-    }
-  },
-  async envoyerMessage(p, m) {
-    await appel(
-      `${p.url}/messages`,
-      { method: 'POST', body: JSON.stringify(m) },
-      DELAI_REQUETE,
-    ).catch(() => undefined);
-  },
-  async envoyerBloc(p, b) {
-    await appel(
-      `${p.url}/blocks`,
-      { method: 'POST', body: JSON.stringify(b) },
-      DELAI_REQUETE,
-    ).catch(() => undefined);
-  },
-};
+/**
+ * Client HTTP réel. Toute erreur réseau donne null : un pair muet n'arrête rien.
+ * `adresseLocale` : voir `appel` (mode test sur un seul PC).
+ */
+export function creerClientHttp(adresseLocale?: string): ClientPairs {
+  const get = (url: string, delai: number) => appel(url, 'GET', undefined, delai, adresseLocale);
+  const post = (url: string, corps: unknown) =>
+    appel(url, 'POST', JSON.stringify(corps), DELAI_REQUETE, adresseLocale);
+  return {
+    async statut(p) {
+      try {
+        const r = await get(`${p.url}/status`, DELAI_REQUETE);
+        return r.status === 200 ? (r.json() as StatutPair) : null;
+      } catch {
+        return null;
+      }
+    },
+    async blocs(p, depuis, limite) {
+      try {
+        const r = await get(`${p.url}/blocks?from=${depuis}&limit=${limite}`, DELAI_BLOCS);
+        if (r.status !== 200) return null;
+        const corps = r.json() as { blocks?: unknown };
+        return Array.isArray(corps.blocks) ? corps.blocks : null;
+      } catch {
+        return null;
+      }
+    },
+    async file(p) {
+      try {
+        const r = await get(`${p.url}/messages/pending`, DELAI_REQUETE);
+        if (r.status !== 200) return null;
+        const corps = r.json() as { messages?: unknown };
+        return Array.isArray(corps.messages) ? corps.messages : null;
+      } catch {
+        return null;
+      }
+    },
+    async envoyerMessage(p, m) {
+      await post(`${p.url}/messages`, m).catch(() => undefined);
+    },
+    async envoyerBloc(p, b) {
+      await post(`${p.url}/blocks`, b).catch(() => undefined);
+    },
+  };
+}
+
+export const clientHttp: ClientPairs = creerClientHttp();

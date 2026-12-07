@@ -1,4 +1,4 @@
-# Point du binôme 2 (noeud-b), mis à jour le 26/11/2026
+# Point du binôme 2 (noeud-b), mis à jour le 07/12/2026
 
 Historique détaillé : `docs/suivi/journal/`. Règles pour Claude : `CLAUDE.md`.
 
@@ -69,7 +69,7 @@ Elle fait foi ; elle est dans `docs/spec-commune/README.md` sur `main`.
 | Œuvre | BD non gardée. **Balades dans Béziers** : chaque message est une balade, toutes forment une seule carte. **Rendu C** : toute la ville en 2,5D, repères détaillés, jour et nuit | Choisi le 25/11 ; d'après MaxX-J, le « rendu B » noté le matin était une erreur ; confirmé par withRen. Avis des enseignants à demander |
 | Valeurs | Décrivent le message, pas le dessin | Validé à deux |
 | Dépôt | Public | Choix de MaxX-J |
-| Répartition (indicative) | MaxX-J : nœud et chaîne. withRen : IA et œuvre. Application à deux | Validée |
+| Répartition (indicative) | MaxX-J : nœud et chaîne. withRen : IA et œuvre. Application à deux. **07/12 :** withRen a codé N01 à N04, N06, N07 et A02 ; restent à MaxX-J N05, N08 et D01 | Validée ; nouvelle répartition validée par MaxX-J le 07/12 (journal) |
 | Œuvre, 26/11 | Une seule chaîne de balades ; jour, crépuscule, nuit gardés ; émotion du quartier au sol et sur les toits ; bâtiments visités : étages et teinte chaude ; masqué = volet fermé ; traînée à calibrer ; `ambiance` retirée (huit valeurs) ; zigzag dans la rue ; `absurdite` = objet incongru ; pas d'interrupteur « toujours de jour » | Choix de MaxX-J, validés par withRen le 26/11 (journal du 26/11) |
 | Machine le 10/12 | PC de MaxX-J, secours PC de withRen | Choix de MaxX-J le 26/11, validé par withRen |
 | Accès à l'application | Par Tailscale, port séparé du 8080 | Choix de MaxX-J |

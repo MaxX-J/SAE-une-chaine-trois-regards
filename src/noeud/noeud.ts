@@ -1,14 +1,26 @@
-// Le module chaîne (dossier, partie 2) : réception, création de messages, choix de chaîne, rattrapage.
-// La production de blocs (N05) et le sondage de 10 s (N08) s'appuient sur cette classe.
+// Le module chaîne (dossier, partie 2) : réception, création de messages, choix de chaîne, rattrapage,
+// production de blocs à notre créneau (N05) et sondage de 10 s avec écart d'horloge (N08).
 import { EventEmitter } from 'node:events';
 import type { KeyObject } from 'node:crypto';
 import { problemeContenu } from '../commun/contenu.js';
 import { idMessage } from '../commun/empreinte.js';
 import { signer } from '../commun/signature.js';
-import type { ConfigChaine } from '../commun/chaine-config.js';
+import { creneau, producteurDu, type ConfigChaine } from '../commun/chaine-config.js';
 import type { Bloc, CodeErreur, Horloge, Message } from '../commun/types.js';
 import { isIP } from 'node:net';
 import {
+  construireBloc,
+  debutCreneauSuivant,
+  DEBUT_PRODUCTION,
+  ECART_MAX,
+  ecartHorloge,
+  FIN_SIGNATURE,
+  positionDansLeCreneau,
+  prochaineTentative,
+  type ResultatProduction,
+} from './production.js';
+import {
+  DELAI_REQUETE,
   hotePair,
   normaliserAdresse,
   PAGE_BLOCS,
@@ -22,6 +34,7 @@ import type { Stockage } from './stockage.js';
 import {
   dansLaFenetre,
   FENETRE_MESSAGE,
+  MESSAGES_PAR_BLOC,
   schemaMessage,
   verifierBloc,
   verifierChaine,
@@ -95,7 +108,16 @@ export interface EvenementsNoeud {
   bloc: [Bloc];
   /** La chaîne a été remplacée à partir de cet index (fourche ou rattrapage). */
   chaine: [number];
+  /** Résultat d'une tentative de production (4.2). */
+  production: [ResultatProduction];
+  /** L'horloge devient fausse (false) ou redevient bonne (true) (4.2, condition 8). */
+  horloge: [boolean];
 }
+
+/** Toutes les 10 s : statut des pairs, rattrapage si besoin, puis leur file (6.4.3). */
+export const PERIODE_SONDAGE = 10_000;
+/** Pause entre deux tentatives dans la fenêtre de notre créneau (file vide, pair muet). */
+const PAUSE_TENTATIVE = 1_000;
 
 export class Noeud extends EventEmitter<EvenementsNoeud> {
   readonly id: string;
@@ -112,6 +134,14 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
   private readonly resoudre: Resolveur;
   /** Table « adresse IP → identifiant » des pairs (v1.1, I3), tenue à jour au rattrapage et au sondage. */
   private readonly adresses = new Map<string, string>();
+  /** Dernier écart d'horloge mesuré avec chaque pair, en ms (6.4.3). */
+  private readonly ecarts = new Map<string, number>();
+  /** Condition 8 de 4.2 : faux quand on est à plus de 2 s de tous les pairs qui répondent. */
+  private horlogeBonne = true;
+  private productionEnCours = false;
+  private sondageEnCours = false;
+  private minuteurProduction: NodeJS.Timeout | null = null;
+  private minuteurSondage: NodeJS.Timeout | null = null;
 
   constructor(o: OptionsNoeud) {
     super();
@@ -262,6 +292,13 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
     const pb = problemeContenu(content);
     if (pb) return { ok: false, raison: pb };
     if (this.stockage.tailleFile() >= FILE_MAX) return { ok: false, raison: 'file pleine' };
+    // Condition 8 de 4.2 : horloge à plus de 2 s de tous les pairs, on ne signe plus de message.
+    if (!this.horlogeBonne) return { ok: false, raison: 'horloge' };
+    // 2.1 : horloge reculée de plus d'1 s sous le dernier timestamp émis, on ne signe pas et on attend.
+    if (this.maintenant() < this.stockage.dernierHorodatage() - 1_000) {
+      this.journal('horloge_reculee', `dernier timestamp ${this.stockage.dernierHorodatage()}`);
+      return { ok: false, raison: 'horloge' };
+    }
     const timestamp = this.stockage.prochainHorodatage(this.maintenant());
     const id = idMessage({ node: this.id, timestamp, content });
     const message: Message = {
@@ -284,21 +321,193 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
 
   // ---------- Choix de chaîne et rattrapage (spec 5 et 7) ----------
 
-  /** Interroge les pairs en parallèle. Un pair d'un autre bloc zéro est ignoré et journalisé (6.2). */
+  /**
+   * Interroge les pairs en parallèle (délai de 3 s chacun). Un pair d'un autre bloc zéro est ignoré
+   * et journalisé (6.2). Chaque réponse mesure aussi l'écart d'horloge avec ce pair (6.4.3).
+   */
   async statutsDesPairs(): Promise<{ pair: Pair; statut: StatutPair }[]> {
     const res = await Promise.all(
-      this.pairs.map(async (pair) => ({ pair, statut: await this.client.statut(pair) })),
+      this.pairs.map(async (pair) => {
+        const envoi = this.maintenant();
+        const statut = await this.client.statut(pair);
+        return { pair, statut, envoi, reception: this.maintenant() };
+      }),
     );
     const joignables: { pair: Pair; statut: StatutPair }[] = [];
-    for (const { pair, statut } of res) {
+    for (const { pair, statut, envoi, reception } of res) {
       if (!statut) continue;
       if (statut.genesis_hash !== this.config.blocZero.hash) {
         this.journal('pair_ignore', `genesis_hash different : ${statut.genesis_hash}`, pair.id);
         continue;
       }
+      if (typeof statut.time === 'number') {
+        this.ecarts.set(pair.id, ecartHorloge(statut.time, envoi, reception));
+      }
       joignables.push({ pair, statut });
     }
+    this.jugerHorloge(joignables.map(({ pair }) => pair.id));
     return joignables;
+  }
+
+  /**
+   * Condition 8 de 4.2 : notre horloge est fausse si elle est à plus de 2 s de TOUS les pairs qui
+   * viennent de répondre. Elle redevient bonne dès qu'un pair est à 2 s au plus.
+   * Si personne ne répond, on ne change rien : l'isolement est déjà traité par la condition 4.
+   */
+  private jugerHorloge(repondants: string[]): void {
+    if (repondants.length === 0) return;
+    const bonne = repondants.some((id) => Math.abs(this.ecarts.get(id) ?? Infinity) <= ECART_MAX);
+    if (bonne === this.horlogeBonne) return;
+    this.horlogeBonne = bonne;
+    const detail = repondants.map((id) => `${id} ${Math.round(this.ecarts.get(id) ?? NaN)} ms`);
+    this.journal(bonne ? 'horloge_bonne' : 'horloge_fausse', detail.join(', '));
+    this.emit('horloge', bonne);
+  }
+
+  /** Pour l'application : l'état de l'horloge et le dernier écart mesuré avec chaque pair. */
+  etatHorloge(): { bonne: boolean; ecarts: Record<string, number> } {
+    return {
+      bonne: this.horlogeBonne,
+      ecarts: Object.fromEntries([...this.ecarts].map(([id, e]) => [id, Math.round(e)])),
+    };
+  }
+
+  // ---------- Production d'un bloc à notre créneau (spec 4.2, N05) ----------
+
+  /** Conditions de 4.2 vérifiables sans réseau. Renvoie la première qui manque, ou null. */
+  private conditionLocaleManquante(maintenant: number): ResultatProduction | null {
+    const c = creneau(maintenant);
+    if (producteurDu(maintenant) !== this.id) return 'pas_mon_creneau'; // 1
+    const position = positionDansLeCreneau(maintenant);
+    if (position < DEBUT_PRODUCTION) return 'trop_tot';
+    if (position >= FIN_SIGNATURE) return 'trop_tard';
+    if (this.syncing) return 'syncing'; // 4
+    if (this.stockage.tailleFile() === 0) return 'file_vide'; // 2
+    if (c <= this.stockage.dernierCreneauSigne()) return 'deja_signe'; // 3
+    const tete = this.stockage.tete();
+    if (tete.producer === this.id) return 'dernier_bloc_a_moi'; // 5
+    if (c <= creneau(tete.timestamp)) return 'tete_plus_recente'; // 7
+    if (!this.horlogeBonne) return 'horloge'; // 8
+    return null;
+  }
+
+  /**
+   * Une tentative de production. Toutes les conditions de 4.2 sont revérifiées après l'appel
+   * réseau, car un bloc a pu arriver ou le créneau finir pendant l'attente (condition 6).
+   * Le créneau est enregistré sur disque AVANT la signature (condition 3) ; le bloc est validé
+   * par nos propres règles 1 à 10 de 3.2 avant d'être ajouté (auto-vérification, B2).
+   */
+  async tenterProduction(): Promise<ResultatProduction> {
+    if (this.productionEnCours) return 'en_cours';
+    this.productionEnCours = true;
+    try {
+      const avant = this.conditionLocaleManquante(this.maintenant());
+      if (avant) return avant;
+
+      // Condition 4 : au moins un pair répond, aucun n'annonce une chaîne strictement meilleure.
+      const statuts = await this.statutsDesPairs();
+      if (statuts.length === 0) return 'isole';
+      if (this.meilleursPairs(statuts).length > 0) {
+        void this.synchroniser();
+        return 'chaine_meilleure';
+      }
+
+      const maintenant = this.maintenant(); // condition 6 : timestamp = notre heure actuelle
+      const apres = this.conditionLocaleManquante(maintenant);
+      if (apres) return apres;
+      if (!this.stockage.reserverCreneau(creneau(maintenant), maintenant)) return 'deja_signe';
+
+      const tete = this.stockage.tete();
+      const messages = this.stockage.file(MESSAGES_PAR_BLOC); // les plus anciens d'abord
+      const bloc = construireBloc(tete, this.id, maintenant, messages, this.clePrivee);
+      const v = verifierBloc(bloc, tete, this.contexteReception());
+      if (!v.ok) {
+        // On ne l'ajoute pas, on ne l'envoie pas, les messages restent en file.
+        this.journal('bloc_auto_refuse', `${v.code} ${v.detail} (bloc ${bloc.index})`);
+        return 'bloc_invalide';
+      }
+      this.stockage.ajouterBloc(bloc, maintenant);
+      this.journal('bloc_produit', `bloc ${bloc.index}, ${messages.length} messages, ${bloc.hash}`);
+      this.emit('bloc', bloc);
+      this.diffuserBloc(bloc);
+      return 'produit';
+    } finally {
+      this.productionEnCours = false;
+    }
+  }
+
+  // ---------- Sondage de 10 s (spec 6.4.3, N08) ----------
+
+  /**
+   * Un sondage : noms des pairs, statut et écart d'horloge, rattrapage si un pair est strictement
+   * meilleur, puis lecture de leur file pour récupérer un message dont l'envoi a échoué (cas 25).
+   */
+  async sonder(): Promise<void> {
+    if (this.sondageEnCours || this.syncing) return;
+    this.sondageEnCours = true;
+    try {
+      await this.actualiserAdresses();
+      const statuts = await this.statutsDesPairs();
+      if (statuts.length === 0) return;
+      if (this.meilleursPairs(statuts).length > 0) {
+        await this.synchroniser(); // le rattrapage lit aussi les files à la fin (7.5)
+        return;
+      }
+      await this.recupererFiles(statuts.map(({ pair }) => pair));
+    } finally {
+      this.sondageEnCours = false;
+    }
+  }
+
+  // ---------- Les deux boucles ----------
+
+  /** Lance le sondage toutes les 10 s et la production à chacun de nos créneaux. */
+  demarrer(): void {
+    this.arreter();
+    this.minuteurSondage = setInterval(() => void this.sonder(), PERIODE_SONDAGE);
+    this.planifierProduction();
+  }
+
+  arreter(): void {
+    if (this.minuteurSondage) clearInterval(this.minuteurSondage);
+    if (this.minuteurProduction) clearTimeout(this.minuteurProduction);
+    this.minuteurSondage = null;
+    this.minuteurProduction = null;
+  }
+
+  /**
+   * Programme la prochaine tentative. Dans la fenêtre de notre créneau, une tentative sans bloc
+   * (file vide, pair muet, rattrapage) est refaite 1 s plus tard, tant qu'il reste le temps d'un
+   * appel de 3 s avant la 15e seconde. Sinon, on attend notre prochain créneau.
+   */
+  private planifierProduction(apres?: ResultatProduction): void {
+    const maintenant = this.maintenant();
+    let quand = prochaineTentative(maintenant, this.id);
+    const reessayer =
+      apres !== undefined &&
+      !['produit', 'deja_signe', 'dernier_bloc_a_moi', 'tete_plus_recente'].includes(apres) &&
+      producteurDu(maintenant) === this.id &&
+      positionDansLeCreneau(maintenant) + PAUSE_TENTATIVE < FIN_SIGNATURE - DELAI_REQUETE;
+    if (reessayer) quand = maintenant + PAUSE_TENTATIVE;
+    else if (apres !== undefined && quand <= maintenant) {
+      // La tentative de ce créneau est faite : on vise le suivant.
+      quand = prochaineTentative(debutCreneauSuivant(maintenant), this.id);
+    }
+    this.minuteurProduction = setTimeout(
+      () => {
+        void this.tenterProduction()
+          .then((r) => {
+            this.emit('production', r);
+            return r;
+          })
+          .catch((e: unknown) => {
+            this.journal('panne_production', String(e));
+            return 'bloc_invalide' as const;
+          })
+          .then((r) => this.planifierProduction(r));
+      },
+      Math.max(0, quand - maintenant),
+    );
   }
 
   /** Pairs qui annoncent une chaîne strictement meilleure que la nôtre, la meilleure d'abord. */

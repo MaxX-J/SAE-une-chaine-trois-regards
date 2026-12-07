@@ -8,7 +8,7 @@ import { horlogeSysteme } from './commun/types.js';
 import { lireConfig } from './config.js';
 import { creerApiApplication } from './application/api.js';
 import { Noeud } from './noeud/noeud.js';
-import { clientHttp, estBoucleLocale, hotePair, lirePairs } from './noeud/pairs.js';
+import { creerClientHttp, estBoucleLocale, hotePair, lirePairs } from './noeud/pairs.js';
 import { creerApiNoeud } from './noeud/routes.js';
 import { Stockage } from './noeud/stockage.js';
 
@@ -46,7 +46,8 @@ const noeud = new Noeud({
   stockage,
   horloge: horlogeSysteme,
   pairs,
-  client: clientHttp,
+  // Mode test sur un seul PC : on envoie depuis notre propre adresse 127.0.0.x (v1.1, 6.1).
+  client: creerClientHttp(estBoucleLocale(cfg.HOST_NODE) ? cfg.HOST_NODE : undefined),
 });
 
 noeud.on('bloc', (b) =>
@@ -66,12 +67,28 @@ creerApiApplication(noeud).listen(cfg.PORT_APP, cfg.HOST_APP, () =>
   log.info({ port: cfg.PORT_APP }, "API de l'application prête"),
 );
 
-// Au démarrage, le nœud entre en rattrapage (spec 7).
-void noeud
-  .synchroniser(true)
-  .then(() => log.info({ hauteur: stockage.hauteur() }, 'rattrapage terminé'));
+// Production (N05) : on écrit chaque bloc produit, et chaque tentative empêchée pour une raison
+// qui mérite l'attention (pas les tentatives ordinaires : file vide, pas notre créneau).
+const ORDINAIRES = new Set(['produit', 'file_vide', 'pas_mon_creneau', 'trop_tot', 'en_cours']);
+noeud.on('production', (r) => {
+  if (!ORDINAIRES.has(r)) log.warn({ raison: r, hauteur: stockage.hauteur() }, 'pas de bloc');
+});
+// Condition 8 de 4.2 : l'écart d'horloge est montré au binôme dans la console (6.4.3).
+noeud.on('horloge', (bonne) => {
+  const etat = noeud.etatHorloge();
+  if (bonne) log.info(etat, 'horloge de nouveau d’accord avec un pair : production reprise');
+  else
+    log.error(etat, 'horloge à plus de 2 s de tous les pairs : production et signature arrêtées');
+});
+
+// Au démarrage, le nœud entre en rattrapage (spec 7), puis lance le sondage et la production.
+void noeud.synchroniser(true).then(() => {
+  log.info({ hauteur: stockage.hauteur() }, 'rattrapage terminé');
+  noeud.demarrer();
+});
 
 const arreter = () => {
+  noeud.arreter();
   stockage.fermer();
   process.exit(0);
 };
