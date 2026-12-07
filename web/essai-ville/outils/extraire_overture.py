@@ -1,4 +1,4 @@
-"""Extrait les emprises des bâtiments, rues, eau et parcs de Béziers pour l'essai Three.js.
+"""Extrait les emprises des bâtiments, rues, eau et sols (parcs, bois, cimetières…) de Béziers pour l'essai Three.js.
 
 Source : Overture Maps (release 2026-11-18.0), qui redistribue les données OpenStreetMap.
 On ne garde que les bâtiments venus d'OpenStreetMap (pas ceux devinés par l'IA de Microsoft).
@@ -111,6 +111,35 @@ def polyiso(p, tol):
     return pts, abs(a) / 2
 
 
+# Codes des sols (couche « parc ») : lus par sol.ts (TYPE_SOL) et terrains.ts.
+SOLS = {'parc': 1, 'cimetiere': 2, 'champ': 3, 'bois': 4, 'friche': 5, 'humide': 6, 'sport': 7,
+        'piste': 8, 'place': 9, 'vigne': 10, 'jardins': 11, 'verger': 12}
+
+
+def code_sol(sub, cl):
+    """Overture land_use et land vers un code de sol ; None : on laisse le papier."""
+    if sub == 'cemetery':
+        return SOLS['cimetiere']
+    if sub == 'horticulture':
+        return {'vineyard': SOLS['vigne'], 'allotments': SOLS['jardins'], 'orchard': SOLS['verger'],
+                'garden': SOLS['parc'], 'flowerbed': SOLS['parc']}.get(cl, SOLS['champ'])
+    if sub == 'agriculture':
+        return SOLS['champ']
+    if sub in ('forest', 'tree'):
+        return SOLS['bois']
+    if sub == 'shrub' or sub == 'construction' or cl == 'brownfield':
+        return SOLS['friche']
+    if sub == 'wetland':
+        return SOLS['humide']
+    if sub == 'recreation':
+        return {'pitch': SOLS['sport'], 'stadium': SOLS['sport'], 'track': SOLS['piste']}.get(cl, SOLS['parc'])
+    if sub == 'pedestrian':
+        return SOLS['place']
+    if sub in ('park', 'grass', 'managed', 'landuse'):
+        return SOLS['parc']
+    return None
+
+
 def h32(s):
     return int(hashlib.md5(s.encode()).hexdigest()[:8], 16)
 
@@ -148,6 +177,8 @@ def main(sortie):
     routes = lire_theme('theme=transportation/type=segment', ['id', 'subtype', 'class', 'geometry'], bbc)
     eau = lire_theme('theme=base/type=water', ['id', 'subtype', 'class', 'geometry'], bbc)
     sol = lire_theme('theme=base/type=land_use', ['id', 'subtype', 'class', 'geometry'], bbc)
+    # couverture du sol (bois, broussailles, zones humides) : sans elle, de grands vides au sol
+    sol += lire_theme('theme=base/type=land', ['id', 'subtype', 'class', 'geometry'], bbc)
     print(len(bat), 'bâtiments lus,', len(routes), 'tronçons,', len(eau), 'eau,', len(sol), 'sols')
 
     secteur = box(*SECTEUR)
@@ -206,22 +237,38 @@ def main(sortie):
             sorties['commune']['route'].append((c, pts))
             if secteur.intersects(l):
                 sorties['secteur']['route'].append((c, pts))
-    for src, couche, filtre in ((eau, 'eau', lambda r: r['subtype'] in ('river', 'canal', 'lake', 'pond', 'reservoir', 'water', 'stream') or True),
-                                (sol, 'parc', lambda r: r['subtype'] in ('park', 'grass', 'recreation', 'cemetery', 'landuse', 'managed', 'agriculture', 'horticulture', 'protected') )):
-        for r in src:
-            if not filtre(r):
-                continue
-            g = wkb.loads(r['geometry'])
-            code = {'cemetery': 2, 'agriculture': 3, 'horticulture': 3}.get(r['subtype'], 1)
-            for p in anneaux(g):
-                p = p.intersection(box(*bbc))
-                for q in anneaux(p):
-                    pts, aire = polyiso(q, 0.5)
-                    if len(pts) < 3 or aire < 20:
-                        continue
-                    sorties['commune'][couche].append((code, pts))
-                    if secteur.intersects(q):
-                        sorties['secteur'][couche].append((code, pts))
+    for r in eau:
+        g = wkb.loads(r['geometry'])
+        for p in anneaux(g):
+            p = p.intersection(box(*bbc))
+            for q in anneaux(p):
+                pts, aire = polyiso(q, 0.5)
+                if len(pts) < 3 or aire < 20:
+                    continue
+                sorties['commune']['eau'].append((1, pts))
+                if secteur.intersects(q):
+                    sorties['secteur']['eau'].append((1, pts))
+    # Sols : les grandes surfaces d'abord, les petites par-dessus (un terrain de sport dans un parc).
+    surfaces = {'commune': [], 'secteur': []}
+    for r in sol:
+        code = code_sol(r['subtype'], r['class'])
+        if code is None:
+            continue
+        g = wkb.loads(r['geometry'])
+        if g.area * KX * KY > 5e6:  # parcs naturels, péninsule : pas un sol de ville
+            continue
+        for p in anneaux(g):
+            p = p.intersection(box(*bbc))
+            for q in anneaux(p):
+                pts, aire = polyiso(q, 0.5)
+                if len(pts) < 3 or aire < 20:
+                    continue
+                surfaces['commune'].append((aire, code, pts))
+                if secteur.intersects(q):
+                    surfaces['secteur'].append((aire, code, pts))
+    for nom, l in surfaces.items():
+        l.sort(key=lambda e: -e[0])
+        sorties[nom]['parc'] = [(c, pts) for _, c, pts in l]
     meta = {'source': f'Overture Maps {RELEASE}, bâtiments OpenStreetMap seulement',
             'attribution': '© les contributeurs OpenStreetMap (ODbL), Overture Maps Foundation',
             'origine': {'lat': LAT0, 'lon': LON0}, 'cadre_secteur': SECTEUR, 'etages': stats}

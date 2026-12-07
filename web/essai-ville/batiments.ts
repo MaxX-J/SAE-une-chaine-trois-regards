@@ -24,12 +24,12 @@ const T_MAX = 4.2; // au-delÃ  de 4,2 m du bord, le toit devient une terrasse (Ã
 const LARGEUR_ETAT = 512;
 const OMBRE_K = 0.26; // iso.py, Scene.shadow
 
-const LUMIERE = (() => {
+export const LUMIERE = (() => {
   const l = [-0.35, 0.55, 0.76];
   const n = Math.hypot(...l);
   return l.map((v) => v / n) as [number, number, number];
 })();
-const eclairage = (nx: number, ny: number, nz: number) => {
+export const eclairage = (nx: number, ny: number, nz: number) => {
   const n = Math.hypot(nx, ny, nz) || 1;
   return Math.max(0, (nx * LUMIERE[0] + ny * LUMIERE[1] + nz * LUMIERE[2]) / n);
 };

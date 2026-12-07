@@ -17,6 +17,7 @@ import {
 } from './projection';
 import { construireBatiments, type Batiments, type Teinte } from './batiments';
 import { construireSol, DEMI_CHAUSSEE, type Sol } from './sol';
+import { construireTerrains, type Terrains } from './terrains';
 import {
   chargerDessin,
   groupeSprites,
@@ -149,6 +150,7 @@ function recalculerQuartier(q: Quartier, ms: Message[]) {
 let ville: Ville;
 let bat: Batiments;
 let sol: Sol;
+let terrains: Terrains;
 let reseau: Reseau;
 let traces: Traces;
 let rues: RuesColorees;
@@ -253,6 +255,10 @@ async function charger() {
   monde.add(sol.mesh);
   etape('Sol, rues, eau', d);
   d = performance.now();
+  terrains = construireTerrains(ville, quartiers, exclusions, bat.uniforms.uLum!);
+  monde.add(terrains.ombres, terrains.mesh);
+  etape('Cimetières (tombes, chapelles, murs), arbres des bois', d);
+  d = performance.now();
   reseau = new Reseau(ville);
   traces = new Traces(quartiers, bat.uniforms.uLum!);
   rues = new RuesColorees(bat.uniforms.uLum!, quartiers);
@@ -338,7 +344,9 @@ async function charger() {
     g.uniforms.uSaison!.value = SAISONS.indexOf(s);
     platanes.push(g);
   }
-  arbres.forEach((dr, i) => ajouter(calques.arbres, dr, decor.arbresParcs[i]!));
+  arbres.forEach((dr, i) =>
+    ajouter(calques.arbres, dr, [...decor.arbresParcs[i]!, ...(terrains.arbres[dr.id] ?? [])]),
+  );
   ajouter(calques.lampadaires, lampadaire, decor.lampadaires);
   personnages.forEach((dr, i) => ajouter(calques.vie, dr, decor.passants[i]!));
   autresMobilier.forEach((dr, i) => ajouter(calques.vie, dr, decor.mobilier[i]!));
@@ -918,7 +926,7 @@ function rapport(mesures: string[] = []) {
     `Machine : ${navigator.userAgent.replace(/^Mozilla\/5.0 /, '')}`,
     `Carte graphique : ${GPU}`,
     `Écran : ${canvas.clientWidth} × ${canvas.clientHeight} px CSS, densité ${renderer.getPixelRatio()}`,
-    `Bâtiments : ${bat.visible.reduce((s, v) => s + v, 0).toLocaleString('fr')} volumes, ${bat.triangles.toLocaleString('fr')} triangles (murs, toits à pans, cheminées) ; sol ${sol.triangles.toLocaleString('fr')} triangles`,
+    `Bâtiments : ${bat.visible.reduce((s, v) => s + v, 0).toLocaleString('fr')} volumes, ${bat.triangles.toLocaleString('fr')} triangles (murs, toits à pans, cheminées) ; sol ${sol.triangles.toLocaleString('fr')} triangles ; cimetières ${terrains.tombes.toLocaleString('fr')} tombes et chapelles, ${terrains.triangles.toLocaleString('fr')} triangles`,
     `Sprites : ${sprites.toLocaleString('fr')} (10 repères, arbres, lampadaires, passants, mobilier)`,
     `Balades : ${balades.length}, ${rues.nombre.toLocaleString('fr')} tronçons de rue colorés`,
     `Dernière image : ${info.calls} appels de dessin, ${info.triangles.toLocaleString('fr')} triangles`,

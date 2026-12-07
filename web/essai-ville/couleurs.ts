@@ -71,6 +71,16 @@ export const SOL = {
     chemin: '#DDD3BD',
     rail: '#BFB5A4',
     berge: '#4F8C9E',
+    bois: '#B7C292',
+    friche: '#DDD6B4',
+    humide: '#C3D1BC',
+    sport: '#BFCD98',
+    piste: '#D9A88E',
+    place: '#E8DFCB',
+    vigne: '#E3DABB',
+    jardins: '#D6D7AE',
+    verger: '#DCDCB6',
+    ligne: '#F6F1E6',
   },
   nuit: {
     papier: '#404253',
@@ -84,6 +94,48 @@ export const SOL = {
     chemin: '#353646',
     rail: '#2E2F3E',
     berge: '#1F2C3E',
+    bois: '#303B3A',
+    friche: '#3D4147',
+    humide: '#2F3B45',
+    sport: '#33403D',
+    piste: '#493F4A',
+    place: '#3D3E4D',
+    vigne: '#3C4047',
+    jardins: '#373F40',
+    verger: '#394042',
+    ligne: '#5A5D70',
+  },
+};
+
+/**
+ * Motif dessiné sur certains sols au zoom (sol.ts) : touffes des broussailles et des bois,
+ * rangs de vigne, parcelles des jardins familiaux, roseaux, bandes de tonte, dalles des places.
+ * Teintes prises dans la palette Végétation, éclaircies pour rester un sol.
+ */
+export const SOL_MOTIF: Record<'jour' | 'nuit', Partial<Record<string, string>>> = {
+  jour: {
+    bois: '#97A86F',
+    friche: '#AEB281',
+    humide: '#97B0A2',
+    sport: '#B1C189',
+    place: '#D9CFB8',
+    vigne: '#A4AD7A',
+    jardins: '#B3B985',
+    verger: '#B9BE8E',
+    champ: '#E2D9BC',
+    cimetiere: '#D0CFBC',
+  },
+  nuit: {
+    bois: '#2A3434',
+    friche: '#353A3D',
+    humide: '#2A3640',
+    sport: '#2F3B38',
+    place: '#383948',
+    vigne: '#30383A',
+    jardins: '#313A3A',
+    verger: '#343B3C',
+    champ: '#3A3C4C',
+    cimetiere: '#373A47',
   },
 };
 
