@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>balade béziers · essai Three.js de la ville</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font:
+          13px/1.4 system-ui,
+          sans-serif;
+        color: #1c2140;
+        background: #f6f1e6;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+      }
+      #scene canvas {
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+      #balades {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .panneau {
+        position: fixed;
+        background: rgb(246 241 230 / 0.94);
+        border: 1px solid #1c2140;
+        border-radius: 6px;
+        padding: 8px 10px;
+      }
+      #outils {
+        top: 10px;
+        left: 10px;
+        max-width: 320px;
+      }
+      #outils h1 {
+        font-size: 14px;
+        margin: 0 0 4px;
+      }
+      #outils p {
+        margin: 0 0 6px;
+      }
+      #outils button {
+        font: inherit;
+        margin: 2px 2px 2px 0;
+        padding: 3px 7px;
+        border: 1px solid #1c2140;
+        border-radius: 4px;
+        background: #fff;
+        cursor: pointer;
+      }
+      #outils button:focus-visible {
+        outline: 3px solid #f2b134;
+      }
+      #outils label {
+        display: inline-block;
+        margin-right: 8px;
+      }
+      #fps {
+        top: 10px;
+        right: 10px;
+        font-family: ui-monospace, monospace;
+      }
+      #boiteRapport {
+        bottom: 10px;
+        left: 10px;
+        max-width: min(760px, calc(100vw - 40px));
+        max-height: 40vh;
+        overflow: auto;
+      }
+      #rapport {
+        white-space: pre-wrap;
+        font:
+          12px/1.35 ui-monospace,
+          monospace;
+        margin: 4px 0 0;
+      }
+      #legende {
+        bottom: 10px;
+        right: 10px;
+        max-width: 300px;
+      }
+      #etat {
+        min-height: 1.4em;
+      }
+      .attribution {
+        position: fixed;
+        right: 10px;
+        top: 40px;
+        font-size: 11px;
+        color: #5c5a66;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scene"></div>
+    <svg id="balades" aria-hidden="true"></svg>
+    <div id="outils" class="panneau">
+      <h1>Essai Three.js : la ville en volumes</h1>
+      <p>
+        Prototype, pas la version finale. Glisser pour se déplacer, molette pour zoomer, clic sur un
+        bâtiment : un étage de plus.
+      </p>
+      <div>
+        <button id="ensemble">Toute la ville</button><button id="centre">Zoom sur le centre</button>
+      </div>
+      <div>
+        <button id="message">1 message</button><button id="dix">10 messages</button
+        ><button id="pousser">+1 étage à 300 bâtiments</button>
+      </div>
+      <div>
+        <button id="jour">Jour</button><button id="crepuscule">Crépuscule</button
+        ><button id="nuit">Nuit</button><button id="melanger">Quartiers mélangés</button>
+      </div>
+      <div>
+        <label><input type="checkbox" id="voirFacades" checked /> façades au zoom</label>
+        <label><input type="checkbox" id="voirDecor" checked /> décor</label>
+        <label><input type="checkbox" id="voirBalades" checked /> balades (SVG)</label>
+      </div>
+      <div>
+        <button id="calage">Vérifier le calage</button><button id="jeu">Toute la commune</button>
+      </div>
+      <div>
+        <button id="mesurer">Mesurer (20 s)</button><button id="copier">Copier le rapport</button>
+      </div>
+      <p id="etat" role="status"></p>
+    </div>
+    <div id="fps" class="panneau" aria-live="off">chargement…</div>
+    <div class="attribution">© les contributeurs OpenStreetMap (ODbL), via Overture Maps</div>
+    <div id="legende" class="panneau" hidden>
+      <b>Calage.</b> Le volume Three.js (aplats, arêtes en noir) et le SVG de withRen (à 55 %)
+      doivent se superposer : murs, angles au sol et hauteur de la corniche. Le toit du SVG dépasse,
+      normal : le volume a un toit plat.
+    </div>
+    <details id="boiteRapport" class="panneau" open>
+      <summary>Rapport</summary>
+      <pre id="rapport">Chargement…</pre>
+    </details>
+    <script type="module" src="/essai-ville/main.ts"></script>
+  </body>
+</html>

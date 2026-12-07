@@ -1,0 +1,25 @@
+{
+  "source": "Overture Maps 2026-11-18.0, bâtiments OpenStreetMap seulement",
+  "attribution": "© les contributeurs OpenStreetMap (ODbL), Overture Maps Foundation",
+  "origine": {
+    "lat": 43.341,
+    "lon": 3.214
+  },
+  "secteur": {
+    "bat": 14169,
+    "route": 3257,
+    "eau": 427,
+    "parc": 207
+  },
+  "etages": {
+    "reelle": 2510,
+    "devinee": 36880
+  },
+  "commune": {
+    "bat": 39390,
+    "route": 11078,
+    "eau": 5715,
+    "parc": 4168
+  },
+  "cadre_secteur": [3.196, 43.328, 3.234, 43.354]
+}
