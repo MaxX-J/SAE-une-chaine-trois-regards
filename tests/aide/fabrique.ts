@@ -123,6 +123,8 @@ export function creerNoeud(
     client?: ClientPairs;
     /** Table de noms des tests ; par défaut aucun nom ne se résout (pas de vrai DNS dans les tests). */
     noms?: Record<string, string[]>;
+    /** Pause entre deux essais du rattrapage de démarrage (1 ms par défaut dans les tests). */
+    pauseDemarrage?: number;
   } = {},
 ): Noeud {
   const chemin = o.chemin ?? join(mkdtempSync(join(tmpdir(), 'noeud-')), 'base.sqlite');
@@ -137,7 +139,7 @@ export function creerNoeud(
       .filter((x) => x !== id)
       .map((x) => ({ id: x, url: `http://${x}:8080/api/v1` })),
     client: o.client ?? clientMemoire(reseau, o.coupes),
-    pauseDemarrage: 1,
+    pauseDemarrage: o.pauseDemarrage ?? 1,
     resoudre: async (hote) => o.noms?.[hote] ?? [],
   });
   reseau.set(id, noeud);

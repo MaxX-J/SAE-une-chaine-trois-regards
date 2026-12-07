@@ -1,14 +1,19 @@
 {
-  "cas": 12,
-  "titre": "Bloc 1 avec messages_hash = 64 zéros, recalculé (puis sans recalcul)",
-  "spec": "3.2.3 et 3.2.7",
-  "heure_simulee": 1796889615000,
-  "chaine": [],
+  "version_spec": "1.1",
+  "numero": 12,
+  "nom": "Bloc 1 avec messages_hash = 64 zéros, recalculé ; puis sans recalcul",
+  "section": "3.2.3, 3.2.7",
+  "type": "requete",
+  "etat_initial": {
+    "chaine": "genese",
+    "file_d_attente": [],
+    "heure_du_noeud": 1796889615000
+  },
   "etapes": [
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/blocks",
+        "chemin": "/api/v1/blocks",
         "corps": {
           "version": 1,
           "index": 1,
@@ -31,14 +36,14 @@
         }
       },
       "attendu": {
-        "http": 422,
+        "statut": 422,
         "error": "BAD_MESSAGES"
       }
     },
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/blocks",
+        "chemin": "/api/v1/blocks",
         "corps": {
           "version": 1,
           "index": 1,
@@ -61,9 +66,10 @@
         }
       },
       "attendu": {
-        "http": 422,
+        "statut": 422,
         "error": "BAD_HASH"
       }
     }
-  ]
+  ],
+  "explication": "Étape 1 : hash et signature recalculés avec le faux messages_hash, donc les règles 1 à 6 passent et la règle 7 échoue. Étape 2 : le même champ changé sans recalcul, la règle 3 (hash) échoue d’abord."
 }

@@ -1,14 +1,19 @@
 {
-  "cas": 11,
-  "titre": "Bloc 1 avec producer = noeud-b, recalculé et signé par noeud-b",
-  "spec": "3.2.4",
-  "heure_simulee": 1796889615000,
-  "chaine": [],
+  "version_spec": "1.1",
+  "numero": 11,
+  "nom": "Bloc 1 avec producer = noeud-b, recalculé et signé par noeud-b",
+  "section": "3.2.4",
+  "type": "requete",
+  "etat_initial": {
+    "chaine": "genese",
+    "file_d_attente": [],
+    "heure_du_noeud": 1796889615000
+  },
   "etapes": [
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/blocks",
+        "chemin": "/api/v1/blocks",
         "corps": {
           "version": 1,
           "index": 1,
@@ -31,9 +36,10 @@
         }
       },
       "attendu": {
-        "http": 422,
+        "statut": 422,
         "error": "WRONG_PRODUCER"
       }
     }
-  ]
+  ],
+  "explication": "Le bloc 1 de 2.2 (créneau 89844480, 89844480 mod 3 = 0 : noeud-a) avec producer = noeud-b, hash recalculé et signé par noeud-b. Les règles 1 à 3 passent ; la règle 4 échoue."
 }

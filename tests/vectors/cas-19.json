@@ -1,25 +1,19 @@
 {
-  "cas": 19,
-  "titre": "Calcul de l’id : accents (NFC) et emoji hors du plan de base",
-  "spec": "2.1",
-  "heure_simulee": 1796889615000,
-  "chaine": [],
-  "calcul": {
-    "entree": {
-      "node": "noeud-a",
-      "timestamp": 1796889604000,
-      "content": "Café à Béziers 🎨"
-    },
-    "content_utf8_hex": "436166c3a920c3a02042c3a97a6965727320f09f8ea8",
-    "texte_canonique": "v1|message|noeud-a|1796889604000|4c655b8a9b10362062bb9c4c3956b401ce03ebedbe07b93b9ec6e1a3da2b36cb",
-    "id": "cd52fdfe602e662dd141a704350ccdcf605089af37fc7c48f8768fcd4db7bd1d",
-    "signature_noeud_a": "P8ebzwqa754A9tyMO76g8DGBEl15X7bjRRFJyB/yI/m5rB3UMh7ZObBRN7cG243TqaLpCvAQm+SDlmQJbi2DBw=="
+  "version_spec": "1.1",
+  "numero": 19,
+  "nom": "Calcul de l’id : accents (NFC) et emoji hors du plan de base",
+  "section": "2.1",
+  "type": "requete",
+  "etat_initial": {
+    "chaine": "genese",
+    "file_d_attente": [],
+    "heure_du_noeud": 1796889615000
   },
   "etapes": [
     {
       "requete": {
         "methode": "POST",
-        "route": "/api/v1/messages",
+        "chemin": "/api/v1/messages",
         "corps": {
           "version": 1,
           "id": "cd52fdfe602e662dd141a704350ccdcf605089af37fc7c48f8768fcd4db7bd1d",
@@ -30,9 +24,19 @@
         }
       },
       "attendu": {
-        "http": 201,
-        "status": "accepted"
+        "statut": 201
       }
     }
-  ]
+  ],
+  "calcul": {
+    "entree": {
+      "node": "noeud-a",
+      "timestamp": 1796889604000,
+      "content": "Café à Béziers 🎨"
+    },
+    "content_utf8_hex": "436166c3a920c3a02042c3a97a6965727320f09f8ea8",
+    "texte_canonique": "v1|message|noeud-a|1796889604000|4c655b8a9b10362062bb9c4c3956b401ce03ebedbe07b93b9ec6e1a3da2b36cb",
+    "id": "cd52fdfe602e662dd141a704350ccdcf605089af37fc7c48f8768fcd4db7bd1d"
+  },
+  "explication": "Le texte canonique est encodé en UTF-8 avant SHA-256 : é = c3a9, 🎨 = f09f8ea8. Le message signé par noeud-a est accepté."
 }

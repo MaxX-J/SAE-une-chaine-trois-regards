@@ -1,0 +1,23 @@
+{
+  "version_spec": "1.1",
+  "numero": 16,
+  "nom": "Nœud à la hauteur 0, pair à la hauteur 12 : rattrapage",
+  "section": "7",
+  "type": "scenario",
+  "etat_initial": {
+    "chaine": "genese",
+    "file_d_attente": [],
+    "heure_du_noeud": 1796889835000,
+    "pair": "un autre nœud en mode test avec « chaine-12 » et la même heure de départ, horloges qui avancent"
+  },
+  "etapes": [
+    "Démarrer le pair avec « chaine-12 » (mode test, réglage essai, heure de départ 1796889835000).",
+    "Démarrer le nœud testé avec la seule genèse, à la même heure de départ, ce pair dans sa liste.",
+    "Attendre sa sortie de SYNCING, puis appeler GET /status sur les deux."
+  ],
+  "attendu": {
+    "noeud_teste": "height 12, tip_hash 037a69c5165b2274e6dc2f97fcf22a4b3570c15209b29cd3b470269fcbabbdaf, syncing false, en 60 s au plus",
+    "journal": "aucun bloc refusé ; les 12 blocs lus par GET /blocks?from=1&limit=20"
+  },
+  "explication": "Le rattrapage lit la chaîne du pair par pages de 20 et la vérifie entière (3.3) avant de l’adopter. L’heure de départ est après le dernier bloc de « chaine-12 » (1796889830000) : à l’heure réelle d’avant le 10/12, la borne future de 5 s (3.2.9a) ferait refuser la chaîne."
+}

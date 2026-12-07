@@ -1,47 +1,44 @@
-// Rejoue nos cas partagés (tests/vectors/cas-*.json) contre notre nœud, sur HTTP, à l'heure simulée.
-import { readdirSync, readFileSync } from 'node:fs';
+// Rejoue les cas au format commun (spec v1.1, 10.2) contre notre nœud :
+// - nos cas (tests/vectors/), toujours ;
+// - ceux du dépôt commun si VECTEURS_COMMUNS donne le chemin de son dossier tests/vectors
+//   (par exemple : VECTEURS_COMMUNS=../sae501-chaine-commune/tests/vectors npm test).
 import { fileURLToPath } from 'node:url';
-import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { idMessage } from '../src/commun/empreinte.js';
-import type { Bloc } from '../src/commun/types.js';
-import { creerApiNoeud } from '../src/noeud/routes.js';
-import { HorlogeReglable, creerNoeud } from './aide/fabrique.js';
+import { estRejouable, lireDossier, rejouer } from './aide/rejeu.js';
 
-const dossier = fileURLToPath(new URL('./vectors/', import.meta.url));
-const fichiers = readdirSync(dossier).filter((f) => /^cas-\d+\.json$/.test(f));
+const NOS_CAS = [11, 12, 13, 14, 16, 17, 18, 19, 28, 29, 31, 34];
+const nous = lireDossier(fileURLToPath(new URL('./vectors/', import.meta.url)));
 
-interface Cas {
-  cas: number;
-  titre: string;
-  heure_simulee: number;
-  chaine: Bloc[];
-  etapes?: {
-    requete: { route: string; corps: object };
-    attendu: { http: number; status?: string; error?: string };
-  }[];
-  calcul?: { entree: { node: string; timestamp: number; content: string }; id: string };
-}
+describe('nos cas partagés (format commun)', () => {
+  it('nos douze cas sont là : vecteurs 11 à 14, 17 à 19, 28, 29, 31 et scénarios 16, 34', () => {
+    expect(nous.cas.map((c) => c.numero)).toEqual(NOS_CAS);
+    for (const c of nous.cas) {
+      expect(c.version_spec).toBe('1.1');
+      expect(c.type).toBe([16, 34].includes(c.numero) ? 'scenario' : 'requete');
+    }
+  });
 
-describe('nos cas partagés', () => {
-  it('il y a nos sept cas', () => expect(fichiers).toHaveLength(7));
+  for (const c of nous.cas.filter(estRejouable)) {
+    it(`cas ${c.numero} : ${c.nom}`, async () => {
+      expect(await rejouer(c, nous.chaines)).toEqual([]);
+    });
+  }
 
-  for (const f of fichiers) {
-    const c = JSON.parse(readFileSync(dossier + f, 'utf8')) as Cas;
-    it(`cas ${c.cas} : ${c.titre}`, async () => {
-      if (c.calcul) expect(idMessage(c.calcul.entree)).toBe(c.calcul.id);
-      const noeud = creerNoeud('noeud-b', { horloge: new HorlogeReglable(c.heure_simulee) });
-      for (const b of c.chaine) noeud.stockage.ajouterBloc(b, 0);
-      const api = creerApiNoeud(noeud);
-      for (const e of c.etapes ?? []) {
-        const r = await request(api).post(e.requete.route).send(e.requete.corps);
-        expect(r.status).toBe(e.attendu.http);
-        expect(r.body).toEqual(
-          e.attendu.error
-            ? { error: e.attendu.error, detail: expect.any(String) }
-            : { status: e.attendu.status },
-        );
-      }
+  it('cas 19 : l’id recalculé est celui de la spec', () => {
+    const c = nous.cas.find((x) => x.numero === 19) as unknown as {
+      calcul: { entree: { node: string; timestamp: number; content: string }; id: string };
+    };
+    expect(idMessage(c.calcul.entree)).toBe(c.calcul.id);
+  });
+});
+
+const dossierCommun = process.env.VECTEURS_COMMUNS;
+describe.runIf(dossierCommun)('cas du dépôt commun', () => {
+  const commun = lireDossier(dossierCommun ?? '.');
+  for (const c of commun.cas.filter(estRejouable)) {
+    it(`cas ${c.numero} : ${c.nom}`, async () => {
+      expect(await rejouer(c, commun.chaines)).toEqual([]);
     });
   }
 });
