@@ -1,9 +1,9 @@
 {
   "description": "Chaîne réelle : bloc zéro réel (spec v1.1, 2.3.1 : previous_hash = empreinte des trois clés) et vraies clés publiques des trois nœuds (O3). Clés et hash à remplir depuis le dépôt commun avant le 10/12.",
   "bloc_zero_timestamp": 1796889600000,
-  "bloc_zero_hash": null,
+  "bloc_zero_hash": "440b204e6e00fd97d1d06e95c2691a7334cc239f978fb74558c949dfc987b453",
   "cles_publiques": {
-    "noeud-a": null,
+    "noeud-a": "lewpTv0FbTKlsSPwEo88JMKIgubl8NYL/qX5pyPU4vE=",
     "noeud-b": "B/8Hy2DSj0x7WXTg6swode9+eRWnfLoUaiFVZHzApwY=",
     "noeud-c": "e8uSmPno4YX3V3zDqtq1R+rq+HZz9DB3T6eUPRpBEro="
   }

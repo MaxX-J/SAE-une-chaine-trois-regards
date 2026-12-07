@@ -7,6 +7,7 @@ import { chargerChaine } from './commun/chaine-config.js';
 import { clePriveeDepuisGraine, clePubliqueBase64 } from './commun/signature.js';
 import { horlogeSysteme } from './commun/types.js';
 import { lireConfig } from './config.js';
+import { creerWorker, raisonSansIA } from './ia/lancement.js';
 import { creerApiApplication } from './application/api.js';
 import { estModeTest, lireEtatDeTest } from './noeud/mode-test.js';
 import { Noeud } from './noeud/noeud.js';
@@ -77,7 +78,23 @@ creerApiNoeud(noeud).listen(cfg.PORT_NODE, cfg.HOST_NODE, () =>
     'API entre nœuds prête',
   ),
 );
-creerApiApplication(noeud).listen(cfg.PORT_APP, cfg.HOST_APP, () =>
+// Worker IA (I01) : dans le même processus, sans jamais bloquer le nœud (dossier, parties 2 et 5).
+const sansIA = raisonSansIA(cfg, test !== null);
+const worker = sansIA
+  ? null
+  : creerWorker(cfg, stockage.db, horloge, (niveau, texte, detail) =>
+      log[niveau](detail ?? {}, texte),
+    );
+if (worker) {
+  log.info({ url: cfg.IA_URL ?? 'OpenRouter' }, 'worker IA lancé');
+  worker.demarrer();
+} else {
+  log.info({ raison: sansIA }, 'worker IA arrêté');
+}
+const etatIA = () =>
+  worker ? { actif: true, ...worker.etat() } : { actif: false, raison: sansIA };
+
+creerApiApplication(noeud, { etatIA }).listen(cfg.PORT_APP, cfg.HOST_APP, () =>
   log.info({ port: cfg.PORT_APP }, "API de l'application prête"),
 );
 
@@ -102,6 +119,7 @@ void noeud.synchroniser(true).then(() => {
 });
 
 const arreter = () => {
+  worker?.arreter();
   noeud.arreter();
   stockage.fermer();
   process.exit(0);

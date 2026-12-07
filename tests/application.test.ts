@@ -40,6 +40,33 @@ describe('écriture', () => {
     expect(r.headers['set-cookie']?.[0]).toMatch(/^visiteur=/);
   });
 
+  it('accents et emojis en UTF-8 arrivent intacts, sans « � »', async () => {
+    const texte = 'Essai à deux, ça marche 🌧️ déjà';
+    expect((await ecrire(texte)).status).toBe(201);
+    expect(noeud.filePourPairs()[0]?.content).toBe(texte);
+  });
+
+  it('un corps qui n’est pas en UTF-8 est refusé, rien n’est signé', async () => {
+    // « à » en windows-1252 : l'octet e0 seul, ce qu'envoyait curl depuis Git Bash le 07/12.
+    // Sans serialize, supertest réécrirait le Buffer en JSON ({"type":"Buffer",...}).
+    const r = await request(app)
+      .post('/api/messages')
+      .set('Content-Type', 'application/json')
+      .serialize((octets) => octets)
+      .send(Buffer.from('{"texte":"Essai à deux"}', 'latin1'));
+    expect(r.status).toBe(400);
+    expect(r.body.raison).toBe('encodage');
+    expect(r.body.texte).toMatch(/UTF-8/);
+    expect(noeud.stockage.tailleFile()).toBe(0);
+    // Un JSON cassé suit toujours le chemin habituel d'Express.
+    const casse = await request(app)
+      .post('/api/messages')
+      .set('Content-Type', 'application/json')
+      .send('{"texte":');
+    expect(casse.status).toBe(400);
+    expect(casse.body.raison).toBeUndefined();
+  });
+
   it('horodatage strictement croissant dans la même milliseconde', async () => {
     const a = await ecrire('Un');
     const b = await ecrire('Deux');

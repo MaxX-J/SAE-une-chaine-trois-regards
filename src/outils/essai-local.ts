@@ -6,6 +6,8 @@
 //   npm run essai:local -- --heure 1796889835000 --chaine noeud-a=chaine-12 --chaines <chaines.json>
 //                                                         scénario 16 : noeud-a part de « chaine-12 »
 //   npm run essai:local -- --decalage noeud-b=10000       scénario 34 : horloge de noeud-b 10 s en avance
+//   npm run essai:local -- --ia http://127.0.0.1:4010/    worker IA de noeud-b contre le faux serveur
+//                                                         (npm run ia:faux), sans toucher au quota
 //
 // Applications : http://127.0.0.1:3001, .2:3002, .3:3003. Journaux : data/essai-local/<nœud>.log.
 // Un résumé (hauteur, tête, file, écarts d'horloge) s'affiche toutes les 10 s. Ctrl+C arrête tout.
@@ -43,6 +45,7 @@ const { values: o } = parseArgs({
     chaine: { type: 'string', multiple: true },
     chaines: { type: 'string' },
     decalage: { type: 'string', multiple: true },
+    ia: { type: 'string' },
   },
 });
 
@@ -80,6 +83,7 @@ for (const id of ids) {
     HOST_APP: n.ip,
     PORT_APP: String(n.app),
     DB_PATH: join(dossier, `${id}.sqlite`),
+    ...(o.ia && id === 'noeud-b' ? { IA_URL: o.ia } : {}),
     ...(enTest
       ? {
           TEST_HEURE: String(depart + decalage),

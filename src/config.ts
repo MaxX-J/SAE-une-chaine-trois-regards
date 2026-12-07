@@ -19,8 +19,12 @@ const schemaEnv = z.object({
   HOST_APP: z.string().default('127.0.0.1'),
   PORT_APP: z.coerce.number().int().default(3000),
   DB_PATH: z.string().optional(),
-  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_API_KEY: facultatif(z.string()),
+  /** Requêtes par jour gardées pour l'oral, et quota du compte gratuit (dossier, partie 5). */
   IA_RESERVE: z.coerce.number().int().default(15),
+  IA_QUOTA_JOUR: z.coerce.number().int().default(50),
+  /** Autre adresse que celle d'OpenRouter : un faux serveur local (127.x) pour essayer le worker. */
+  IA_URL: facultatif(z.url()),
   // Mode test (spec 10.2, src/noeud/mode-test.ts) : vides en usage normal.
   TEST_CAS: facultatif(z.string()),
   TEST_HEURE: facultatif(z.coerce.number().int().positive()),
