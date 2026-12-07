@@ -18,8 +18,11 @@ export const TEXTES_REFUS: Record<RaisonFiltre | 'longueur' | 'limite' | 'indisp
 const LIEN =
   /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:fr|com|net|org|io|be|eu|info|gg|ly|me|co)\b/i;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
-// Téléphone : 9 chiffres ou plus, avec espaces, points ou tirets entre eux (06 12 34 56 78, +33 6…).
-const TELEPHONE = /(?:\+\d{1,3}[\s.-]?)?(?:\d[\s.-]?){8,}\d/;
+// Téléphone : un numéro français (06 12 34 56 78, 0612345678, +33 6 12 34 56 78, 0033 6…)
+// ou international (+ suivi de 8 à 14 chiffres). Une date, une heure, un score ou une année
+// (« le 10.12.2026 à 18.30 », « 2024 2025 2026 ») ne sont pas des numéros.
+const TELEPHONE =
+  /(?<![\d+])0[1-9](?:[\s.-]?\d{2}){4}(?!\d)|(?:\+|(?<!\d)00)\s?33\s?(?:\(0\))?[\s.-]?[1-9](?:[\s.-]?\d{2}){4}(?!\d)|(?<!\d)\+\d(?:[\s.-]?\d){7,13}(?!\d)/;
 
 /** Minuscules sans accents, pour comparer aux listes. */
 export function replier(texte: string): string {

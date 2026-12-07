@@ -277,6 +277,11 @@ export class Stockage {
       .run(cle, valeur);
   }
 
+  /** Dernier timestamp donné à un de nos messages, ou -1 (spec 2.1). */
+  dernierHorodatage(): number {
+    return Number(this.lireEtat('dernier_horodatage') ?? -1);
+  }
+
   /**
    * Horodatage d'un nouveau message : strictement croissant, y compris après un redémarrage
    * (spec 2.1). Écrit sur disque avant d'être utilisé.

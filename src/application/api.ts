@@ -11,8 +11,6 @@ import type { Noeud } from '../noeud/noeud.js';
 import { creerFiltre, TEXTES_REFUS, type Filtre } from './filtre.js';
 
 export const COOKIE_VISITEUR = 'visiteur';
-/** Repère d'affichage « confirmé » : 3 blocs au-dessus (choix du binôme ; v1.1 ajoute 60 s sans changement). */
-export const BLOCS_CONFIRMATION = 3;
 
 const schemaEcriture = z.strictObject({
   texte: z.string().max(4000),
@@ -67,7 +65,8 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
     }
     const r = noeud.creerMessage(texte);
     if (!r.ok) {
-      return r.raison === 'file pleine'
+      // File pleine ou horloge fausse (4.2, condition 8) : le texte est gardé, on réessaie plus tard.
+      return r.raison === 'file pleine' || r.raison === 'horloge'
         ? refus(res, 503, 'indisponible')
         : refus(res, 400, 'longueur', { detail: r.raison });
     }
@@ -83,14 +82,18 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
     const au_dessus = noeud.stockage.hauteur() - pos.block_index;
     res.json({
       id,
-      etat: au_dessus >= BLOCS_CONFIRMATION ? 'confirme' : 'dans_un_bloc',
+      // « Confirmé » (spec 5.3) : 3 blocs au-dessus, ou 60 s sans changement et les pairs d'accord.
+      etat: noeud.estConfirme(pos.block_index) ? 'confirme' : 'dans_un_bloc',
       block_index: pos.block_index,
       position: pos.position,
       blocs_au_dessus: au_dessus,
     });
   });
 
-  app.get('/api/etat', (_req, res) => res.json(noeud.statut()));
+  // L'écart d'horloge est affiché au binôme (6.4.3) ; il n'est pas dans GET /status entre nœuds.
+  app.get('/api/etat', (_req, res) =>
+    res.json({ ...noeud.statut(), horloge: noeud.etatHorloge() }),
+  );
 
   // Les pages construites par Vite (npm run build:web), servies par le même processus.
   const pages = fileURLToPath(new URL('../../dist/web/', import.meta.url));

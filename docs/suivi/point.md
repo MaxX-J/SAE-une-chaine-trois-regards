@@ -1,4 +1,4 @@
-# Point du binôme 2 (noeud-b), mis à jour le 26/11/2026
+# Point du binôme 2 (noeud-b), mis à jour le 07/12/2026
 
 Historique détaillé : `docs/suivi/journal/`. Règles pour Claude : `CLAUDE.md`.
 
@@ -11,7 +11,7 @@ SAÉ 5D.01 « Une chaîne, trois regards », BUT MMI 3, IUT de Béziers. Trois b
 | Mardi 24/11, matin | Premier daily ; avis du prof sur l'œuvre |
 | Jeudi 26/11, 12h30 | Spec commune, un seul dépôt Moodle pour les six |
 | Vendredi 27/11, 17h | Dossier de binôme, charte éditoriale, bible DA (8 éléments), backlog et plan S50/S2. PDF sur Moodle (backlog : PDF ou lien) |
-| Lundi 07/12 au soir | Nos cas de test partagés : 11 à 14 et 17 à 19 |
+| Lundi 07/12 au soir | Nos cas de test partagés : vecteurs 11 à 14, 17 à 19, 28, 29, 31 et scénarios 16, 34, au format commun (PR 97). Déposés dans le dépôt commun le 07/12 (PR 1 de `dyzlek/sae501-chaine-commune`), en attente de l'accord des binômes 1 et 3 |
 | Mercredi 09/12, jeudi 10/12 | Essais à deux, puis jonction à trois |
 | 11 au 15/01 | Finalisation et oral |
 
@@ -43,7 +43,8 @@ SAÉ 5D.01 « Une chaîne, trois regards », BUT MMI 3, IUT de Béziers. Trois b
 | Bible DA | **Texte v0.2** du 26/11 (`docs/bible-da/README.md`), moodboard et vue au zoom de withRen attendus. Assets de bâtiments, passants et mobilier en brouillon (25/11) ; style des bâtiments et jour / nuit validés par MaxX-J, passants à valider. Le README des assets renvoie désormais à `ville-vivante.md`, validée par withRen le 25/11 ; fenêtres comptables, teinte des toits et des lumières prêtes dans les SVG. Liste des repères (`docs/bible-da/reperes.md`) et ville vivante (`docs/bible-da/ville-vivante.md`) proposées |
 | Symbole, typographie, design system | v1.1 (`docs/bible-da/identite.md`, Figma) : emblème, nom et polices choisis par MaxX-J, validés par withRen |
 | Palette | v3.1 (`docs/bible-da/palette.md`, Figma), points ouverts tranchés par MaxX-J le 26/11 ; lumières à tester sur les assets |
-| Tailscale | Pas encore connecté chez MaxX-J ; chez withRen, à préciser |
+| Tailscale | `noeud-b` connecté chez MaxX-J (07/12). `noeud-c` visible sur le tailnet, son nœud ne répond pas encore ; `noeud-a` absent (07/12, 11 h) |
+| Nœud (07/12) | N01 à N08 codés (PR 95 fusionnée, PR 96 ouverte). Mode test du processus (10.2), rejeu des cas sur le vrai processus (`npm run cas`), essai à trois sur un PC (`npm run essai:local`), réglage des horloges (`npm run horloge`), ouverture de la chaîne réelle (`npm run chaine-reelle`), relance automatique (`npm run noeud`, D01). Tous les cas rejouables des binômes 2 et 3 passent |
 
 
 ## 4. La spec en bref
@@ -69,13 +70,13 @@ Elle fait foi ; elle est dans `docs/spec-commune/README.md` sur `main`.
 | Œuvre | BD non gardée. **Balades dans Béziers** : chaque message est une balade, toutes forment une seule carte. **Rendu C** : toute la ville en 2,5D, repères détaillés, jour et nuit | Choisi le 25/11 ; d'après MaxX-J, le « rendu B » noté le matin était une erreur ; confirmé par withRen. Avis des enseignants à demander |
 | Valeurs | Décrivent le message, pas le dessin | Validé à deux |
 | Dépôt | Public | Choix de MaxX-J |
-| Répartition (indicative) | MaxX-J : nœud et chaîne. withRen : IA et œuvre. Application à deux | Validée |
+| Répartition (indicative) | MaxX-J : nœud et chaîne. withRen : IA et œuvre. Application à deux. **07/12 :** withRen a codé N01 à N04, N06, N07 et A02 ; restent à MaxX-J N05, N08 et D01 | Validée ; nouvelle répartition validée par MaxX-J le 07/12 (journal) |
 | Œuvre, 26/11 | Une seule chaîne de balades ; jour, crépuscule, nuit gardés ; émotion du quartier au sol et sur les toits ; bâtiments visités : étages et teinte chaude ; masqué = volet fermé ; traînée à calibrer ; `ambiance` retirée (huit valeurs) ; zigzag dans la rue ; `absurdite` = objet incongru ; pas d'interrupteur « toujours de jour » | Choix de MaxX-J, validés par withRen le 26/11 (journal du 26/11) |
 | Machine le 10/12 | PC de MaxX-J, secours PC de withRen | Choix de MaxX-J le 26/11, validé par withRen |
 | Accès à l'application | Par Tailscale, port séparé du 8080 | Choix de MaxX-J |
 | Modèle | `nvidia/nemotron-3.5-super-vl:free`, secours `openrouter/free` au 3e appel | Choix de MaxX-J, validé par withRen le 26/11 |
 | Docker | Non | Choix de MaxX-J |
-| Stable | Après 3 blocs suivants (repère d'affichage) | Choix de MaxX-J |
+| Stable | Après 3 blocs suivants (repère d'affichage) ; le 07/12, ajout de la seconde condition de la spec v1.1 (5.3) : 60 s sans changement et tous les pairs joignables sur la même tête | Choix de MaxX-J ; seconde condition validée par MaxX-J le 07/12 |
 | Limite visiteur | Cookie anonyme, 5 messages par 10 s | Choix de MaxX-J |
 | Sauvegarde | Export JSON quotidien des résultats IA | Choix de MaxX-J |
 | Échec de l'IA | Élément neutre, avec son `status` | Proposé, **à valider** |
@@ -118,15 +119,14 @@ Notes de référence : `docs/test-valeurs/decision.csv`.
 4. Prévoir des étages dans les assets des bâtiments.
 5. Connecter Tailscale.
 
-## 9. La suite
+## 9. La suite (semaine du jalon)
 
-1. Réessayer `p4`.
-2. Trancher à deux, plus tard : longueur maximale d'un trajet, trajet si l'IA échoue, nombre de balades de la traînée, liste des repères. Refaire un moodboard.
-3. Spec v1.1 validée par les six et déposée sur Moodle (26/11). Réponse des enseignants sur le code en S49 (O6) attendue.
-4. Écrire et essayer `p5` (lots de 10).
-5. Fusionner la PR 21 (choix validés par withRen le 26/11).
-6. Produire les PDF (dossier, charte, bible DA, backlog), dépôt vendredi 27/11 avant 17h, en visant midi.
-7. Dépôt privé commun (O1) avec les six, vendredi ; inviter l'équipe enseignante.
+1. PR 94 fusionnée le 07/12. Reste : relecture par withRen puis fusion des PR 96 et 97 (`feat/vecteurs-communs`).
+2. Nos cas sont déposés dans le dépôt commun (PR 1 de `dyzlek/sae501-chaine-commune`, 07/12) : il manque l'accord des binômes 1 et 3.
+3. Clés réelles : `noeud-b` et `noeud-c` sont dans `infra/chaine-reelle.json`. Il manque `noeud-a` : `npm run chaine-reelle -- --noeud-a <clé>`, puis comparer le bloc zéro réel avec les deux autres binômes.
+4. Mardi 08/12 : premier `GET /status` d'un autre nœud sur Tailscale. Mercredi 09/12 : essai à deux (J01).
+5. Jeudi 10/12 : `npm run horloge` en début de séance, cas rejoués, trois messages par binôme, coupure, redémarrage, puis chaîne réelle (10.3).
+6. Démarrage automatique installé et testé sur le PC du nœud le 07/12 (tâche « SAE noeud-b ») : `demarrage-auto.ps1 -Arreter` pour l'arrêter. Le 10/12, le dossier doit être sur `main` à jour, avec `CHAINE=reelle`.
 
 ## 10. Où sont les documents
 
