@@ -123,9 +123,10 @@ export function verifierBloc(brut: unknown, precedent: Bloc, ctx: ContexteBloc):
     const c = m as Partial<Message>;
     if (typeof a.timestamp !== 'number' || typeof c.timestamp !== 'number') return true; // le test 8 refusera
     if (typeof a.id !== 'string' || typeof c.id !== 'string') return true;
-    return compareMessages(a as Message, c as Message) <= 0;
+    // Strict (v1.1, M5) : le même message deux fois n'est pas trié strictement, donc BAD_MESSAGES.
+    return compareMessages(a as Message, c as Message) < 0;
   });
-  if (!brutsTries) return refus('BAD_MESSAGES', 'messages mal tries');
+  if (!brutsTries) return refus('BAD_MESSAGES', 'messages mal tries ou en double');
   const ids = b.messages.map((m) => (m as Partial<Message>).id);
   if (
     ids.some((id) => typeof id !== 'string') ||

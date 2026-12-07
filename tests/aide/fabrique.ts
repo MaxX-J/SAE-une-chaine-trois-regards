@@ -115,7 +115,15 @@ export function clientMemoire(reseau: Map<string, Noeud>, coupes = new Set<strin
 
 export function creerNoeud(
   id: Id,
-  o: { horloge?: Horloge; reseau?: Map<string, Noeud>; coupes?: Set<string>; chemin?: string } = {},
+  o: {
+    horloge?: Horloge;
+    reseau?: Map<string, Noeud>;
+    coupes?: Set<string>;
+    chemin?: string;
+    client?: ClientPairs;
+    /** Table de noms des tests ; par défaut aucun nom ne se résout (pas de vrai DNS dans les tests). */
+    noms?: Record<string, string[]>;
+  } = {},
 ): Noeud {
   const chemin = o.chemin ?? join(mkdtempSync(join(tmpdir(), 'noeud-')), 'base.sqlite');
   const reseau = o.reseau ?? new Map<string, Noeud>();
@@ -128,8 +136,9 @@ export function creerNoeud(
     pairs: (['noeud-a', 'noeud-b', 'noeud-c'] as const)
       .filter((x) => x !== id)
       .map((x) => ({ id: x, url: `http://${x}:8080/api/v1` })),
-    client: clientMemoire(reseau, o.coupes),
+    client: o.client ?? clientMemoire(reseau, o.coupes),
     pauseDemarrage: 1,
+    resoudre: async (hote) => o.noms?.[hote] ?? [],
   });
   reseau.set(id, noeud);
   return noeud;

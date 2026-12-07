@@ -2,8 +2,8 @@
 // Ordre des refus d'un POST : taille (413), rattrapage (503), débit (429), JSON (400), puis la section 3.
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { Limiteur } from './limites.js';
-import { erreur, type Noeud, type Reponse } from './noeud.js';
-import { hotePair } from './pairs.js';
+import { erreur, INCONNU, type Noeud, type Reponse } from './noeud.js';
+import { normaliserAdresse } from './pairs.js';
 
 export const TAILLE_MESSAGE = 8 * 1024;
 export const TAILLE_BLOC = 512 * 1024;
@@ -25,11 +25,13 @@ export function creerApiNoeud(noeud: Noeud, o: OptionsRoutes = {}): express.Expr
   const limiteMessages = o.limiteMessages ?? new Limiteur(40, 60_000);
   const limiteBlocs = o.limiteBlocs ?? new Limiteur(10, 60_000);
 
-  // Un pair est reconnu par son adresse (v1.1). Sinon, l'adresse elle-même sert de clé.
-  const parHote = new Map(noeud.pairs.map((p) => [hotePair(p), p.id]));
-  const source = (req: Request): string => {
-    const ip = (req.ip ?? '').replace(/^::ffff:/, '');
-    return parHote.get(ip) ?? ip;
+  // L'expéditeur est reconnu par son adresse IP source (v1.1, I3), jamais par producer ou node.
+  // Il sert aux limites par pair (8.2), au relais « sauf à l'expéditeur » (6.4.2) et au journal (3.4).
+  const source = (req: Request): string => noeud.expediteur(req.socket.remoteAddress ?? '');
+  // Pour le journal : une adresse inconnue est notée avec son IP.
+  const sourceJournal = (req: Request): string => {
+    const id = source(req);
+    return id === INCONNU ? `${INCONNU} ${normaliserAdresse(req.socket.remoteAddress ?? '')}` : id;
   };
 
   const corpsBrut = (limite: number, codeFormat: 'MESSAGE_FORMAT' | 'BLOCK_FORMAT') => [
@@ -78,11 +80,11 @@ export function creerApiNoeud(noeud: Noeud, o: OptionsRoutes = {}): express.Expr
   );
 
   api.post('/messages', ...corpsBrut(TAILLE_MESSAGE, 'MESSAGE_FORMAT'), (req, res) =>
-    envoyer(res, noeud.recevoirMessage(res.locals.json, source(req))),
+    envoyer(res, noeud.recevoirMessage(res.locals.json, sourceJournal(req))),
   );
 
   api.post('/blocks', ...corpsBrut(TAILLE_BLOC, 'BLOCK_FORMAT'), (req, res) =>
-    envoyer(res, noeud.recevoirBloc(res.locals.json, source(req))),
+    envoyer(res, noeud.recevoirBloc(res.locals.json, sourceJournal(req))),
   );
 
   app.use('/api/v1', api);

@@ -8,7 +8,7 @@ import { horlogeSysteme } from './commun/types.js';
 import { lireConfig } from './config.js';
 import { creerApiApplication } from './application/api.js';
 import { Noeud } from './noeud/noeud.js';
-import { clientHttp, lirePairs } from './noeud/pairs.js';
+import { clientHttp, estBoucleLocale, hotePair, lirePairs } from './noeud/pairs.js';
 import { creerApiNoeud } from './noeud/routes.js';
 import { Stockage } from './noeud/stockage.js';
 
@@ -26,6 +26,17 @@ if (clePubliqueBase64(clePrivee) !== clePubliqueBase64(attendue)) {
   );
 }
 
+// La chaîne réelle ne parle jamais à une adresse de boucle locale (v1.1, 6.1) : la table de test est refusée.
+const pairs = lirePairs(cfg.PEERS, cfg.NODE_ID);
+if (cfg.CHAINE === 'reelle') {
+  const locaux = pairs.filter((p) => estBoucleLocale(hotePair(p)));
+  if (locaux.length > 0) {
+    throw new Error(
+      `CHAINE=reelle : adresse de test refusée pour ${locaux.map((p) => p.id).join(', ')}`,
+    );
+  }
+}
+
 mkdirSync(dirname(cfg.DB_PATH), { recursive: true });
 const stockage = new Stockage(cfg.DB_PATH, chaine.blocZero);
 const noeud = new Noeud({
@@ -34,7 +45,7 @@ const noeud = new Noeud({
   config: chaine,
   stockage,
   horloge: horlogeSysteme,
-  pairs: lirePairs(cfg.PEERS, cfg.NODE_ID),
+  pairs,
   client: clientHttp,
 });
 
