@@ -4,7 +4,7 @@
 
 Projet de BUT MMI 3, parcours développement web (SAÉ 5D.01), IUT de Béziers, 2026-2027.
 
-**Statut : conception (S48).** Le code commence en S50, aucune technologie n'est encore arrêtée.
+**Statut : production (S50).** Le nœud `noeud-b` et l'API de l'application sont dans `src/`.
 
 ## Le concept
 
@@ -19,6 +19,26 @@ flowchart LR
 Ce schéma présente le principe général. L’IA est hors chaîne dans la spec v1.0 : chaque binôme lit les messages et garde ses propres valeurs.
 
 Trois binômes partagent une seule chaîne, avec un nœud chacun. Chaque binôme en tire sa propre œuvre. Ce dépôt est celui de **notre binôme**. Il accueille aussi la spec commune aux six.
+
+## Lancer le nœud
+
+Il faut Node.js 22 ou plus. Détails et variables : [dossier de binôme, partie 11](docs/dossier-binome/README.md).
+
+```sh
+npm install
+cp .env.example .env   # Windows : copy .env.example .env, puis remplir NODE_SEED
+npm run keygen         # nouvelle graine et clé publique à envoyer aux six
+npm test               # vecteurs et cas de la spec
+npm run dev            # nœud sur 8080 et API de l'application sur PORT_APP
+```
+
+| Dossier | Contenu |
+| --- | --- |
+| `src/commun/` | Textes canoniques, SHA-256, Ed25519, règles du contenu, bloc zéro et clés des deux chaînes |
+| `src/noeud/` | Validation, base SQLite, cinq routes `/api/v1`, choix de chaîne et rattrapage |
+| `src/application/` | API de l'application : filtre de la charte, limite par visiteur, suivi d'un message |
+| `infra/` | `chaine-essai.json`, `chaine-reelle.json` (à remplir), listes du filtre |
+| `tests/` | Vitest : vecteurs et cas de la spec |
 
 ## Documentation
 

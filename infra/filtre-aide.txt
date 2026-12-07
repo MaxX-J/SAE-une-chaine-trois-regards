@@ -1,0 +1,11 @@
+# Mots liés au suicide ou à l'automutilation (charte, partie 4, « Une personne qui semble en danger »).
+# Ils ne bloquent pas : l'application affiche d'abord le 3114, puis demande une seconde confirmation.
+suicide
+me suicider
+me tuer
+en finir
+mettre fin a mes jours
+automutilation
+me scarifier
+me faire du mal
+envie de mourir

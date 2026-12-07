@@ -1,0 +1,10 @@
+{
+  "description": "Chaîne d'essai : bloc zéro de la spec 2.3 et clés de test publiques de la spec 10.1. Ne jamais l'utiliser en vrai.",
+  "bloc_zero_timestamp": 1796083200000,
+  "bloc_zero_hash": "9af1db54d0c85ea360676841bb029ce5371987373ad199f80ba7d3f5ba652b08",
+  "cles_publiques": {
+    "noeud-a": "5bTCJXZw1DH2Dt/gc6q7I3azTjFG1HvkqFYZtrkYa4c=",
+    "noeud-b": "YEC7uOIARLnYMok+dtOkwb7wwfECNHtipPzsIFqQM0g=",
+    "noeud-c": "BE9363BJ5YM3PQ6iQI9srAtza72zGwqu09g9gb2614U="
+  }
+}

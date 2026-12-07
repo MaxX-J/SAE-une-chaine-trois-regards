@@ -1,0 +1,10 @@
+{
+  "description": "Chaîne réelle : bloc zéro réel (spec v1.1, 2.3.1) et vraies clés publiques des trois nœuds (O3). À remplir depuis le dépôt commun avant le 10/12.",
+  "bloc_zero_timestamp": null,
+  "bloc_zero_hash": null,
+  "cles_publiques": {
+    "noeud-a": null,
+    "noeud-b": null,
+    "noeud-c": null
+  }
+}
