@@ -1,0 +1,3 @@
+# Liste de mots refusés avant la signature (charte éditoriale, partie 4) : haine, menace, sexuel.
+# Un mot ou une expression par ligne, sans accent ni majuscule nécessaire. Les lignes en # sont ignorées.
+# À remplir par le binôme : la liste n'est jamais citée au visiteur.
