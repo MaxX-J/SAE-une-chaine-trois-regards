@@ -9,8 +9,6 @@ import type { Noeud } from '../noeud/noeud.js';
 import { creerFiltre, TEXTES_REFUS, type Filtre } from './filtre.js';
 
 export const COOKIE_VISITEUR = 'visiteur';
-/** Repère d'affichage « confirmé » : 3 blocs au-dessus (choix du binôme ; v1.1 ajoute 60 s sans changement). */
-export const BLOCS_CONFIRMATION = 3;
 
 const schemaEcriture = z.strictObject({
   texte: z.string().max(4000),
@@ -82,7 +80,8 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
     const au_dessus = noeud.stockage.hauteur() - pos.block_index;
     res.json({
       id,
-      etat: au_dessus >= BLOCS_CONFIRMATION ? 'confirme' : 'dans_un_bloc',
+      // « Confirmé » (spec 5.3) : 3 blocs au-dessus, ou 60 s sans changement et les pairs d'accord.
+      etat: noeud.estConfirme(pos.block_index) ? 'confirme' : 'dans_un_bloc',
       block_index: pos.block_index,
       position: pos.position,
       blocs_au_dessus: au_dessus,

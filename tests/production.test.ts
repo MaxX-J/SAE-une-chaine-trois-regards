@@ -227,3 +227,41 @@ describe('sondage de 10 s et écart d’horloge (6.4, 4.2 condition 8)', () => {
     expect(b.etatHorloge().bonne).toBe(false);
   });
 });
+
+describe('confirmation d’un bloc (5.3, I1)', () => {
+  it('60 s sans changement et tous les pairs joignables sur la même tête', async () => {
+    const { a, b, c, h, coupes } = reseau();
+    expect(b.creerMessage('Le dernier message de la soirée.').ok).toBe(true);
+    expect(await b.tenterProduction()).toBe('produit');
+    await Promise.resolve();
+    await b.statutsDesPairs();
+    expect(b.estConfirme(1)).toBe(false); // à peine ajouté
+    h.b.t += 59_000;
+    expect(b.estConfirme(1)).toBe(false);
+    h.b.t += 1_000;
+    expect(b.estConfirme(1)).toBe(true);
+    // Un pair qui annonce une autre tête au sondage suivant : plus confirmé par la condition 2.
+    const autre = bloc(ZERO, 'noeud-c', DEBUT_B + 23_000, [message('noeud-c', DEBUT_B, 'Autre')]);
+    c.stockage.remplacerChaine([ZERO, autre], h.c.t);
+    await b.statutsDesPairs();
+    expect(b.estConfirme(1)).toBe(false);
+    // Aucun pair joignable : la condition 2 ne s'applique pas.
+    coupes.b.add('noeud-a').add('noeud-c');
+    await b.statutsDesPairs();
+    expect(b.estConfirme(1)).toBe(false);
+    expect(a.estConfirme(5)).toBe(false);
+  });
+
+  it('3 blocs au-dessus suffisent, sans attendre', () => {
+    const { b } = reseau();
+    let precedent = ZERO;
+    for (let i = 0; i < 4; i++) {
+      const slot = 89844480 + i;
+      const p = (['noeud-a', 'noeud-b', 'noeud-c'] as const)[slot % 3]!;
+      const t = slot * 20000 + 3000;
+      precedent = bloc(precedent, p, t, [message(p, t - 1000, `Bloc ${i + 1}`)]);
+      b.stockage.ajouterBloc(precedent, t);
+    }
+    expect([1, 2, 3, 4].map((i) => b.estConfirme(i))).toEqual([true, false, false, false]);
+  });
+});

@@ -47,6 +47,9 @@ const ESSAIS_DEMARRAGE = 10;
 const PAUSE_DEMARRAGE = 3_000;
 const LIENS_CASSES_MAX = 3;
 const DUREE_TETE_IGNOREE = 5 * 60_000;
+/** Confirmation d'un bloc (spec 5.3, I1) : 3 blocs au-dessus, ou 60 s sans changement. */
+export const BLOCS_CONFIRMATION = 3;
+export const DELAI_CONFIRMATION = 60_000;
 
 /** Réponse d'une route : le code HTTP et le corps JSON. */
 export interface Reponse {
@@ -142,6 +145,11 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
   private sondageEnCours = false;
   private minuteurProduction: NodeJS.Timeout | null = null;
   private minuteurSondage: NodeJS.Timeout | null = null;
+  /** Heure d'entrée de chaque bloc dans notre chaîne (ceux du disque : l'heure du démarrage). */
+  private readonly ajouts = new Map<string, number>();
+  private readonly demarrage: number;
+  /** Têtes annoncées par les pairs qui ont répondu au dernier sondage (condition 2 de 5.3). */
+  private tetesDesPairs = new Map<string, string>();
 
   constructor(o: OptionsNoeud) {
     super();
@@ -154,6 +162,7 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
     this.client = o.client;
     this.pauseDemarrage = o.pauseDemarrage ?? PAUSE_DEMARRAGE;
     this.resoudre = o.resoudre ?? resoudreDns;
+    this.demarrage = this.horloge.maintenant();
     // Une adresse IP écrite dans PEERS est connue tout de suite, sans attendre la résolution.
     for (const p of this.pairs) {
       const hote = hotePair(p);
@@ -256,6 +265,7 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
       return erreur(v.code, v.detail);
     }
     this.stockage.ajouterBloc(b, this.maintenant());
+    this.ajouts.set(b.hash, this.maintenant());
     this.emit('bloc', b);
     this.diffuserBloc(b, source);
     return accepte;
@@ -346,6 +356,7 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
       joignables.push({ pair, statut });
     }
     this.jugerHorloge(joignables.map(({ pair }) => pair.id));
+    this.tetesDesPairs = new Map(joignables.map(({ pair, statut }) => [pair.id, statut.tip_hash]));
     return joignables;
   }
 
@@ -362,6 +373,26 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
     const detail = repondants.map((id) => `${id} ${Math.round(this.ecarts.get(id) ?? NaN)} ms`);
     this.journal(bonne ? 'horloge_bonne' : 'horloge_fausse', detail.join(', '));
     this.emit('horloge', bonne);
+  }
+
+  /**
+   * Un bloc est confirmé (spec 5.3, I1) avec au moins 3 blocs au-dessus de lui, ou s'il est dans
+   * notre chaîne depuis 60 s et que tous les pairs joignables au dernier sondage annoncent notre tête.
+   * Sans la seconde condition, le dernier message écrit ne serait jamais confirmé (pas de bloc vide).
+   */
+  estConfirme(index: number): boolean {
+    const hauteur = this.stockage.hauteur();
+    const bloc = this.stockage.bloc(index);
+    if (!bloc || index < 1) return false;
+    if (hauteur - index >= BLOCS_CONFIRMATION) return true;
+    const depuis = this.ajouts.get(bloc.hash) ?? this.demarrage;
+    const tete = this.stockage.tete().hash;
+    const tetes = [...this.tetesDesPairs.values()];
+    return (
+      this.maintenant() - depuis >= DELAI_CONFIRMATION &&
+      tetes.length > 0 &&
+      tetes.every((t) => t === tete)
+    );
   }
 
   /** Pour l'application : l'état de l'horloge et le dernier écart mesuré avec chaque pair. */
@@ -427,6 +458,7 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
         return 'bloc_invalide';
       }
       this.stockage.ajouterBloc(bloc, maintenant);
+      this.ajouts.set(bloc.hash, maintenant);
       this.journal('bloc_produit', `bloc ${bloc.index}, ${messages.length} messages, ${bloc.hash}`);
       this.emit('bloc', bloc);
       this.diffuserBloc(bloc);
@@ -606,6 +638,7 @@ export class Noeud extends EventEmitter<EvenementsNoeud> {
         continue;
       }
       const depuis = this.stockage.remplacerChaine(chaine, this.maintenant());
+      for (const b of chaine.slice(depuis)) this.ajouts.set(b.hash, this.maintenant());
       this.journal(
         'chaine_adoptee',
         `hauteur ${tete.index}, tete ${tete.hash}, depuis ${depuis}`,

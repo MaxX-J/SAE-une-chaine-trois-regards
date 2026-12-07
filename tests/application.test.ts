@@ -77,6 +77,32 @@ describe('écriture', () => {
   });
 });
 
+describe('filtre des numéros de téléphone (charte, partie 4)', () => {
+  const filtre = creerFiltre([], []);
+  it.each([
+    '06 12 34 56 78',
+    '0612345678',
+    'appelle-moi au 06.12.34.56.78 ce soir',
+    '07-12-34-56-78',
+    '+33 6 12 34 56 78',
+    '+33612345678',
+    '0033 6 12 34 56 78',
+    '+33 (0)6 12 34 56 78',
+    '+44 20 7946 0958',
+  ])('« %s » est une coordonnée', (texte) => {
+    expect(filtre.verifier(texte)).toBe('coordonnee');
+  });
+  it.each([
+    'Rendez-vous le 10.12.2026 à 18.30 devant le théâtre',
+    'On a gagné 3-2, 1500 personnes au stade',
+    'Les années 2024 2025 2026 passent trop vite',
+    'Il fait 12 degrés à 8 h 45, 10 12 2026',
+    'Bus 12 puis 16, arrêt 4',
+  ])('« %s » passe', (texte) => {
+    expect(filtre.verifier(texte)).toBeNull();
+  });
+});
+
 describe('suivi', () => {
   it('en attente, dans un bloc, confirmé', async () => {
     const r = await ecrire('Suivi');
