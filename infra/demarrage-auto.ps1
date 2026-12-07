@@ -2,19 +2,36 @@
 # à l'ouverture de session ; npm run noeud relance le nœud s'il s'arrête.
 #
 #   powershell -ExecutionPolicy Bypass -File infra\demarrage-auto.ps1               installer
-#   powershell -ExecutionPolicy Bypass -File infra\demarrage-auto.ps1 -Desinstaller retirer
+#   powershell -ExecutionPolicy Bypass -File infra\demarrage-auto.ps1 -Arreter      arrêter le nœud
+#   powershell -ExecutionPolicy Bypass -File infra\demarrage-auto.ps1 -Desinstaller arrêter et retirer
+#   Start-ScheduledTask -TaskName 'SAE noeud-b'                                     lancer sans attendre
 #
 # À lancer soi-même, une fois, sur le PC du nœud : le script modifie les tâches planifiées de Windows.
-param([switch]$Desinstaller)
+param([switch]$Desinstaller, [switch]$Arreter)
 
 $nom = 'SAE noeud-b'
-if ($Desinstaller) {
-    Unregister-ScheduledTask -TaskName $nom -Confirm:$false
-    Write-Output "Tâche « $nom » retirée."
+$depot = Split-Path -Parent $PSScriptRoot
+
+# Arrêter la tâche ne ferme que cmd.exe : le surveillant (npm run noeud) et le nœud restent en vie
+# et gardent les ports 8080 et 3000. On ferme donc tout l'arbre, à partir du surveillant de ce dépôt.
+function Stop-Noeud {
+    Stop-ScheduledTask -TaskName $nom -ErrorAction SilentlyContinue
+    $surveillants = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object {
+            $_.CommandLine -and $_.CommandLine.Contains($depot) -and $_.CommandLine.Contains('surveiller.ts')
+        })
+    foreach ($p in $surveillants) { taskkill.exe /PID $p.ProcessId /T /F 2>&1 | Out-Null }
+    if ($surveillants.Count) { Write-Output 'Nœud arrêté.' } else { Write-Output 'Aucun nœud ne tournait.' }
+}
+
+if ($Arreter -or $Desinstaller) {
+    Stop-Noeud
+    if ($Desinstaller) {
+        Unregister-ScheduledTask -TaskName $nom -Confirm:$false
+        Write-Output "Tâche « $nom » retirée."
+    }
     return
 }
 
-$depot = Split-Path -Parent $PSScriptRoot
 $npm = (Get-Command npm.cmd).Source
 $journal = Join-Path $depot 'data\noeud.log'
 $action = New-ScheduledTaskAction -Execute 'cmd.exe' `

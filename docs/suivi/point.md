@@ -126,7 +126,7 @@ Notes de référence : `docs/test-valeurs/decision.csv`.
 3. Clés réelles : `noeud-b` et `noeud-c` sont dans `infra/chaine-reelle.json`. Il manque `noeud-a` : `npm run chaine-reelle -- --noeud-a <clé>`, puis comparer le bloc zéro réel avec les deux autres binômes.
 4. Mardi 08/12 : premier `GET /status` d'un autre nœud sur Tailscale. Mercredi 09/12 : essai à deux (J01).
 5. Jeudi 10/12 : `npm run horloge` en début de séance, cas rejoués, trois messages par binôme, coupure, redémarrage, puis chaîne réelle (10.3).
-6. Installer le démarrage automatique sur le PC du nœud (`infra/demarrage-auto.ps1`, à lancer par MaxX-J).
+6. Démarrage automatique installé et testé sur le PC du nœud le 07/12 (tâche « SAE noeud-b ») : `demarrage-auto.ps1 -Arreter` pour l'arrêter. Le 10/12, le dossier doit être sur `main` à jour, avec `CHAINE=reelle`.
 
 ## 10. Où sont les documents
 
