@@ -1,9 +1,10 @@
 // API de l'application (tâche A02) : écrire un message et suivre son état.
 // Port séparé du 8080, joignable par Tailscale seulement (dossier, partie 2).
+import { isUtf8 } from 'node:buffer';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import { z } from 'zod';
 import { Limiteur } from '../noeud/limites.js';
@@ -11,6 +12,7 @@ import type { Noeud } from '../noeud/noeud.js';
 import { creerFiltre, TEXTES_REFUS, type Filtre } from './filtre.js';
 
 export const COOKIE_VISITEUR = 'visiteur';
+const ENCODAGE_INVALIDE = 'encodage.invalide';
 
 const schemaEcriture = z.strictObject({
   texte: z.string().max(4000),
@@ -30,7 +32,20 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
   const app = express();
   app.disable('x-powered-by');
   app.use(cookieParser());
-  app.use(express.json({ limit: '16kb' }));
+  app.use(
+    express.json({
+      limit: '16kb',
+      // Des octets qui ne sont pas de l'UTF-8 deviendraient « � » sans bruit, puis le texte abîmé
+      // serait signé pour toujours. Ils sont refusés, comme sur l'API du nœud (routes.ts).
+      verify: (_req, _res, octets) => {
+        if (!isUtf8(octets))
+          throw Object.assign(new Error('UTF-8 invalide'), {
+            status: 400,
+            type: ENCODAGE_INVALIDE,
+          });
+      },
+    }),
+  );
   const filtre = o.filtre ?? creerFiltre();
   const limite = o.limiteVisiteur ?? new Limiteur(5, 10_000);
 
@@ -100,5 +115,14 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
   // Les pages construites par Vite (npm run build:web), servies par le même processus.
   const pages = fileURLToPath(new URL('../../dist/web/', import.meta.url));
   if (existsSync(pages)) app.use(express.static(pages));
+
+  // Un navigateur envoie toujours de l'UTF-8 : ce refus vise un envoi en ligne de commande mal réglé.
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if ((err as { type?: unknown } | null)?.type !== ENCODAGE_INVALIDE) return next(err);
+    res.status(400).json({
+      raison: 'encodage',
+      texte: "Le texte n'est pas encodé en UTF-8. Il n'a pas été envoyé.",
+    });
+  });
   return app;
 }
