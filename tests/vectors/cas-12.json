@@ -1,0 +1,69 @@
+{
+  "cas": 12,
+  "titre": "Bloc 1 avec messages_hash = 64 zéros, recalculé (puis sans recalcul)",
+  "spec": "3.2.3 et 3.2.7",
+  "heure_simulee": 1796889615000,
+  "chaine": [],
+  "etapes": [
+    {
+      "requete": {
+        "methode": "POST",
+        "route": "/api/v1/blocks",
+        "corps": {
+          "version": 1,
+          "index": 1,
+          "timestamp": 1796889610000,
+          "previous_hash": "9af1db54d0c85ea360676841bb029ce5371987373ad199f80ba7d3f5ba652b08",
+          "producer": "noeud-a",
+          "messages": [
+            {
+              "version": 1,
+              "id": "b3bca9b7e87d09c8e6754051d2ec82ce06a3107ebf2f401e6e8945283e71192e",
+              "node": "noeud-a",
+              "timestamp": 1796889603000,
+              "content": "Il pleut sur Béziers ce matin.",
+              "signature": "MDaU5p5ra2cUCfZuZeLzwTu/pAZQEmYH/AGL1c9fv0jQM9GdFIShIfxFq6Kx8ZtVU4+zLMM2++mKECqsdrRhDg=="
+            }
+          ],
+          "messages_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "hash": "ab5d050837282957eda5c9ca4330800996539f11f2afd3b64df7a54a4efdea6c",
+          "signature": "FU7dtWKjRDfI54s84wTeAaGlxfdoroO+c/Mp5eh5fHR93Y4hp6S2uhTwXBgsifnsqrfHUpMH5G2rHECJdAN1CA=="
+        }
+      },
+      "attendu": {
+        "http": 422,
+        "error": "BAD_MESSAGES"
+      }
+    },
+    {
+      "requete": {
+        "methode": "POST",
+        "route": "/api/v1/blocks",
+        "corps": {
+          "version": 1,
+          "index": 1,
+          "timestamp": 1796889610000,
+          "previous_hash": "9af1db54d0c85ea360676841bb029ce5371987373ad199f80ba7d3f5ba652b08",
+          "producer": "noeud-a",
+          "messages": [
+            {
+              "version": 1,
+              "id": "b3bca9b7e87d09c8e6754051d2ec82ce06a3107ebf2f401e6e8945283e71192e",
+              "node": "noeud-a",
+              "timestamp": 1796889603000,
+              "content": "Il pleut sur Béziers ce matin.",
+              "signature": "MDaU5p5ra2cUCfZuZeLzwTu/pAZQEmYH/AGL1c9fv0jQM9GdFIShIfxFq6Kx8ZtVU4+zLMM2++mKECqsdrRhDg=="
+            }
+          ],
+          "messages_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "hash": "7c8f7209446cda42875929688c6e65510decac8e0119d7cdc7ddf2b5ed5bc6be",
+          "signature": "i8Ahb43JUK56FnatEVe4e4lAEkvmMPOLJzBUhbpvS5YNUk4QlwlJpwweuKtpdC+Mzk/xC4RjE3CYMt4Z+FJsDw=="
+        }
+      },
+      "attendu": {
+        "http": 422,
+        "error": "BAD_HASH"
+      }
+    }
+  ]
+}
