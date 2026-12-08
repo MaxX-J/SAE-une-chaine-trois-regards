@@ -16,6 +16,7 @@ import {
   type Vue,
 } from './projection';
 import { construireBatiments, type Batiments, type Teinte } from './batiments';
+import { fichesBatiments, LIEUX, NOM_FAMILLE, type FicheBatiment } from './lieux';
 import { construireSol, DEMI_CHAUSSEE, type Sol } from './sol';
 import { construireTerrains, type Terrains } from './terrains';
 import { construirePonts, type Ponts } from './ponts';
@@ -182,6 +183,8 @@ const empriseM = Object.fromEntries(
 ) as Record<string, [number, number]>;
 let retires: Retraits;
 let ponts: Ponts;
+/** Bâtiments des lieux importants (lieux.ts), par numéro de bâtiment. */
+let fiches = new Map<number, FicheBatiment>();
 
 /**
  * En développement, le binaire tel quel. Dans la page compilée (en ligne, où un .bin n'est pas
@@ -230,9 +233,10 @@ async function charger() {
     toit: 'tile' in g.couleurs ? (g.couleurs as { tile: string }).tile : undefined,
   }));
   retires = retraits(ville.bat, ville.parc, (id) => empriseM[id]!);
-  bat = construireBatiments(ville.bat, toits, quartiers, teintes, retires.batiments);
+  fiches = fichesBatiments(ville.bat);
+  bat = construireBatiments(ville.bat, toits, quartiers, teintes, retires.batiments, fiches);
   monde.add(bat.ombres, bat.mesh);
-  etape('Volumes, toits et ombres des bâtiments', d);
+  etape(`Volumes, toits et ombres des bâtiments (${fiches.size} de lieux importants)`, d);
   d = performance.now();
   const bbox = bat.mesh.geometry.boundingBox!;
   ponts = construirePonts(ville.pont, quartiers, bat.uniforms.uLum!);
@@ -877,8 +881,13 @@ function cliquer(e: PointerEvent) {
   else animations.push({ b, de, vers, t: 0 });
   bat.etat[b * 4 + 1] = 1;
   bat.texEtat.needsUpdate = true;
+  const f = fiches.get(b);
+  const lieu = f ? LIEUX[f.lieu] : undefined;
+  const gagne = `${vers} étage${vers > 1 ? 's' : ''} gagné${vers > 1 ? 's' : ''}`;
   annoncer(
-    `Bâtiment visité : ${bat.etages[b]} niveau${bat.etages[b]! > 1 ? 'x' : ''} d'origine, ${vers} étage${vers > 1 ? 's' : ''} gagné${vers > 1 ? 's' : ''}.`,
+    lieu
+      ? `${lieu.nom} (famille ${NOM_FAMILLE[lieu.famille]})${lieu.ign?.hauteur ? `, ${String(lieu.ign.hauteur).replace('.', ',')} m selon l'IGN` : ''} : ${gagne}.`
+      : `Bâtiment visité : ${bat.etages[b]} niveau${bat.etages[b]! > 1 ? 'x' : ''} d'origine, ${gagne}.`,
   );
   demander();
 }

@@ -16,6 +16,7 @@ import {
   TOITS,
 } from './couleurs';
 import { MAX_QUARTIERS, quartierDe, type Quartier } from './quartiers';
+import { STYLE_CLOCHER, type Clocher, type FicheBatiment } from './lieux';
 
 export const REZ = 3.4; // hauteur du rez-de-chaussée (génériques : 3,4 à 3,6 m)
 export const ETAGE = 3.0; // hauteur d'un étage (génériques : 3 m)
@@ -73,8 +74,11 @@ class Tampon {
   volet: number[] = [];
   graine: number[] = [];
   q2: number[] = [];
+  style: number[] = [];
   index: number[] = [];
   v = 0;
+  /** Style de façade du bâtiment en cours (lieux.ts, STYLE_FACADE ; 0 = générique). */
+  styleCourant = 0;
   /** Quartier voisin et part de son humeur, pour le bâtiment en cours (limite fondue). */
   voisin: [number, number] = [0, 0];
   sommet(
@@ -94,6 +98,7 @@ class Tampon {
     this.volet.push(...volet);
     this.graine.push(...graine);
     this.q2.push(...this.voisin);
+    this.style.push(this.styleCourant);
     return this.v++;
   }
 }
@@ -135,6 +140,8 @@ export function construireBatiments(
   teintes: Teinte[],
   /** 1 = bâtiment retiré (un dessin de repère le remplace, voir reperes.ts) */
   retires: Uint8Array,
+  /** Lieux importants (lieux.ts) : hauteur réelle, toit, style de façade, couleurs, clochers. */
+  fiches: Map<number, FicheBatiment> = new Map(),
 ): Batiments {
   const n = c.n;
   const cx = new Float32Array(n);
@@ -179,13 +186,20 @@ export function construireBatiments(
       }
     });
     T.voisin = [q2, 0.5 * (1 - THREE.MathUtils.smootherstep(d2 - d1, 0, FONDU_QUARTIER))];
-    const h = REZ + ETAGE * (etages[b]! - 1);
+    const fiche = fiches.get(b);
+    const h = fiche?.h ?? REZ + ETAGE * (etages[b]! - 1);
+    if (fiche?.h) etages[b] = Math.max(1, Math.round(fiche.h / 3.4));
     const te = teintes[Math.floor(aleatoire(b) * teintes.length)]!;
-    const cm = hex(te.mur);
+    const cm = hex(fiche?.mur ?? te.mur);
     const cv = hex(te.volet);
-    const ct = hex(te.toit ?? TOITS[Math.floor(aleatoire(b + 7919) * TOITS.length)]!);
-    // style de la façade : boutiques au rez, balcons au premier (bit 0 et 1)
-    const style = (aleatoire(b + 31) < 0.45 ? 1 : 0) + (aleatoire(b + 57) < 0.35 ? 2 : 0);
+    const ct = hex(
+      fiche?.toit ?? te.toit ?? TOITS[Math.floor(aleatoire(b + 7919) * TOITS.length)]!,
+    );
+    T.styleCourant = fiche?.style ?? 0;
+    // style de la façade générique : boutiques au rez, balcons au premier (bit 0 et 1)
+    const style = fiche?.style
+      ? 0
+      : (aleatoire(b + 31) < 0.45 ? 1 : 0) + (aleatoire(b + 57) < 0.35 ? 2 : 0);
     const pt = (i: number) => [c.pts[2 * (d0 + (i % k))]!, c.pts[2 * (d0 + (i % k)) + 1]!] as const;
 
     // --- murs : seulement ceux tournés vers la caméra (+x, +y), elle ne tourne jamais ---
@@ -209,7 +223,7 @@ export function construireBatiments(
     // --- toit : faces du squelette droit, coupées en terrasse au-delà de T_MAX ---
     const nf = toits ? toits.faces[toits.debutFaces[b]!]! : 0;
     let sommetHaut: number[] | null = null;
-    if (toits && nf > 0) {
+    if (toits && nf > 0 && !fiche?.plat) {
       let o = toits.debutFaces[b]! + 1;
       const n0 = toits.debutNoeuds[b]!;
       const sommetDe = (j: number) => {
@@ -288,7 +302,7 @@ export function construireBatiments(
     }
 
     // --- cheminée : un petit bloc enduit près du faîtage, pour les maisons ---
-    if (sommetHaut && aire > 35 && aire < 1500 && aleatoire(b + 4242) < 0.75) {
+    if (!fiche && sommetHaut && aire > 35 && aire < 1500 && aleatoire(b + 4242) < 0.75) {
       const [px, py, pt0] = sommetHaut as [number, number, number];
       const z0 = h + Math.min(pt0, T_MAX) * PENTE - 0.3;
       const z1 = z0 + 1.3;
@@ -326,6 +340,25 @@ export function construireBatiments(
       const s3 = T.sommet(ox - w, oy + w, z1, inf, [0, 0, 1, h], cm, cv, [0, 0]);
       T.index.push(s0, s1, s2, s0, s2, s3);
     }
+
+    // --- clochers (position relevée par l'IGN, forme d'après photo) : tour carrée dans l'axe de l'église ---
+    if (fiche?.clochers.length) {
+      let ux = 1;
+      let uy = 0;
+      let best = 0;
+      for (let i = 0; i < k; i++) {
+        const [ax, ay] = pt(i);
+        const [bx, by] = pt(i + 1);
+        const L = Math.hypot(bx - ax, by - ay);
+        if (L > best) {
+          best = L;
+          ux = (bx - ax) / L;
+          uy = (by - ay) / L;
+        }
+      }
+      for (const cl of fiche.clochers) clocher(T, b, q, cl, ux, uy, cm, ct, cv);
+    }
+    T.styleCourant = 0;
   }
 
   const geo = new THREE.BufferGeometry();
@@ -336,6 +369,7 @@ export function construireBatiments(
   geo.setAttribute('aVolet', new THREE.Float32BufferAttribute(T.volet, 3));
   geo.setAttribute('aGraine', new THREE.Float32BufferAttribute(T.graine, 2));
   geo.setAttribute('aQ2', new THREE.Float32BufferAttribute(T.q2, 2));
+  geo.setAttribute('aStyle', new THREE.Float32BufferAttribute(T.style, 1));
   geo.setIndex(
     T.v > 65535
       ? new THREE.Uint32BufferAttribute(T.index, 1)
@@ -411,6 +445,138 @@ export function construireBatiments(
   };
 }
 
+/**
+ * Clocher : tour carrée posée au point relevé par l'IGN, orientée comme le plus long mur de l'église ;
+ * abat-sons au sommet (style 7 du shader). Côté, hauteur et couverture d'après les photos : pavillon de
+ * tuiles, flèche ou cône de pierre, ou sommet en terrasse.
+ */
+function clocher(
+  T: Tampon,
+  b: number,
+  q: number,
+  cl: Clocher,
+  ux: number,
+  uy: number,
+  cm: number[],
+  ct: number[],
+  cv: number[],
+) {
+  const { x, y, h: hT, forme } = cl;
+  const r = (cl.cote || 6.6) / 2;
+  const couvCoupole = cl.couv ? hex(cl.couv) : cm;
+  if (forme === 'coupole' && cl.base !== undefined) {
+    // coupole posée sur le toit : tambour puis calotte, sans tour
+    coupole(T, b, q, x, y, r, cl.base, hT, cm, couvCoupole, cv);
+    return;
+  }
+  const wx = -uy;
+  const wy = ux;
+  const coin = (su: number, sw: number): [number, number] => [
+    x + (ux * su + wx * sw) * r,
+    y + (uy * su + wy * sw) * r,
+  ];
+  const C = [coin(-1, -1), coin(1, -1), coin(1, 1), coin(-1, 1)];
+  T.styleCourant = STYLE_CLOCHER;
+  // couverture : tuiles du toit (pavillon), pierre un peu plus sombre que le mur (flèche, cône, terrasse)
+  const pierre = cm.map((v) => v * 0.86);
+  const couv = forme === 'pavillon' ? ct : pierre;
+  const sommet =
+    forme === 'terrasse' ? hT : hT + (forme === 'pavillon' ? r * 0.95 : (cl.fleche ?? r * 2.5));
+  for (let i = 0; i < 4; i++) {
+    const [ax, ay] = C[i]!;
+    const [bx, by] = C[(i + 1) % 4]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const L = Math.hypot(dx, dy);
+    // mur, seulement s'il est tourné vers la caméra
+    if (dy - dx > 1e-6) {
+      const d = eclairage(dy / L, -dx / L, 0);
+      const inf: [number, number, number, number] = [b, q, 0, d];
+      const s0 = T.sommet(ax, ay, 0, inf, [0, 0, 0, hT], cm, cv, [L, 0.5]);
+      const s1 = T.sommet(bx, by, 0, inf, [L, 0, 0, hT], cm, cv, [L, 0.5]);
+      const s2 = T.sommet(bx, by, hT, inf, [L, hT, 1, hT], cm, cv, [L, 0.5]);
+      const s3 = T.sommet(ax, ay, hT, inf, [0, hT, 1, hT], cm, cv, [L, 0.5]);
+      T.index.push(s0, s1, s2, s0, s2, s3);
+    }
+    if (forme === 'terrasse' || forme === 'coupole') continue;
+    // pan du pavillon, de la flèche ou du cône : rangs parallèles à l'égout
+    const nx = dy * (sommet - hT);
+    const ny = -dx * (sommet - hT);
+    const nz = r * L;
+    const n = Math.hypot(nx, ny, nz);
+    const inf: [number, number, number, number] = [b, q, 1, eclairage(nx / n, ny / n, nz / n)];
+    const s0 = T.sommet(ax, ay, hT, inf, [0, 0, 1, hT], couv, cv, [0, 0.5]);
+    const s1 = T.sommet(bx, by, hT, inf, [L, 0, 1, hT], couv, cv, [0, 0.5]);
+    const s2 = T.sommet(x, y, sommet, inf, [L / 2, r, 1, hT], couv, cv, [0, 0.5]);
+    T.index.push(s0, s1, s2);
+  }
+  if (forme === 'terrasse') {
+    // sommet plat bordé d'un parapet : un carré de pierre au niveau hT
+    const inf: [number, number, number, number] = [b, q, 2, eclairage(0, 0, 1)];
+    const s = C.map(([px, py]) => T.sommet(px, py, hT, inf, [0, 0, 1, hT], pierre, cv, [0, 0.5]));
+    T.index.push(s[0]!, s[1]!, s[2]!, s[0]!, s[2]!, s[3]!);
+  }
+  if (forme === 'coupole') coupole(T, b, q, x, y, r * 0.92, hT, hT, cm, couvCoupole, cv);
+}
+
+/** Coupole : tambour à 16 pans (de z0 à z1) puis calotte en demi-sphère, en aplats éclairés. */
+function coupole(
+  T: Tampon,
+  b: number,
+  q: number,
+  x: number,
+  y: number,
+  r: number,
+  z0: number,
+  z1: number,
+  cm: number[],
+  cd: number[],
+  cv: number[],
+) {
+  const N = 16;
+  const K = 4;
+  const P = (a: number, phi: number): [number, number, number] => [
+    x + r * Math.cos(phi) * Math.cos(a),
+    y + r * Math.cos(phi) * Math.sin(a),
+    z1 + r * Math.sin(phi),
+  ];
+  for (let i = 0; i < N; i++) {
+    const a0 = (i / N) * 2 * Math.PI;
+    const a1 = ((i + 1) / N) * 2 * Math.PI;
+    const am = (a0 + a1) / 2;
+    const nx = Math.cos(am);
+    const ny = Math.sin(am);
+    // tambour, seulement les pans tournés vers la caméra
+    if (z1 - z0 > 0.05 && nx + ny > 0) {
+      const inf: [number, number, number, number] = [b, q, 3, eclairage(nx, ny, 0)];
+      const [ax, ay] = P(a0, 0);
+      const [bx, by] = P(a1, 0);
+      const s0 = T.sommet(ax, ay, z0, inf, [0, 0, 0, z1], cm, cv, [0, 0.5]);
+      const s1 = T.sommet(bx, by, z0, inf, [0, 0, 0, z1], cm, cv, [0, 0.5]);
+      const s2 = T.sommet(bx, by, z1, inf, [0, 0, 0, z1], cm, cv, [0, 0.5]);
+      const s3 = T.sommet(ax, ay, z1, inf, [0, 0, 0, z1], cm, cv, [0, 0.5]);
+      T.index.push(s0, s1, s2, s0, s2, s3);
+    }
+    // calotte : K rangs de facettes, sans motif (type 2, comme une terrasse)
+    for (let k = 0; k < K; k++) {
+      const p0 = (k / K) * (Math.PI / 2);
+      const p1 = ((k + 1) / K) * (Math.PI / 2);
+      const pm = (p0 + p1) / 2;
+      const inf: [number, number, number, number] = [
+        b,
+        q,
+        2,
+        eclairage(Math.cos(pm) * nx, Math.cos(pm) * ny, Math.sin(pm)),
+      ];
+      const v = [P(a0, p0), P(a1, p0), P(a1, p1), P(a0, p1)].map(([px, py, pz]) =>
+        T.sommet(px, py, pz, inf, [0, 0, 1, z1], cd, cv, [0, 0.5]),
+      );
+      T.index.push(v[0]!, v[1]!, v[2]!);
+      if (k < K - 1) T.index.push(v[0]!, v[2]!, v[3]!);
+    }
+  }
+}
+
 const glsl = (c: string) => {
   const [r, g, b] = hex(c);
   return `vec3(${r.toFixed(4)}, ${g.toFixed(4)}, ${b.toFixed(4)})`;
@@ -435,6 +601,8 @@ attribute vec3 aCoul;
 attribute vec3 aVolet;
 attribute vec2 aGraine;
 attribute vec2 aQ2;
+attribute float aStyle;
+flat varying float vStyle;
 flat varying vec2 vQ2;
 flat varying vec4 vInfo;
 flat varying vec4 vEtat;
@@ -455,6 +623,7 @@ void main() {
   vVolet = aVolet;
   vGraine = aGraine;
   vQ2 = aQ2;
+  vStyle = aStyle;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
@@ -525,6 +694,7 @@ flat varying vec3 vCoul;
 flat varying vec3 vVolet;
 flat varying vec2 vGraine;
 flat varying vec2 vQ2;
+flat varying float vStyle;
 varying vec4 vMur;
 ${GLSL_LUMIERE}
 // rectangle [a, b] adouci sur un pixel
@@ -544,6 +714,138 @@ float hache(vec3 p) {
   return fract((p.x + p.y) * p.z);
 }
 const vec3 ENCADREMENT = ${glsl('#efe5cf')};
+// arc en plein cintre : baie de largeur 2r centrée en c, de v0 au sommet v1 (le haut est arrondi)
+float arc(float u, float v, float c, float r, float v0, float v1) {
+  float w = max(fwidth(u), 1e-4);
+  float droit = boite(u, c - r, c + r) * boite(v, v0, v1 - r);
+  float rond = 1.0 - smoothstep(r - w, r + w, length(vec2(u - c, v - (v1 - r)))) ;
+  return max(droit, rond * step(v1 - r, v) * step(v, v1));
+}
+// Façades des lieux importants (lieux.ts) : 1 église, 2 monument, 3 moderne, 4 école, 5 halle, 6 verre, 7 clocher.
+vec3 facadeLieu(float st, vec3 col, float u, float v, float L, float haut, float d, float s, float part, vec3 lumiere, float nuit) {
+  vec3 motif = col;
+  vec3 pierre = eclairer(ENCADREMENT, d, s);
+  vec3 vitre = eclairer(${glsl('#4a5d70')}, d, s);
+  float graine = hache(vec3(vInfo.x, 7.0, 3.0));
+  if (st < 1.5 || st > 6.5) {
+    // pierre : assises, contreforts (église) ou abat-sons (clocher)
+    motif = mix(motif, encre(col), 0.10 * traits(v, 0.55));
+    if (st > 6.5) {
+      float c = L * 0.5;
+      float ab = arc(u, v, c - 0.9, 0.55, haut - 4.6, haut - 1.4) + arc(u, v, c + 0.9, 0.55, haut - 4.6, haut - 1.4);
+      motif = mix(motif, pierre, boite(v, haut - 4.9, haut - 4.7) + boite(v, haut - 0.5, haut));
+      motif = mix(motif, eclairer(${glsl('#2a2433')}, d, s), min(ab, 1.0));
+      motif = mix(motif, encre(col), 0.5 * min(ab, 1.0) * traits(v, 0.3));
+      return motif;
+    }
+    float nb = max(1.0, floor(L / 7.0));
+    float bw = L / nb;
+    float lu = mod(u, bw);
+    float c = bw * 0.5 + 0.4;
+    // contrefort au bord de chaque travée, un peu plus clair, liseré d'encre
+    float cf = boite(lu, 0.0, 0.85) * step(0.5, u) * step(u, L - 0.5);
+    motif = mix(motif, eclairer(mix(${glsl('#D6C6A2')}, ${glsl('#f3ead6')}, 0.35), d, s), cf * 0.6);
+    motif = mix(motif, encre(col), 0.6 * cf * (1.0 - smoothstep(0.0, max(fwidth(lu), 1e-4) * 1.5, abs(lu - 0.85))));
+    // baie haute en plein cintre ; la nuit, un vitrail qui luit
+    float v0 = haut * 0.34;
+    float v1 = haut * 0.8;
+    float baie = arc(u, v, c, 0.62, v0, v1) * step(2.4, bw);
+    float cadre = arc(u, v, c, 0.8, v0 - 0.2, v1 + 0.2) * step(2.4, bw);
+    vec3 vitrail = mix(${glsl('#7a4a6e')}, ${glsl('#c98a3a')}, hache(vec3(vInfo.x, floor(u / bw), 1.0)));
+    motif = mix(motif, pierre, cadre);
+    motif = mix(motif, mix(eclairer(${glsl('#3d4a5c')}, d, s), vitrail * 1.15, 0.85 * nuit * step(0.25, part + 0.3)), baie);
+    motif = mix(motif, pierre, boite(v, haut - 0.55, haut));
+    return motif;
+  }
+  if (st < 2.5) {
+    // monument XIXe : rez en bossages à refends, grandes baies cintrées ; étages hauts, baies à fronton
+    float rez = min(5.0, haut * 0.4);
+    float nb = max(1.0, floor(L / 4.2));
+    float bw = L / nb;
+    float lu = mod(u, bw);
+    float c = bw * 0.5;
+    if (v < rez) {
+      motif = mix(motif, encre(col), 0.22 * traits(v, 0.5));
+      float baie = arc(lu, v, c, 0.85, 0.5, rez - 0.6);
+      motif = mix(motif, pierre, arc(lu, v, c, 1.0, 0.35, rez - 0.45));
+      motif = mix(motif, mix(vitre, lumiere, step(hache(vec3(vInfo.x, 0.0, floor(u / bw))), part)), baie);
+    } else {
+      float he = 4.2;
+      float e = floor((v - rez) / he);
+      float lv = v - rez - e * he;
+      float plein = step(rez + (e + 1.0) * he, haut - 0.6);
+      float f = boite(lu, c - 0.65, c + 0.65) * boite(lv, 0.9, 3.4) * plein;
+      float cadre = boite(lu, c - 0.8, c + 0.8) * boite(lv, 0.75, 3.55) * plein;
+      float fronton = boite(lu, c - 1.0, c + 1.0) * boite(lv, 3.6, 3.85) * plein;
+      motif = mix(motif, pierre, max(cadre, fronton));
+      motif = mix(motif, mix(vitre, lumiere, step(hache(vec3(vInfo.x, e + 1.0, floor(u / bw))), part)), f);
+      motif = mix(motif, pierre, boite(lv, 0.0, 0.18));
+    }
+    // chaînes d'angle et corniche
+    float angle = max(boite(u, 0.0, 0.9), boite(u, L - 0.9, L));
+    motif = mix(motif, pierre, angle * step(0.5, fract(v / 1.1)));
+    motif = mix(motif, pierre, boite(v, haut - 0.7, haut - 0.15));
+    motif = mix(motif, encre(col), boite(v, haut - 0.15, haut + 1.0));
+    return motif;
+  }
+  if (st < 3.5 || st > 5.5) {
+    // moderne : bandeaux de fenêtres continus par niveau, meneaux ; verre : mur rideau
+    float he = 3.4;
+    float e = floor(v / he);
+    float lv = v - e * he;
+    float plein = step((e + 1.0) * he, haut - 0.5);
+    float meneau = traits(u, 1.6);
+    bool rideau = st > 5.5;
+    float bande = rideau ? step(v, haut - 0.6) : boite(lv, 0.95, 2.45) * boite(u, 0.6, L - 0.6) * plein;
+    float allume = step(hache(vec3(vInfo.x, e, floor(u / 4.8))), part * 1.1);
+    vec3 verre = mix(eclairer(rideau ? ${glsl('#a7bac2')} : ${glsl('#566b7c')}, d, s), lumiere, allume);
+    motif = mix(motif, verre, bande);
+    if (rideau) {
+      // mur rideau : trame claire de montants (1,6 m) et de traverses (1,7 m), reflets d'un panneau sur trois
+      vec3 trame = eclairer(${glsl('#e8edef')}, d, s);
+      motif = mix(motif, eclairer(${glsl('#c5d3d8')}, d, s), 0.5 * step(0.66, hache(vec3(vInfo.x, floor(u / 1.6), floor(v / 1.7)))) * bande * (1.0 - nuit));
+      motif = mix(motif, trame, 0.7 * max(traits(u, 1.6), traits(v, 1.7)) * bande);
+    } else {
+      motif = mix(motif, encre(motif), 0.55 * meneau * bande);
+    }
+    // acrotère clair en haut, soubassement
+    motif = mix(motif, eclairer(${glsl('#f4f1ea')}, d, s), boite(v, haut - 0.6, haut));
+    motif = mix(motif, encre(col), 0.15 * boite(v, 0.0, 0.4));
+    return motif;
+  }
+  if (st < 4.5) {
+    // école IIIe République : niveaux de 4 m, grandes baies encadrées de pierre, chaînes d'angle
+    float he = 4.0;
+    float e = floor(v / he);
+    float lv = v - e * he;
+    float nb = max(1.0, floor(L / 3.6));
+    float bw = L / nb;
+    float lu = mod(u, bw);
+    float c = bw * 0.5;
+    float plein = step((e + 1.0) * he, haut - 0.4);
+    float f = boite(lu, c - 0.7, c + 0.7) * boite(lv, 0.9, 3.35) * plein;
+    float cadre = boite(lu, c - 0.85, c + 0.85) * boite(lv, 0.75, 3.5) * plein;
+    float allume = step(hache(vec3(vInfo.x, e, floor(u / bw))), part);
+    motif = mix(motif, pierre, cadre);
+    motif = mix(motif, mix(vitre, lumiere, allume), f);
+    motif = mix(motif, encre(vitre), 0.5 * f * boite(lv, 2.45, 2.55));
+    motif = mix(motif, pierre, boite(lv, 0.0, 0.2) * step(0.5, e));
+    float angle = max(boite(u, 0.0, 0.8), boite(u, L - 0.8, L));
+    motif = mix(motif, pierre, angle * step(0.5, fract(v / 0.9)));
+    motif = mix(motif, pierre, boite(v, haut - 0.5, haut - 0.12));
+    motif = mix(motif, encre(col), boite(v, haut - 0.12, haut + 1.0));
+    return motif;
+  }
+  // halle, gymnase, piscine : bardage vertical, bande vitrée haute, socle
+  motif = mix(motif, encre(col), 0.12 * traits(u, 0.55));
+  float bande = boite(v, haut - 2.6, haut - 0.8) * boite(u, 0.8, L - 0.8);
+  vec3 verre = mix(eclairer(${glsl('#617784')}, d, s), lumiere, step(0.3, part));
+  motif = mix(motif, verre, bande);
+  motif = mix(motif, encre(motif), 0.5 * traits(u, 1.2) * bande);
+  motif = mix(motif, eclairer(${glsl('#b7b2a8')}, d, s), boite(v, 0.0, 0.9));
+  motif = mix(motif, eclairer(${glsl('#f1eee8')}, d, s), boite(v, haut - 0.6, haut));
+  return motif;
+}
 const vec3 STORES[3] = vec3[3](${glsl('#b8433c')}, ${glsl('#4f6b55')}, ${glsl('#d69520')});
 void main() {
   int q = int(vInfo.y + 0.5);
@@ -591,7 +893,9 @@ void main() {
   // taille d'un étage à l'écran : la façade n'apparaît que si elle se lit
   float pxEtage = ${ETAGE.toFixed(1)} / max(fwidth(v), 1e-5);
   float fondu = uDetail * smoothstep(5.0, 10.0, pxEtage) * step(2.2, L);
-  if (fondu > 0.001) {
+  if (fondu > 0.001 && vStyle > 0.5) {
+    col = mix(col, facadeLieu(vStyle, col, vMur.x, v, L, haut, d, s, part, lumiere, nuit), fondu);
+  } else if (fondu > 0.001) {
     float etage = v < ${REZ.toFixed(1)} ? 0.0 : 1.0 + floor((v - ${REZ.toFixed(1)}) / ${ETAGE.toFixed(1)});
     float bas = etage < 0.5 ? 0.0 : ${REZ.toFixed(1)} + (etage - 1.0) * ${ETAGE.toFixed(1)};
     float lv = v - bas;
