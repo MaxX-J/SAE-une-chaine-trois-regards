@@ -179,11 +179,14 @@ def main(sortie):
     sol = lire_theme('theme=base/type=land_use', ['id', 'subtype', 'class', 'geometry'], bbc)
     # couverture du sol (bois, broussailles, zones humides) : sans elle, de grands vides au sol
     sol += lire_theme('theme=base/type=land', ['id', 'subtype', 'class', 'geometry'], bbc)
+    # ponts (surfaces) : dessinés en volume par ponts.ts, au lieu d'une rue posée sur l'eau
+    infra = [r for r in lire_theme('theme=base/type=infrastructure', ['id', 'subtype', 'class', 'names', 'geometry'], bbc)
+             if r['subtype'] == 'bridge']
     print(len(bat), 'bâtiments lus,', len(routes), 'tronçons,', len(eau), 'eau,', len(sol), 'sols')
 
     secteur = box(*SECTEUR)
     cx, cy = iso(3.21005, 43.34150)  # cathédrale : le vieux centre est plus haut
-    sorties = {'secteur': {'bat': [], 'route': [], 'eau': [], 'parc': []}, 'commune': {'bat': [], 'route': [], 'eau': [], 'parc': []}}
+    sorties = {nom: {'bat': [], 'route': [], 'eau': [], 'parc': [], 'pont': []} for nom in ('secteur', 'commune')}
     stats = {'reelle': 0, 'devinee': 0}
     for r in bat:
         if not r['sources'] or r['sources'][0]['dataset'] != 'OpenStreetMap':
@@ -269,6 +272,18 @@ def main(sortie):
     for nom, l in surfaces.items():
         l.sort(key=lambda e: -e[0])
         sorties[nom]['parc'] = [(c, pts) for _, c, pts in l]
+    # ponts : 1 ordinaire, 2 en pierre à arches (Pont-Vieux), 3 pont-canal
+    for r in infra:
+        g = wkb.loads(r['geometry'])
+        nom = ((r['names'] or {}).get('primary') or '') if r['names'] else ''
+        code = 2 if re.search(r'pont[ -]vieux', nom, re.I) else 3 if r['class'] == 'aqueduct' else 1
+        for p in anneaux(g):
+            pts, aire = polyiso(p, 0.3)
+            if len(pts) < 3 or aire < 60:
+                continue
+            sorties['commune']['pont'].append((code, pts))
+            if secteur.intersects(p):
+                sorties['secteur']['pont'].append((code, pts))
     meta = {'source': f'Overture Maps {RELEASE}, bâtiments OpenStreetMap seulement',
             'attribution': '© les contributeurs OpenStreetMap (ODbL), Overture Maps Foundation',
             'origine': {'lat': LAT0, 'lon': LON0}, 'cadre_secteur': SECTEUR, 'etages': stats}

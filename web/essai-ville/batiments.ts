@@ -40,13 +40,6 @@ export interface Teinte {
   toit?: string;
 }
 
-export interface Exclusion {
-  x: number;
-  y: number;
-  demiX: number;
-  demiY: number;
-}
-
 export interface Batiments {
   mesh: THREE.Mesh;
   ombres: THREE.Mesh;
@@ -140,7 +133,8 @@ export function construireBatiments(
   toits: Toits | null,
   quartiers: Quartier[],
   teintes: Teinte[],
-  exclusions: Exclusion[],
+  /** 1 = bâtiment retiré (un dessin de repère le remplace, voir reperes.ts) */
+  retires: Uint8Array,
 ): Batiments {
   const n = c.n;
   const cx = new Float32Array(n);
@@ -168,12 +162,8 @@ export function construireBatiments(
     cx[b] = sx / k;
     cy[b] = sy / k;
     etages[b] = c.attr[b]! & 255;
-    let garde = 1;
-    for (const e of exclusions) {
-      if (Math.abs(cx[b]! - e.x) < e.demiX && Math.abs(cy[b]! - e.y) < e.demiY) garde = 0;
-    }
-    visible[b] = garde;
-    if (!garde) continue;
+    visible[b] = retires[b] ? 0 : 1;
+    if (!visible[b]) continue;
     const q = quartierDe(quartiers, cx[b]!, cy[b]!);
     quartier[b] = q;
     // limite entre deux quartiers fondue sur ~200 m, comme au sol : pas de damier de lumières

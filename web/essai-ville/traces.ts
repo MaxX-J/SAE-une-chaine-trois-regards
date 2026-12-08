@@ -158,7 +158,35 @@ void main() {
   gl_FragColor = vec4(rgb, dedans);
 }`;
 
+/** Hauteur du sol (les ponts) : réglée par main.ts une fois les ponts construits. */
+export type Altitude = (x: number, y: number) => number;
+
+/** Points d'un tracé, avec des points ajoutés tous les 4 m là où il passe sur un pont. */
+function densifier(pts: [number, number][], altitude: Altitude): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const [x, y] = pts[i]!;
+    if (i > 0) {
+      const [px, py] = pts[i - 1]!;
+      const L = Math.hypot(x - px, y - py);
+      const n = Math.ceil(L / 4);
+      if (
+        n > 1 &&
+        (altitude((x + px) / 2, (y + py) / 2) > 0 || altitude(px, py) > 0 || altitude(x, y) > 0)
+      )
+        for (let k = 1; k < n; k++) {
+          const qx = px + ((x - px) * k) / n;
+          const qy = py + ((y - py) * k) / n;
+          out.push([qx, qy, altitude(qx, qy)]);
+        }
+    }
+    out.push([x, y, altitude(x, y)]);
+  }
+  return out;
+}
+
 export class Traces {
+  altitude: Altitude = () => 0;
   groupe = new THREE.Group();
   uniforms: Record<string, THREE.IUniform>;
   private geo = new THREE.BufferGeometry();
@@ -233,24 +261,25 @@ export class Traces {
     traces.forEach((t, k) => {
       const age = traces.length > 1 ? (traces.length - 1 - k) / (traces.length - 1) : 0;
       const e = EMOTIONS.indexOf(t.emotion);
-      const n = t.pts.length;
+      const P = densifier(t.pts, this.altitude);
+      const n = P.length;
       if (n < 2) return;
       let dist = 0;
-      let [X0, Y0] = projeterSvg(t.pts[0]![0], t.pts[0]![1], 0);
+      let [X0, Y0] = projeterSvg(P[0]![0], P[0]![1], 0);
       for (let i = 0; i < n; i++) {
-        const [x, y] = t.pts[i]!;
+        const [x, y, z] = P[i]!;
         const [X, Y] = projeterSvg(x, y, 0);
         dist += Math.hypot(X - X0, Y - Y0);
         X0 = X;
         Y0 = Y;
-        const a = t.pts[Math.max(0, i - 1)]!;
-        const b = t.pts[Math.min(n - 1, i + 1)]!;
+        const a = P[Math.max(0, i - 1)]!;
+        const b = P[Math.min(n - 1, i + 1)]!;
         const qi = quartierDe(this.quartiers, x, y);
         const base = pos.length / 3;
         for (const cote of [-1, 1]) {
-          pos.push(x, y, 0.3);
-          prec.push(a[0], a[1], 0.3);
-          suiv.push(b[0], b[1], 0.3);
+          pos.push(x, y, z + 0.3);
+          prec.push(a[0], a[1], a[2] + 0.3);
+          suiv.push(b[0], b[1], b[2] + 0.3);
           info.push(cote, dist, e, age);
           q.push(qi);
         }
@@ -272,7 +301,7 @@ export class Traces {
     if (der) {
       der.etapes.forEach(([x, y], i) => {
         const fin = i === der.etapes.length - 1;
-        centres.push(x, y, 0.3);
+        centres.push(x, y, this.altitude(x, y) + 0.3);
         types.push(fin ? 8 : 5, fin ? 1 : 0);
       });
       this.uEpingles.uCouleur!.value = new THREE.Color().setRGB(...hex(EMOTION[der.emotion]));
@@ -308,6 +337,7 @@ export class Traces {
 
 /** Rues empruntées : émotion du dernier passage, éclat qui grandit avec le nombre de passages. */
 export class RuesColorees {
+  altitude: Altitude = () => 0;
   mesh: THREE.Mesh;
   private passages = new Map<
     number,
@@ -382,19 +412,37 @@ export class RuesColorees {
       const ey = uy * w;
       const eclat = 1 - Math.exp(-p.n / 2.5); // brille plus à chaque passage, en se tassant
       const qi = quartierDe(this.quartiers, (ax + bx) / 2, (ay + by) / 2);
-      const base = pos.length / 3;
-      for (const [x, y] of [
-        [ax - ex + nx, ay - ey + ny],
-        [ax - ex - nx, ay - ey - ny],
-        [bx + ex - nx, by + ey - ny],
-        [bx + ex + nx, by + ey + ny],
-      ] as const) {
-        pos.push(x, y, 0.05);
-        coul.push(...hex(EMOTION[EMOTIONS[p.e]!]));
-        nuit.push(...hex(TRACE_NUIT[EMOTIONS[p.e]!]));
-        info.push(eclat, qi);
+      // sur un pont, le ruban est coupé en morceaux de 4 m qui suivent le tablier
+      const alt = this.altitude;
+      const morceaux =
+        alt(ax, ay) > 0 || alt(bx, by) > 0 || alt((ax + bx) / 2, (ay + by) / 2) > 0
+          ? Math.ceil(L / 4)
+          : 1;
+      for (let k = 0; k < morceaux; k++) {
+        const k0 = k / morceaux;
+        const k1 = (k + 1) / morceaux;
+        const sx = ax + (bx - ax) * k0;
+        const sy = ay + (by - ay) * k0;
+        const tx = ax + (bx - ax) * k1;
+        const ty = ay + (by - ay) * k1;
+        const za = alt(sx, sy) + 0.05;
+        const zb = alt(tx, ty) + 0.05;
+        const debut = k === 0 ? 1 : 0;
+        const fin = k === morceaux - 1 ? 1 : 0;
+        const base = pos.length / 3;
+        for (const [x, y, z] of [
+          [sx - ex * debut + nx, sy - ey * debut + ny, za],
+          [sx - ex * debut - nx, sy - ey * debut - ny, za],
+          [tx + ex * fin - nx, ty + ey * fin - ny, zb],
+          [tx + ex * fin + nx, ty + ey * fin + ny, zb],
+        ] as const) {
+          pos.push(x, y, z);
+          coul.push(...hex(EMOTION[EMOTIONS[p.e]!]));
+          nuit.push(...hex(TRACE_NUIT[EMOTIONS[p.e]!]));
+          info.push(eclat, qi);
+        }
+        idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
       }
-      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
     const g = this.mesh.geometry;
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

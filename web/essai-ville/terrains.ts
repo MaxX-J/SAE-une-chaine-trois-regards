@@ -3,12 +3,14 @@
 // aplats vides au milieu de la ville. Ici, on les meuble, toujours de la même façon (graine fixe) :
 // - cimetières : carrés de tombes (dalle et stèle, parfois une croix), chapelles funéraires,
 //   allées, mur d'enceinte ouvert là où passe un chemin, cyprès le long des allées, lumignons la nuit ;
-// - bois, broussailles et vergers : des arbres (sprites des dessins de withRen).
+// - bois, broussailles et vergers : des arbres (sprites des dessins de withRen) ;
+// - les allées Paul-Riquet (leur vrai tracé, sans le dessin préfait) : rangs de platanes, bancs
+//   et lampadaires dans le sens des allées.
 // Les petits volumes sont éclairés comme les bâtiments (GLSL_LUMIERE) et portent une ombre.
 import * as THREE from 'three';
 import type { Ville } from './lire-ville';
 import type { Pose } from './sprites';
-import { eclairage, GLSL_LUMIERE, aleatoire, type Exclusion } from './batiments';
+import { eclairage, GLSL_LUMIERE, aleatoire } from './batiments';
 import { hex, FENETRE_CHAUDE, FONDU_QUARTIER } from './couleurs';
 import { MAX_QUARTIERS, quartierDe, type Quartier } from './quartiers';
 import { DEMI_CHAUSSEE } from './sol';
@@ -44,6 +46,10 @@ export interface Terrains {
   tombes: number;
   /** Arbres à ajouter aux sprites, par identifiant de dessin (cypres, olivier, pin-parasol…). */
   arbres: Record<string, Pose[]>;
+  /** Allées : platanes en rangs, bancs, lampadaires. */
+  platanes: Pose[];
+  bancs: Pose[];
+  lampadaires: Pose[];
 }
 
 interface Poly {
@@ -140,7 +146,7 @@ function troncons(v: Ville, p: Poly, marge: number) {
   return s;
 }
 
-class Volumes {
+export class Volumes {
   pos: number[] = [];
   coul: number[] = [];
   info: number[] = [];
@@ -220,7 +226,7 @@ class Volumes {
   }
 }
 
-function placerQuartier(V: Volumes, qs: Quartier[], x: number, y: number) {
+export function placerQuartier(V: Volumes, qs: Quartier[], x: number, y: number) {
   const q = quartierDe(qs, x, y);
   let q2 = q;
   let d2 = Infinity;
@@ -242,7 +248,7 @@ function remplirCimetiere(
   v: Ville,
   e: number,
   qs: Quartier[],
-  exclusions: Exclusion[],
+  sousRepere: (x: number, y: number) => boolean,
   cypres: Pose[],
 ) {
   const p = polygone(v.parc, e);
@@ -252,9 +258,7 @@ function remplirCimetiere(
   const libre = (x: number, y: number, marge: number) => {
     for (const [ax, ay, bx, by, l] of chemins)
       if (distSegment(x, y, ax!, ay!, bx!, by!) < l! + marge) return false;
-    for (const ex of exclusions)
-      if (Math.abs(x - ex.x) < ex.demiX && Math.abs(y - ex.y) < ex.demiY) return false;
-    return true;
+    return !sousRepere(x, y);
   };
   // repère local (s le long des rangs, t en profondeur), origine au premier sommet
   const [ox, oy] = p.pts[0]!;
@@ -408,6 +412,88 @@ function remplirCimetiere(
   return tombes;
 }
 
+/**
+ * Allées : le plus petit rectangle qui contient le contour donne le sens et la largeur. Quatre rangs
+ * de platanes (deux de chaque côté de la promenade) tous les 9 m, un banc sur deux entre les
+ * arbres, un lampadaire tous les 27 m au milieu. Rien sur les rues qui traversent.
+ */
+function garnirAllees(
+  v: Ville,
+  e: number,
+  qs: Quartier[],
+  platanes: Pose[],
+  bancs: Pose[],
+  lampadaires: Pose[],
+) {
+  const p = polygone(v.parc, e);
+  let best = Infinity;
+  let u: [number, number] = [1, 0];
+  let s0 = 0,
+    s1 = 0,
+    t0 = 0,
+    t1 = 0;
+  const P = p.pts;
+  for (let i = 0; i < P.length; i++) {
+    const [ax, ay] = P[i]!;
+    const [bx, by] = P[(i + 1) % P.length]!;
+    const L = Math.hypot(bx - ax, by - ay);
+    if (L < 2) continue;
+    const d: [number, number] = [(bx - ax) / L, (by - ay) / L];
+    let a0 = Infinity,
+      a1 = -Infinity,
+      b0 = Infinity,
+      b1 = -Infinity;
+    for (const [x, y] of P) {
+      const s = x * d[0] + y * d[1];
+      const t = -x * d[1] + y * d[0];
+      a0 = Math.min(a0, s);
+      a1 = Math.max(a1, s);
+      b0 = Math.min(b0, t);
+      b1 = Math.max(b1, t);
+    }
+    const aire = (a1 - a0) * (b1 - b0);
+    if (aire < best) {
+      best = aire;
+      u = d;
+      [s0, s1, t0, t1] = [a0, a1, b0, b1];
+    }
+  }
+  // le sens des allées est le plus long côté du rectangle
+  if (t1 - t0 > s1 - s0) {
+    u = [-u[1], u[0]];
+    [s0, s1, t0, t1] = [t0, t1, -s1, -s0];
+  }
+  const monde = (s: number, t: number) => [s * u[0] - t * u[1], s * u[1] + t * u[0]] as const;
+  const W = t1 - t0;
+  const milieu = (t0 + t1) / 2;
+  const rangs =
+    W > 34 ? [-W / 2 + 4, -W / 2 + 11, W / 2 - 11, W / 2 - 4] : [-W / 2 + 3.5, W / 2 - 3.5];
+  const chemins = troncons(v, p, 6).filter((c) => c[4]! >= 1.75);
+  const libre = (x: number, y: number, marge: number) => {
+    for (const [ax, ay, bx, by, l] of chemins)
+      if (distSegment(x, y, ax!, ay!, bx!, by!) < l! + marge) return false;
+    return true;
+  };
+  let k = 0;
+  for (let s = s0 + 4; s < s1 - 4; s += 9, k++) {
+    for (const r of rangs) {
+      const [x, y] = monde(s, milieu + r);
+      if (!dedans(p, x, y) || distBord(p, x, y) < 1.5 || !libre(x, y, 1.5)) continue;
+      platanes.push({ x, y, quartier: quartierDe(qs, x, y) });
+      if (k % 2 === 0 && Math.abs(r) < W / 2 - 6) {
+        const [bx, by] = monde(s + 4.5, milieu + r + Math.sign(r) * -1.8);
+        if (dedans(p, bx, by) && libre(bx, by, 1))
+          bancs.push({ x: bx, y: by, quartier: quartierDe(qs, bx, by) });
+      }
+    }
+    if (k % 3 === 0) {
+      const [x, y] = monde(s + 4.5, milieu);
+      if (dedans(p, x, y) && libre(x, y, 1))
+        lampadaires.push({ x, y, quartier: quartierDe(qs, x, y) });
+    }
+  }
+}
+
 /** Arbres tirés sur une grille décalée, dans un polygone de bois, de broussailles ou de verger. */
 function planter(
   v: Ville,
@@ -450,8 +536,10 @@ function planter(
 export function construireTerrains(
   v: Ville,
   qs: Quartier[],
-  exclusions: Exclusion[],
+  sousRepere: (x: number, y: number) => boolean,
   uLum: THREE.IUniform,
+  /** Points dans les allées à garnir de platanes (centre des vraies allées). */
+  allees: [number, number][],
   rayon = 2600,
 ): Terrains {
   const V = new Volumes();
@@ -465,7 +553,7 @@ export function construireTerrains(
     const cx = v.parc.pts[2 * d0]!;
     const cy = v.parc.pts[2 * d0 + 1]!;
     if (Math.hypot(cx, cy) > rayon) continue;
-    if (code === SOL_CODE.cimetiere) tombes += remplirCimetiere(V, v, e, qs, exclusions, cypres);
+    if (code === SOL_CODE.cimetiere) tombes += remplirCimetiere(V, v, e, qs, sousRepere, cypres);
     else if (code === SOL_CODE.bois)
       planter(
         v,
@@ -501,7 +589,33 @@ export function construireTerrains(
       planter(v, e, qs, 6, 0.95, true, [['olivier', 1]], arbres, plafond);
   }
   (arbres.cypres ??= []).push(...cypres);
+  const platanes: Pose[] = [];
+  const bancs: Pose[] = [];
+  const lampadaires: Pose[] = [];
+  for (const [ax, ay] of allees) {
+    for (let e = 0; e < v.parc.n; e++) {
+      if (v.parc.attr[e] !== SOL_CODE.place) continue;
+      const p = polygone(v.parc, e);
+      if (ax < p.x0 || ax > p.x1 || ay < p.y0 || ay > p.y1 || !dedans(p, ax, ay)) continue;
+      garnirAllees(v, e, qs, platanes, bancs, lampadaires);
+    }
+  }
 
+  const { mesh, ombres } = maillerVolumes(V, uLum);
+  return {
+    mesh,
+    ombres,
+    triangles: V.index.length / 3,
+    tombes,
+    arbres,
+    platanes,
+    bancs,
+    lampadaires,
+  };
+}
+
+/** Petits volumes (tombes, murs, ponts) : éclairés comme les bâtiments, avec leur ombre. */
+export function maillerVolumes(V: Volumes, uLum: THREE.IUniform) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(V.pos, 3));
   geo.setAttribute('aCoul', new THREE.Float32BufferAttribute(V.coul, 3));
@@ -587,5 +701,5 @@ export function construireTerrains(
   );
   ombres.frustumCulled = false;
   ombres.renderOrder = 5;
-  return { mesh, ombres, triangles: V.index.length / 3, tombes, arbres };
+  return { mesh, ombres };
 }

@@ -18,6 +18,8 @@ import {
 import { construireBatiments, type Batiments, type Teinte } from './batiments';
 import { construireSol, DEMI_CHAUSSEE, type Sol } from './sol';
 import { construireTerrains, type Terrains } from './terrains';
+import { construirePonts, type Ponts } from './ponts';
+import { REPERES, position, retraits, type Retraits } from './reperes';
 import {
   chargerDessin,
   groupeSprites,
@@ -49,11 +51,12 @@ const SVG = import.meta.glob<string>(
     '../../docs/bible-da/assets/batiments/{reperes,vegetation}/*.svg',
     '../../docs/bible-da/assets/batiments/vie/**/*.svg',
     '../../docs/bible-da/assets/batiments/generiques/maison-ville-r{2,3}-a-*.svg',
+    './dessins/*.svg',
   ],
   { query: '?raw', import: 'default' },
 );
 const svg = (f: string) => {
-  const l = SVG[`../../docs/bible-da/assets/batiments/${f}`];
+  const l = SVG[f.startsWith('./') ? f : `../../docs/bible-da/assets/batiments/${f}`];
   if (!l) throw new Error(`SVG introuvable : ${f}`);
   return l;
 };
@@ -168,33 +171,17 @@ let octetsSvg = 0;
 let octetsDonnees = 0;
 let chargementFini = false;
 
-const REPERES: Record<string, [number, number]> = {
-  'cathedrale-saint-nazaire': [43.3415, 3.21005],
-  'hotel-de-ville': [43.34299, 3.21357],
-  halles: [43.34357, 3.21218],
-  'allees-paul-riquet': [43.34213, 3.21749],
-  'pont-vieux': [43.3392, 3.20773],
-  gare: [43.3361, 3.21878],
-  'cimetiere-vieux': [43.35053, 3.21379],
-  polygone: [43.33555, 3.22552],
-  arenes: [43.34341, 3.22877],
-  'ecluses-fonseranes': [43.3303, 3.19864],
-};
-const NOMS_REPERES: Record<string, string> = {
-  'cathedrale-saint-nazaire': 'Cathédrale Saint-Nazaire',
-  'hotel-de-ville': 'Hôtel de ville',
-  halles: 'Les Halles',
-  'allees-paul-riquet': 'Allées Paul-Riquet',
-  'pont-vieux': 'Pont-Vieux',
-  gare: 'Gare',
-  'cimetiere-vieux': 'Cimetière Vieux',
-  polygone: 'Polygone',
-  arenes: 'Arènes',
-  'ecluses-fonseranes': 'Écluses de Fonseranes',
-};
-const posReperes = Object.fromEntries(
-  Object.entries(REPERES).map(([id, [lat, lon]]) => [id, iso(lon, lat)]),
+// Les repères sont calés sur le vrai lieu (reperes.ts) : position, taille, ce qu'on retire dessous.
+const NOMS_REPERES: Record<string, string> = Object.fromEntries(REPERES.map((r) => [r.id, r.nom]));
+const posReperes = Object.fromEntries(REPERES.map((r) => [r.id, position(r)])) as Record<
+  string,
+  [number, number]
+>;
+const empriseM = Object.fromEntries(
+  manifeste.reperes.map((r) => [r.id, r.emprise_m as [number, number]]),
 ) as Record<string, [number, number]>;
+let retires: Retraits;
+let ponts: Ponts;
 
 /**
  * En développement, le binaire tel quel. Dans la page compilée (en ligne, où un .bin n'est pas
@@ -242,26 +229,36 @@ async function charger() {
     volet: g.couleurs.shut ?? '#7d97ab',
     toit: 'tile' in g.couleurs ? (g.couleurs as { tile: string }).tile : undefined,
   }));
-  const exclusions = manifeste.reperes.map((rp) => {
-    const [x, y] = posReperes[rp.id]!;
-    return { x, y, demiX: rp.emprise_m[0]! / 2 + 2, demiY: rp.emprise_m[1]! / 2 + 2 };
-  });
-  bat = construireBatiments(ville.bat, toits, quartiers, teintes, exclusions);
+  retires = retraits(ville.bat, ville.parc, (id) => empriseM[id]!);
+  bat = construireBatiments(ville.bat, toits, quartiers, teintes, retires.batiments);
   monde.add(bat.ombres, bat.mesh);
   etape('Volumes, toits et ombres des bâtiments', d);
   d = performance.now();
   const bbox = bat.mesh.geometry.boundingBox!;
-  sol = construireSol(ville, quartiers, bbox);
+  ponts = construirePonts(ville.pont, quartiers, bat.uniforms.uLum!);
+  monde.add(ponts.ombres, ponts.mesh);
+  sol = construireSol(ville, quartiers, bbox, {
+    sols: retires.sols,
+    places: retires.places,
+    surPont: ponts.surPont,
+  });
   monde.add(sol.mesh);
-  etape('Sol, rues, eau', d);
+  etape('Sol, rues, eau, ponts', d);
   d = performance.now();
-  terrains = construireTerrains(ville, quartiers, exclusions, bat.uniforms.uLum!);
+  terrains = construireTerrains(
+    ville,
+    quartiers,
+    retires.sous,
+    bat.uniforms.uLum!,
+    REPERES.filter((r) => r.id === 'allees-paul-riquet').map(position),
+  );
   monde.add(terrains.ombres, terrains.mesh);
-  etape('Cimetières (tombes, chapelles, murs), arbres des bois', d);
+  etape('Cimetières (tombes, chapelles, murs), arbres des bois, allées', d);
   d = performance.now();
   reseau = new Reseau(ville);
   traces = new Traces(quartiers, bat.uniforms.uLum!);
   rues = new RuesColorees(bat.uniforms.uLum!, quartiers);
+  traces.altitude = rues.altitude = ponts.altitude;
   monde.add(rues.mesh, traces.groupe);
   indexerBatiments();
   etape('Réseau des rues', d);
@@ -286,16 +283,34 @@ async function charger() {
       return x;
     });
   // les repères d'abord : c'est ce qu'on cherche en premier sur la carte
-  const reperes = await Promise.all(manifeste.reperes.map((x) => charge(x.id, x.fichiers, 1.5)));
-  for (const dr of reperes) {
-    const [x, y] = posReperes[dr.id]!;
+  // Seuls les repères « dessin » ont un sprite, agrandi à la taille du vrai bâtiment (même échelle
+  // dans les trois directions : à l'écran, c'est le même dessin, plus grand autour de son ancre).
+  const aDessiner = REPERES.filter((r) => r.mode === 'dessin');
+  const reperes = await Promise.all(
+    aDessiner.map((r) => {
+      const m = manifeste.reperes.find((x) => x.id === r.id)!;
+      const f = r.pivote
+        ? { jour: `./dessins/${r.id}-pivote-jour.svg`, nuit: `./dessins/${r.id}-pivote-nuit.svg` }
+        : m.fichiers;
+      return charge(r.id, f, 1.5 * (r.echelle ?? 1));
+    }),
+  );
+  reperes.forEach((dr, i) => {
+    const r = aDessiner[i]!;
+    const [x, y] = position(r);
     const g = groupeSprites(dr, [{ x, y, quartier: quartierDe(quartiers, x, y) }]);
+    const k = r.echelle ?? 1;
+    g.mesh.setMatrixAt(
+      0,
+      new THREE.Matrix4().makeTranslation(x, y, 0).scale(new THREE.Vector3(k, k, k)),
+    );
+    g.mesh.instanceMatrix.needsUpdate = true;
     monde.add(g.mesh);
     groupes.push(g);
-  }
+  });
   majQuartiers(true);
   demander();
-  etape('Repères (10 SVG, jour)', d);
+  etape(`Repères (${aDessiner.length} dessins, jour)`, d);
 
   d = performance.now();
   const [vegetation, personnages, mobilier, inc, calageDessins] = await Promise.all([
@@ -328,6 +343,19 @@ async function charger() {
     { platanes: 6000, lampadaires: 2500, parcs: 1500, passants: 3000, mobilier: 2000 },
     { parcs: arbres.length, passants: personnages.length, mobilier: autresMobilier.length },
   );
+  // rien sous un dessin de repère ni sur un pont (le décor est posé à plat) ; les allées gagnent
+  // leurs rangs de platanes, leurs bancs et leurs lampadaires
+  const libre = (p: Pose) => !retires.sous(p.x, p.y) && !ponts.surPont(p.x, p.y);
+  decor.platanes = [...decor.platanes, ...terrains.platanes].filter(libre);
+  decor.lampadaires = [...decor.lampadaires, ...terrains.lampadaires].filter(libre);
+  decor.arbresParcs = decor.arbresParcs.map((l) => l.filter(libre));
+  decor.passants = decor.passants.map((l) => l.filter(libre));
+  const iBanc = autresMobilier.findIndex((m) => m.id === 'banc');
+  decor.mobilier = decor.mobilier.map((l, i) =>
+    [...l, ...(i === iBanc ? terrains.bancs : [])].filter(libre),
+  );
+  for (const id of Object.keys(terrains.arbres))
+    terrains.arbres[id] = terrains.arbres[id]!.filter(libre);
   decor.platanes.forEach((p) => (p.saison = SAISON[quartiers[p.quartier]!.emotion]));
   const ajouter = (calque: THREE.Group, dr: Dessin, poses: Pose[]) => {
     const g = groupeSprites(dr, poses);
@@ -453,7 +481,7 @@ function construireCalage(dessinsCalage: Dessin[]) {
     null,
     creerQuartiers(),
     [{ mur: '#d8a466', volet: '#7d97ab', toit: '#c46a43' }],
-    [],
+    new Uint8Array(couche.n),
   );
   mondeCalage.add(b.mesh);
   const lignes: number[] = [];

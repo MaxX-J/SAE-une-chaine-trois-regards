@@ -11,7 +11,8 @@ export interface Couche {
   pts: Float32Array;
 }
 
-export type Ville = Record<'bat' | 'route' | 'eau' | 'parc', Couche>;
+/** pont : surfaces des ponts (absente des anciens fichiers). */
+export type Ville = Record<'bat' | 'route' | 'eau' | 'parc', Couche> & { pont?: Couche };
 
 export function lireVille(buf: ArrayBuffer): Ville {
   const dv = new DataView(buf);

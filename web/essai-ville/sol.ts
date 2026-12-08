@@ -65,7 +65,21 @@ export interface Sol {
   uniforms: Record<string, THREE.IUniform>;
 }
 
-export function construireSol(v: Ville, quartiers: Quartier[], bbox: THREE.Box3): Sol {
+export interface Retouches {
+  /** Sols (indices de la couche parc) passés en sol de place : sous un dessin de repère. */
+  sols: Set<number>;
+  /** Contours ajoutés en sol de place : bâtiments remplacés par un dessin de repère. */
+  places: number[][][];
+  /** Vrai sur un pont : la chaussée à plat n'est pas dessinée (le tablier la porte). */
+  surPont: (x: number, y: number) => boolean;
+}
+
+export function construireSol(
+  v: Ville,
+  quartiers: Quartier[],
+  bbox: THREE.Box3,
+  retouches?: Retouches,
+): Sol {
   const pos: number[] = [];
   const type: number[] = [];
   const dir: number[] = [];
@@ -138,8 +152,24 @@ export function construireSol(v: Ville, quartiers: Quartier[], bbox: THREE.Box3)
       if (t === T('sport')) lignes.push(contour.map((p) => [p.x, p.y]));
     }
   };
-  polys(v.parc, (a) => T(TYPE_PARC[a] ?? 'parc'));
+  const parc = retouches
+    ? { ...v.parc, attr: v.parc.attr.map((a, e) => (retouches.sols.has(e) ? 9 : a)) }
+    : v.parc;
+  polys(parc, (a) => T(TYPE_PARC[a] ?? 'parc'));
   polys(v.eau, () => 2);
+  // sous les dessins de repères : le contour des bâtiments retirés, en sol de place
+  if (retouches?.places.length) {
+    const n = retouches.places.length;
+    const debut = new Uint32Array(n + 1);
+    const pts: number[] = [];
+    retouches.places.forEach((P, i) => {
+      for (const [x, y] of P) pts.push(x!, y!);
+      debut[i + 1] = pts.length / 2;
+    });
+    polys({ n, debut, attr: new Uint16Array(n).fill(9), pts: new Float32Array(pts) }, () =>
+      T('place'),
+    );
+  }
   // Lignes des terrains de sport : rectangle (le plus petit qui contient le contour), ligne médiane
   // et, sur les grands terrains, rond central. Seulement si le contour est presque un rectangle.
   for (const P of lignes) {
@@ -224,6 +254,7 @@ export function construireSol(v: Ville, quartiers: Quartier[], bbox: THREE.Box3)
       const ay = v.route.pts[2 * i + 1]!;
       const bx = v.route.pts[2 * i + 2]!;
       const by = v.route.pts[2 * i + 3]!;
+      if (retouches?.surPont((ax + bx) / 2, (ay + by) / 2)) continue;
       const L = Math.hypot(bx - ax, by - ay) || 1;
       const ux = (bx - ax) / L;
       const uy = (by - ay) / L;
