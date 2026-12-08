@@ -1,0 +1,118 @@
+/*
+ * Jetons de l'interface : design system v1.1 (Figma, « Composants maîtres ») et palette v3.2.
+ * Une seule définition pour le jour et la nuit, grâce à light-dark() : la nuit suit la préférence du
+ * système. data-theme="jour" ou data-theme="nuit" sur <html> la force (captures, futur réglage).
+ *
+ * Jour : valeurs des variables Figma, recopiées telles quelles.
+ * Nuit : proposition (Claude, 08/12), à valider. Teintes prises dans la palette, contrastes calculés
+ * sur le panneau de nuit (#1C2140) : texte 13,9 ; discret 7,7 ; erreur 5,7 ; bord 4,2 ; focus 6,0.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Palette (palette.md, « Lumières et interface »). Ne pas utiliser directement dans un composant. */
+  --palette-encre: #1c2140;
+  --palette-nuit-profonde: #0d0e18;
+  --palette-papier: #f6f1e6;
+  --palette-discret: #5c5a66;
+  --palette-erreur: #a5322c;
+  --palette-fenetre-claire: #ffe7a8;
+  --palette-halo: #ffcf86;
+
+  /* Rôles : fonds */
+  --fond-page: light-dark(#e8dfcb, var(--palette-nuit-profonde));
+  --fond-papier: light-dark(var(--palette-papier), var(--palette-encre));
+  --fond-carte: light-dark(#ffffff, var(--palette-nuit-profonde));
+  --fond-doux: light-dark(#e8dfcb, #353646);
+  --fond-masque: light-dark(#d8d4cb, #404253);
+  /* La lumière reste allumée la nuit : une fenêtre claire (palette), texte toujours à l'encre. */
+  --fond-lumiere: var(--palette-fenetre-claire);
+  --fond-encre: light-dark(var(--palette-encre), var(--palette-papier));
+
+  /* Rôles : textes */
+  --texte-encre: light-dark(var(--palette-encre), var(--palette-papier));
+  --texte-discret: light-dark(var(--palette-discret), #bfb5a4);
+  --texte-erreur: light-dark(var(--palette-erreur), #db847f);
+  --texte-inverse: light-dark(#ffffff, var(--palette-encre));
+  /* Texte posé sur --fond-lumiere : toujours l'encre, de jour comme de nuit. */
+  --texte-sur-lumiere: var(--palette-encre);
+
+  /* Rôles : bords */
+  --bord-defaut: #8a8478;
+  --bord-encre: light-dark(var(--palette-encre), var(--palette-papier));
+  --bord-focus: light-dark(#2e5bd0, #7c9ff2);
+  --bord-erreur: light-dark(var(--palette-erreur), #db847f);
+  --bord-leger: light-dark(rgb(28 33 64 / 0.16), rgb(246 241 230 / 0.16));
+
+  /* Emblème : une seule couleur, encre le jour, jaune lumière la nuit (identite.md). */
+  --embleme: light-dark(var(--palette-encre), var(--palette-fenetre-claire));
+
+  /* Voile posé sur le fond de ville : rien le jour, 66 % de #1C2140 la nuit (palette, matières). */
+  --voile-ville: light-dark(rgb(28 33 64 / 0), rgb(28 33 64 / 0.66));
+
+  /* Espacements (Figma : espace-1 à espace-6 ; espace-5 n'y est pas utilisé, 20 px supposé). */
+  --espace-1: 4px;
+  --espace-2: 8px;
+  --espace-3: 12px;
+  --espace-4: 16px;
+  --espace-5: 20px;
+  --espace-6: 24px;
+  /* Grille d'écran (bible DA, partie 8) : marges de 16, 24 et 32 px. */
+  --espace-8: 32px;
+  --espace-12: 48px;
+  --marge-ecran: 16px;
+
+  /* Rayons (Figma) */
+  --rayon-petit: 6px;
+  --rayon-moyen: 10px;
+  --rayon-rond: 999px;
+
+  /* Ombres : proposition, absentes de Figma. Elles détachent un panneau posé sur la carte. */
+  --ombre-panneau:
+    0 1px 2px light-dark(rgb(28 33 64 / 0.12), rgb(0 0 0 / 0.4)),
+    0 12px 32px light-dark(rgb(28 33 64 / 0.18), rgb(0 0 0 / 0.45));
+  --ombre-bouton: 0 1px 2px light-dark(rgb(28 33 64 / 0.16), rgb(0 0 0 / 0.4));
+
+  /* Cible tactile et focus (bible DA : 48 px, focus visible et épais). */
+  --cible: 48px;
+  --focus-largeur: 4px;
+
+  /* Familles (identite.md) */
+  --police-titre: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  --police-texte: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --police-code: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Styles de texte (Figma) : taille / interligne. Jamais moins de 15 px. */
+  --titre-1: 700 64px / 1.05 var(--police-titre);
+  --titre-2: 700 36px / 1.15 var(--police-titre);
+  --titre-3: 600 24px / 1.2 var(--police-titre);
+  --texte-courant: 400 18px / 1.5 var(--police-texte);
+  --texte-fort: 700 18px / 1.4 var(--police-texte);
+  --texte-petit: 400 15px / 1.45 var(--police-texte);
+  --texte-bouton: 700 17px / 1.2 var(--police-texte);
+  --code-empreinte: 400 15px / 1.45 var(--police-code);
+
+  /* Mouvement : court et doux ; coupé si l'on demande moins de mouvement (base.css). */
+  --duree-courte: 120ms;
+  --duree-moyenne: 240ms;
+}
+
+:root[data-theme='jour'] {
+  color-scheme: light;
+}
+
+:root[data-theme='nuit'] {
+  color-scheme: dark;
+}
+
+@media (min-width: 600px) {
+  :root {
+    --marge-ecran: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --marge-ecran: 32px;
+  }
+}

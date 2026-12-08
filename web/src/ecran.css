@@ -1,0 +1,189 @@
+/*
+ * Mise en page des écrans (bible DA, partie 8, « La grille d'écran ») : la carte prend tout l'écran,
+ * l'interface se pose dessus. Téléphone : panneau en bas, plein large. Tablette : panneau en bas,
+ * centré. Ordinateur : panneau à gauche (Figma, « 1 Écrire » : 508 px, à 48 px du bord).
+ */
+.ecran {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.ecran__entete {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  min-height: 80px;
+  padding: 14px var(--marge-ecran);
+  background: var(--fond-papier);
+  border-bottom: 1px solid var(--bord-leger);
+}
+
+.ecran__accueil {
+  display: inline-flex;
+  border-radius: var(--rayon-petit);
+  text-decoration: none;
+}
+
+/* Fond provisoire : l'esquisse de Béziers, sous le voile de la nuit. */
+.ecran__carte {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--fond-page) url('/images/ville-jour.jpg') center 40% / cover no-repeat;
+}
+
+.ecran__carte::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--voile-ville);
+}
+
+.ecran__contenu {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(120px, 22dvh) 0 0;
+}
+
+.ecran__contenu > .panneau {
+  width: 100%;
+  margin-top: auto;
+  border-bottom: 0;
+  border-radius: var(--rayon-moyen) var(--rayon-moyen) 0 0;
+}
+
+.ecran__credit {
+  position: fixed;
+  top: 88px;
+  right: var(--espace-2);
+  z-index: 1;
+  max-width: calc(100% - 2 * var(--espace-2));
+  padding: var(--espace-1) var(--espace-2);
+  font: var(--texte-petit);
+  color: var(--texte-encre);
+  background: var(--fond-papier);
+  border-radius: var(--rayon-petit);
+}
+
+/* Tablette : 8 colonnes, panneau sur 6, en bas. */
+@media (min-width: 600px) {
+  .ecran__contenu {
+    padding: max(160px, 24dvh) var(--marge-ecran) var(--marge-ecran);
+  }
+
+  .ecran__contenu > .panneau {
+    width: min(100%, 560px);
+    border-bottom: 1px solid var(--bord-leger);
+    border-radius: var(--rayon-moyen);
+  }
+}
+
+/* Ordinateur : 12 colonnes, panneau à gauche. */
+@media (min-width: 1024px) {
+  .ecran__contenu {
+    align-items: flex-start;
+    padding: 30px 48px 48px;
+  }
+
+  .ecran__contenu > .panneau {
+    width: min(100%, 508px);
+    margin-top: 0;
+  }
+
+  .ecran__credit {
+    top: auto;
+    bottom: var(--espace-2);
+  }
+}
+
+/* ---------- Page d'écriture ---------- */
+.numero {
+  text-decoration-thickness: 2px;
+}
+
+/* Sur la lumière de l'avertissement, l'erreur garde sa teinte de jour (contraste 5,6). */
+.carte-info--avertissement .champ__erreur {
+  color: var(--palette-erreur);
+}
+
+/* ---------- Suivi du message envoyé ---------- */
+.suivi {
+  display: grid;
+  gap: var(--espace-4);
+}
+
+.suivi__image {
+  justify-self: center;
+  width: min(100%, 220px);
+  height: auto;
+}
+
+.suivi__etat {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.suivi__etapes {
+  display: grid;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: var(--espace-4);
+  list-style: none;
+  font: var(--texte-petit);
+  background: var(--fond-carte);
+  border: 1px solid var(--bord-leger);
+  border-radius: var(--rayon-petit);
+}
+
+.suivi__etape {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: var(--espace-2);
+}
+
+.suivi__signe {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: 15px;
+  border-radius: var(--rayon-rond);
+}
+
+.suivi__etape--fait .suivi__signe {
+  color: var(--texte-sur-lumiere);
+  background: var(--fond-lumiere);
+}
+
+.suivi__etape--en_cours .suivi__signe {
+  color: var(--texte-encre);
+  background: var(--fond-doux);
+}
+
+.suivi__etape--a_venir {
+  color: var(--texte-discret);
+}
+
+.suivi__avancee {
+  color: var(--texte-discret);
+}
+
+.suivi__note {
+  display: block;
+  color: var(--texte-discret);
+}
+
+.suivi__empreinte {
+  font: var(--texte-petit);
+  color: var(--texte-discret);
+}
+
+.suivi__empreinte code {
+  color: var(--texte-encre);
+}

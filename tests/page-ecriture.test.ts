@@ -1,5 +1,7 @@
 // A01 : règles du champ message côté navigateur (web/src/texte.ts), identiques à celles du nœud.
 import { describe, expect, it } from 'vitest';
+import { TEXTES_REFUS as TEXTES_SERVEUR } from '../src/application/filtre.js';
+import { REFUS_DU_TEXTE, TEXTES_REFUS } from '../web/src/refus.js';
 import { erreurLocale, longueur, preparer, sansRetourALaLigne } from '../web/src/texte.js';
 
 describe('champ message', () => {
@@ -23,5 +25,15 @@ describe('champ message', () => {
 
   it('met le texte en NFC comme le nœud', () => {
     expect(preparer('Café')).toBe('Café');
+  });
+});
+
+describe('textes de refus de la page', () => {
+  it('sont ceux de la charte, mot pour mot, comme le serveur', () => {
+    expect(TEXTES_REFUS).toEqual(TEXTES_SERVEUR);
+  });
+
+  it('seuls les refus du texte s’affichent sous le champ', () => {
+    expect([...REFUS_DU_TEXTE].sort()).toEqual(['coordonnee', 'lien', 'longueur', 'mot']);
   });
 });

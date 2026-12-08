@@ -1,4 +1,4 @@
-# Point du binôme 2 (noeud-b), mis à jour le 07/12/2026
+# Point du binôme 2 (noeud-b), mis à jour le 08/12/2026
 
 Historique détaillé : `docs/suivi/journal/`. Règles pour Claude : `CLAUDE.md`.
 
@@ -46,6 +46,7 @@ SAÉ 5D.01 « Une chaîne, trois regards », BUT MMI 3, IUT de Béziers. Trois b
 | Tailscale | `noeud-b` et `noeud-c` se joignent : premier essai à deux réussi le 07/12 au soir (blocs produits par chacun, même tête des deux côtés). `noeud-a` absent du tailnet |
 | Nœud (07/12) | N01 à N08 codés (PR 95 et 96 fusionnées). Mode test du processus (10.2), rejeu des cas sur le vrai processus (`npm run cas`), essai à trois sur un PC (`npm run essai:local`), réglage des horloges (`npm run horloge`), ouverture de la chaîne réelle (`npm run chaine-reelle`), relance automatique (`npm run noeud`, D01). Tous les cas rejouables des binômes 2 et 3 passent |
 | IA (07/12) | Worker IA (I01) codé par MaxX-J avec Claude, avancé du 11/12 : lots de 10, 3 appels au plus, réserve de 15 requêtes, chaîne réelle seulement. Essayé contre un faux serveur (`npm run ia:faux`), pas encore contre OpenRouter. PR 98 relue par withRen et fusionnée le 07/12 |
+| Interface (08/12) | Fondations (jetons jour et nuit, composants du design system v1.1) et page d'écriture refaite d'après Figma, branche `feat/interface-ecriture`. Couleurs de nuit et quelques textes proposés par Claude, à valider (journal du 08/12). `npm run appli:fausse` pour essayer sans le nœud |
 
 
 ## 4. La spec en bref
