@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05060F" />
+    <title>balade béziers · pose longue</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305060F'/%3E%3Cpath fill='%23FFC23A' fill-rule='evenodd' d='M10 4h3v2.5h2V4h2v2.5h2V4h3v15H10zM14 11.5a2 2 0 0 1 4 0V16h-4z'/%3E%3Cpath fill='%23FFC23A' d='M4.5 19.5c2.6 6 21 7.2 24-1.5-3.2 4.6-18 5.6-24 1.5z'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --nuit: #05060f;
+        --voile: rgb(10 12 28 / 0.62);
+        --trait: rgb(241 234 216 / 0.14);
+        --clair: #f1ead8;
+        --discret: #a7a3b8;
+        --or: #ffc23a;
+        --titre: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+        --texte: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+        --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+        --marge: max(24px, env(safe-area-inset-left));
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--nuit);
+        color: var(--clair);
+        font: 16px/1.4 var(--texte);
+        -webkit-font-smoothing: antialiased;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+      }
+      #scene canvas {
+        display: block;
+        cursor: grab;
+        touch-action: none;
+      }
+      #scene canvas:active {
+        cursor: grabbing;
+      }
+      .ui {
+        background: var(--voile);
+        border: 1px solid var(--trait);
+        border-radius: 16px;
+        backdrop-filter: blur(14px) saturate(1.2);
+        -webkit-backdrop-filter: blur(14px) saturate(1.2);
+      }
+      .discret {
+        color: var(--discret);
+      }
+      /* ---------- titre ---------- */
+      .marque {
+        position: fixed;
+        top: 28px;
+        left: var(--marge);
+        pointer-events: none;
+      }
+      .marque .nom {
+        margin: 0;
+        font: 700 30px/1 var(--titre);
+        letter-spacing: -0.02em;
+        text-shadow: 0 2px 24px rgb(0 0 0 / 0.6);
+      }
+      .marque .sous {
+        margin: 8px 0 0;
+        font: 500 12px/1 var(--mono);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--or);
+      }
+      /* ---------- carte de la pose en cours ---------- */
+      #carte {
+        position: fixed;
+        left: var(--marge);
+        bottom: 28px;
+        width: min(360px, calc(100vw - 48px));
+        padding: 16px 20px 14px;
+      }
+      #carteNumero {
+        margin: 0;
+        font: 500 12px/1 var(--mono);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--discret);
+      }
+      #carteEmotion {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 10px 0 6px;
+        font: 700 24px/1.1 var(--titre);
+      }
+      #carteEmotion .discret {
+        font: 400 14px/1.2 var(--texte);
+      }
+      #carteDetail {
+        margin: 0;
+        font-size: 15px;
+      }
+      #cartePose {
+        margin: 6px 0 0;
+        font: 12px/1.3 var(--mono);
+        color: var(--discret);
+      }
+      /* ---------- actions ---------- */
+      .barre {
+        position: fixed;
+        left: 50%;
+        bottom: 28px;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        padding: 8px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      .bouton {
+        height: 48px;
+        padding: 0 18px;
+        border-radius: 12px;
+        border: 1px solid var(--trait);
+        background: rgb(241 234 216 / 0.06);
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .bouton:hover {
+        background: rgb(241 234 216 / 0.12);
+      }
+      .bouton.principal {
+        background: var(--or);
+        border-color: var(--or);
+        color: #1a1405;
+        box-shadow: 0 0 24px rgb(255 194 58 / 0.35);
+      }
+      .bouton.principal:hover {
+        background: #ffd065;
+      }
+      .bouton[aria-pressed='true'] {
+        border-color: var(--clair);
+        background: rgb(241 234 216 / 0.16);
+      }
+      button:focus-visible {
+        outline: 3px solid var(--or);
+        outline-offset: 2px;
+      }
+      /* ---------- légende ---------- */
+      #boiteLegende {
+        position: fixed;
+        right: var(--marge);
+        bottom: 28px;
+        padding: 14px 18px;
+      }
+      #boiteLegende h2 {
+        margin: 0 0 8px;
+        font: 500 12px/1 var(--mono);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--discret);
+      }
+      #legende {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 2px;
+        font-size: 14px;
+      }
+      #legende li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .aide {
+        position: fixed;
+        top: 32px;
+        right: var(--marge);
+        margin: 0;
+        max-width: 300px;
+        text-align: right;
+        font-size: 13px;
+        color: var(--discret);
+        pointer-events: none;
+      }
+      #attribution {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 6px;
+        margin: 0;
+        font-size: 11px;
+        color: rgb(167 163 184 / 0.7);
+        white-space: nowrap;
+      }
+      /* ---------- chargement ---------- */
+      #chargement {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: var(--nuit);
+        transition: opacity 0.8s ease;
+        text-align: center;
+      }
+      #chargement .nom {
+        font: 700 34px/1 var(--titre);
+        margin: 14px 0 8px;
+      }
+      #chargement svg {
+        width: 56px;
+        height: 56px;
+      }
+      #chargementEtape {
+        margin: 0;
+        color: var(--discret);
+      }
+      #chargement[data-etat='fini'] {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #chargement[data-etat='erreur'] #chargementEtape {
+        color: #ff7a6e;
+      }
+      @media (max-width: 1100px) {
+        #boiteLegende,
+        .aide {
+          display: none;
+        }
+      }
+      @media (max-width: 760px) {
+        .barre {
+          left: 16px;
+          right: 16px;
+          transform: none;
+          bottom: 16px;
+        }
+        .barre .bouton {
+          flex: 1;
+          padding: 0 8px;
+        }
+        #auto {
+          display: none;
+        }
+        #carte {
+          left: 16px;
+          bottom: 92px;
+          padding: 12px 14px;
+        }
+        #cartePose {
+          display: none;
+        }
+        .marque {
+          top: 18px;
+          left: 16px;
+        }
+        .marque .nom {
+          font-size: 24px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #chargement {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scene"></div>
+
+    <header class="marque">
+      <p class="nom">balade béziers</p>
+      <p class="sous">Pose longue · essai de style</p>
+    </header>
+    <p class="aide">
+      Chaque message est une lumière qui marche dans les rues. L'appareil garde son sillage.
+      Glisser pour tourner, molette pour s'approcher.
+    </p>
+
+    <section id="carte" class="ui" aria-live="polite" aria-label="Dernière balade">
+      <p id="carteNumero">…</p>
+      <p id="carteEmotion"></p>
+      <p id="carteDetail"></p>
+      <p id="cartePose"></p>
+    </section>
+
+    <div class="barre ui">
+      <button id="message" class="bouton principal" type="button">Écrire un message</button>
+      <button id="dix" class="bouton" type="button">Dix messages</button>
+      <button id="suivre" class="bouton" type="button" aria-pressed="false">Suivre la lumière</button>
+      <button id="auto" class="bouton" type="button" aria-pressed="true">Messages seuls</button>
+    </div>
+
+    <aside id="boiteLegende" class="ui" aria-label="Légende">
+      <h2>Le rythme dit l'émotion</h2>
+      <ul id="legende"></ul>
+    </aside>
+
+    <p id="attribution">
+      © les contributeurs OpenStreetMap (ODbL), via Overture Maps · IGN (BD TOPO, RGE ALTI)
+    </p>
+
+    <div id="chargement" data-etat="charge">
+      <div>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            fill="#FFC23A"
+            fill-rule="evenodd"
+            d="M10 4h3v2.5h2V4h2v2.5h2V4h3v15H10zM14 11.5a2 2 0 0 1 4 0V16h-4z"
+          />
+          <path fill="#FFC23A" d="M4.5 19.5c2.6 6 21 7.2 24-1.5-3.2 4.6-18 5.6-24 1.5z" />
+        </svg>
+        <p class="nom">balade béziers</p>
+        <p id="chargementEtape" role="status">Chargement…</p>
+      </div>
+    </div>
+
+    <script type="module" src="/essai-pose/main.ts"></script>
+  </body>
+</html>
