@@ -1,3 +1,157 @@
 # Liste de mots refusés avant la signature (charte éditoriale, partie 4) : haine, menace, sexuel.
 # Un mot ou une expression par ligne, sans accent ni majuscule nécessaire. Les lignes en # sont ignorées.
 # À remplir par le binôme : la liste n'est jamais citée au visiteur.
+#
+# Comment le filtre compare (src/application/filtre.ts) : mot entier ou expression entière, sans
+# accents ni majuscules. Pas de racine : le pluriel et le féminin s'écrivent sur leur propre ligne.
+# Une apostrophe ou un trait d'union du message devient une espace : écrire « t egorger », « tue toi ».
+# La charte accepte les gros mots sans cible : pas de « merde », « putain », « con » ici.
+# Un mot à double sens (« bride », « tapette », « creve ») bloquerait des messages sans problème :
+# pour ceux-là, n'écrire que l'expression qui vise quelqu'un.
+
+# --- Haine et discrimination : insultes qui visent ce qu'une personne est ---
+bougnoule
+bougnoules
+bicot
+bicots
+crouille
+crouilles
+boukak
+boukaks
+negre
+negres
+negresse
+negresses
+negro
+negros
+bamboula
+bamboulas
+youpin
+youpins
+youpine
+youpines
+youtre
+youtres
+chinetoque
+chinetoques
+niakoue
+niakoues
+pede
+pedes
+pd
+tarlouze
+tarlouzes
+tafiole
+tafioles
+fiotte
+fiottes
+gouine
+gouines
+travelo
+travelos
+triso
+trisos
+sale arabe
+sales arabes
+sale noir
+sale noire
+sales noirs
+sale juif
+sale juive
+sales juifs
+sale musulman
+sale musulmane
+sales musulmans
+sale gitan
+sale gitane
+sales gitans
+sale chinois
+sale chinoise
+sale rebeu
+sale renoi
+sale feuj
+sale blanc
+sale blanche
+sale homo
+sale gay
+sale lesbienne
+sale trans
+sale handicape
+sale handicapee
+sale immigre
+sales immigres
+sale etranger
+sales etrangers
+mort aux juifs
+mort aux arabes
+mort aux noirs
+mort aux musulmans
+mort aux blancs
+mort aux homos
+mort aux pedes
+mort aux immigres
+mort aux flics
+heil hitler
+sieg heil
+white power
+hitler avait raison
+
+# --- Menace et harcèlement ---
+je vais te tuer
+je vais te buter
+je vais te crever
+je vais te planter
+je vais t egorger
+je vais te violer
+je vais vous tuer
+je vais le tuer
+je vais la tuer
+je te tue
+je te bute
+on va te tuer
+on va te retrouver
+je sais ou tu habites
+je sais ou tu vis
+va crever
+va mourir
+tu merites de mourir
+tu merites de crever
+
+# --- Incitation au danger : pousser quelqu'un à se faire du mal, appeler à la violence ---
+tue toi
+tues toi
+suicide toi
+pends toi
+va te pendre
+va te suicider
+kys
+il faut les tuer
+faut les tuer
+il faut tous les tuer
+faut tous les tuer
+tuez les
+brulez les
+a mort les
+
+# --- Contenu sexuel explicite ---
+porno
+pornos
+pornographie
+pedopornographie
+pedoporno
+sodomie
+sodomiser
+fellation
+fellations
+cunnilingus
+branlette
+branlettes
+se branler
+partouze
+partouzes
+ejaculer
+ejaculation
+suce ma bite
+suce ma queue
+suce moi
+nudes
