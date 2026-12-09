@@ -15,6 +15,7 @@
     "cas": "tsx src/outils/rejouer-cas.ts",
     "essai:local": "tsx src/outils/essai-local.ts",
     "ia:faux": "tsx src/outils/faux-ia.ts",
+    "appli:fausse": "tsx src/outils/fausse-appli.ts",
     "horloge": "tsx src/outils/horloge.ts",
     "chaine-reelle": "tsx src/outils/chaine-reelle.ts",
     "build": "tsc -p tsconfig.json",

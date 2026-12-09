@@ -1,0 +1,363 @@
+/*
+ * Composants du design system v1.1 (Figma, « Composants maîtres »), en classes CSS simples :
+ * les écrans React les utilisent par web/src/ui/*.tsx, et une page sans React (la carte) peut
+ * reprendre les mêmes classes. Chaque composant ne lit que des jetons (jetons.css).
+ */
+
+/* ---------- Bouton : principal, secondaire, icône ; repos, survol, focus, inactif ---------- */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+  min-height: var(--cible);
+  padding: var(--espace-3) var(--espace-6);
+  font: var(--texte-bouton);
+  color: var(--texte-inverse);
+  background: var(--fond-encre);
+  border: 2px solid var(--bord-encre);
+  border-radius: var(--rayon-petit);
+  box-shadow: var(--ombre-bouton);
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color var(--duree-courte) ease,
+    transform var(--duree-courte) ease;
+}
+
+.bouton:hover {
+  background: color-mix(in srgb, var(--fond-encre) 88%, var(--fond-papier));
+}
+
+.bouton:active {
+  transform: translateY(1px);
+}
+
+.bouton:focus-visible {
+  outline: var(--focus-largeur) solid var(--bord-focus);
+  outline-offset: 0;
+}
+
+.bouton--secondaire {
+  color: var(--texte-encre);
+  background: transparent;
+  box-shadow: none;
+}
+
+.bouton--secondaire:hover {
+  background: color-mix(in srgb, var(--fond-encre) 8%, transparent);
+}
+
+/* Bouton carré de 48 px (zoom de la carte). Le mot est donné par aria-label. */
+.bouton--icone {
+  width: var(--cible);
+  padding: 0;
+  color: var(--texte-encre);
+  background: var(--fond-carte);
+}
+
+.bouton--icone:hover {
+  background: var(--fond-papier);
+}
+
+.bouton:disabled,
+.bouton[aria-disabled='true'] {
+  color: var(--texte-discret);
+  background: var(--fond-masque);
+  border-color: var(--bord-defaut);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.bouton[aria-busy='true'] {
+  cursor: progress;
+}
+
+.bouton__icone {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Champ message : vide, focus, erreur ; aide, compteur, erreur écrite ---------- */
+.champ {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.champ__libelle {
+  font: var(--texte-fort);
+}
+
+.champ__zone {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: var(--espace-4);
+  font: var(--texte-courant);
+  color: var(--texte-encre);
+  background: var(--fond-carte);
+  border: 2px solid var(--bord-defaut);
+  border-radius: var(--rayon-petit);
+  resize: vertical;
+  transition:
+    border-color var(--duree-courte) ease,
+    box-shadow var(--duree-courte) ease;
+}
+
+.champ__zone::placeholder {
+  color: var(--texte-discret);
+  opacity: 1;
+}
+
+/* Focus : bord bleu de 4 px (2 px de bord et 2 px d'ombre, pour ne rien décaler). */
+.champ__zone:focus-visible {
+  outline: none;
+  border-color: var(--bord-focus);
+  box-shadow: 0 0 0 2px var(--bord-focus);
+}
+
+.champ__zone[aria-invalid='true'] {
+  border-color: var(--bord-erreur);
+}
+
+.champ__zone[aria-invalid='true']:focus-visible {
+  box-shadow: 0 0 0 2px var(--bord-focus);
+}
+
+.champ__zone[readonly] {
+  color: var(--texte-discret);
+}
+
+.champ__aide,
+.champ__compteur {
+  font: var(--texte-petit);
+  color: var(--texte-discret);
+}
+
+.champ__compteur {
+  font-variant-numeric: tabular-nums;
+}
+
+.champ__compteur--trop {
+  font-weight: 700;
+  color: var(--texte-erreur);
+}
+
+.champ__erreur {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espace-2);
+  font: var(--texte-petit);
+  color: var(--texte-erreur);
+}
+
+/* ---------- Case à cocher ---------- */
+.case {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: start;
+  gap: var(--espace-3);
+  font: var(--texte-petit);
+  cursor: pointer;
+}
+
+.case__boite {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--palette-encre);
+  cursor: pointer;
+}
+
+.case__boite:focus-visible {
+  outline-offset: 2px;
+}
+
+/* ---------- Panneau : posé sur la carte, ou plein écran sur téléphone ---------- */
+.panneau {
+  display: grid;
+  gap: var(--espace-5);
+  align-content: start;
+  padding: 28px;
+  color: var(--texte-encre);
+  background: var(--fond-papier);
+  border: 1px solid var(--bord-leger);
+  border-radius: var(--rayon-moyen);
+  box-shadow: var(--ombre-panneau);
+}
+
+.panneau__titre {
+  font: var(--titre-2);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.panneau__titre:focus {
+  outline: none;
+}
+
+.panneau__titre:focus-visible {
+  outline: var(--focus-largeur) solid var(--bord-focus);
+  outline-offset: 4px;
+}
+
+.panneau__intro {
+  font: var(--texte-courant);
+  max-width: 70ch;
+}
+
+.panneau__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+}
+
+@media (max-width: 599px) {
+  .panneau {
+    padding: var(--espace-6) var(--espace-4);
+  }
+
+  .panneau__actions > .bouton {
+    flex: 1 1 100%;
+  }
+}
+
+/* ---------- Carte d'information : avertissement (lumière), aide (encadrée) ---------- */
+.carte-info {
+  display: grid;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border-radius: var(--rayon-petit);
+}
+
+.carte-info__titre {
+  font: var(--texte-fort);
+}
+
+.carte-info__texte {
+  font: var(--texte-petit);
+}
+
+.carte-info--avertissement {
+  color: var(--texte-sur-lumiere);
+  background: var(--fond-lumiere);
+}
+
+/* Sur la lumière, l'encre reste l'encre, même la nuit : la case suit. */
+.carte-info--avertissement .case__boite {
+  color-scheme: light;
+}
+
+.carte-info--avertissement :focus-visible {
+  outline-color: #2e5bd0;
+}
+
+.carte-info--aide {
+  color: var(--texte-encre);
+  background: var(--fond-carte);
+  border: 2px solid var(--bord-encre);
+}
+
+.carte-info--aide .carte-info__texte {
+  font: var(--texte-courant);
+}
+
+/* ---------- Message d'état : un signe et des mots, jamais la couleur seule ---------- */
+.message-etat {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: start;
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-4);
+  font: var(--texte-petit);
+  color: var(--texte-encre);
+  background: var(--fond-doux);
+  border: 2px solid transparent;
+  border-radius: var(--rayon-petit);
+}
+
+.message-etat__signe {
+  width: 24px;
+  height: 24px;
+}
+
+.message-etat__titre {
+  display: block;
+  font-weight: 700;
+}
+
+.message-etat--erreur {
+  background: var(--fond-carte);
+  border-color: var(--bord-erreur);
+}
+
+.message-etat--erreur .message-etat__signe {
+  color: var(--texte-erreur);
+}
+
+.message-etat--succes {
+  color: var(--texte-sur-lumiere);
+  background: var(--fond-lumiere);
+}
+
+/* ---------- Statut : un signe et un mot ---------- */
+.statut {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  width: fit-content;
+  padding: var(--espace-2) var(--espace-3);
+  font: var(--texte-petit);
+  color: var(--texte-encre);
+  background: var(--fond-doux);
+  border-radius: var(--rayon-rond);
+  white-space: nowrap;
+}
+
+.statut__signe {
+  min-width: 1.1em;
+  text-align: center;
+}
+
+.statut--lu,
+.statut--confirme {
+  color: var(--texte-sur-lumiere);
+  background: var(--fond-lumiere);
+}
+
+.statut--masque {
+  background: var(--fond-masque);
+}
+
+/* ---------- Signature : l'emblème et le nom, d'une seule couleur ---------- */
+.signature {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--embleme);
+  text-decoration: none;
+}
+
+.signature__embleme {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  background: currentColor;
+  mask: url('/images/embleme.svg') center / contain no-repeat;
+}
+
+.signature__nom {
+  font: 700 24px / 1 var(--police-titre);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .signature__embleme {
+    width: 44px;
+    height: 44px;
+  }
+}

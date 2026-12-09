@@ -1,56 +1,58 @@
-// A01 · Page d'écriture : consigne, avertissement, compteur, erreurs de la charte (partie 4) et aide 3114.
+// A01 · Page d'écriture, avec le design system v1.1 (Figma, écran « 1 Écrire » et « 5 Mobile, refus »).
+// Consigne, avertissement, compteur, refus de la charte (partie 4), aide 3114 puis seconde
+// confirmation, limite, serveur indisponible, puis suivi du message envoyé.
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { envoyer, lireEtat, type Etat, type Raison } from './api';
+import { envoyer, lireEtat, type Etat } from './api';
+import { REFUS_DU_TEXTE, TEXTES_REFUS } from './refus';
+import { SuiviMessage } from './SuiviMessage';
 import { LONGUEUR_MAX, erreurLocale, longueur, preparer, sansRetourALaLigne } from './texte';
+import { Bouton, CarteInfo, ChampMessage, Icone, MessageEtat, Panneau, TitrePanneau } from './ui';
 
-const TEXTES: Record<Raison, string> = {
-  lien: 'Les liens ne passent pas. Raconte-le avec tes mots.',
-  coordonnee: 'On dirait une coordonnée. Retire-la : ton message sera public et permanent.',
-  mot: 'Ce message ne peut pas devenir une balade. Reformule-le sans viser personne.',
-  aide: '',
-  longueur: 'Entre 1 et 280 caractères.',
-  limite: 'Doucement : attends quelques secondes avant le prochain message.',
-  indisponible: "Ton message n'est pas parti. Il est gardé ici, réessaie dans un instant.",
-};
-
-const ETATS: Record<Exclude<Etat, 'inconnu'>, { signe: string; mot: string; detail: string }> = {
-  en_attente: {
-    signe: '○',
-    mot: 'En attente',
-    detail: 'Ton message attend le prochain bloc de la chaîne.',
-  },
-  dans_un_bloc: {
-    signe: '◐',
-    mot: 'Dans un bloc',
-    detail: 'Il est dans la chaîne. Il sera confirmé quelques blocs plus tard.',
-  },
-  confirme: { signe: '●', mot: 'Confirmé', detail: 'Il est dans la chaîne des trois nœuds.' },
-};
-
+const CONSIGNE = 'Raconte un moment, une pensée ou une idée folle';
 const CLE_BROUILLON = 'balade-brouillon';
 const CLE_ACCORD = 'balade-avertissement-lu';
+const TITRE_AIDE = 'Tu n’es pas obligé de rester seul';
 
 type Etape = 'ecriture' | 'envoi' | 'aide' | 'confirmation' | 'envoye';
+
+/** Ce qui a empêché le départ, et où le dire. */
+type Probleme = { ou: 'champ' | 'accord' | 'limite' | 'indisponible'; texte: string };
+
+/** Les numéros d'aide deviennent des liens d'appel ; le texte de la charte reste identique. */
+function avecNumeros(texte: string) {
+  return texte.split(/\b(3114|112|15)\b/).map((morceau, i) =>
+    i % 2 === 1 ? (
+      <a key={i} className="numero" href={`tel:${morceau}`}>
+        <strong>{morceau}</strong>
+      </a>
+    ) : (
+      morceau
+    ),
+  );
+}
 
 export function Ecriture() {
   const [texte, setTexte] = useState(() => sessionStorage.getItem(CLE_BROUILLON) ?? '');
   const [accord, setAccord] = useState(() => localStorage.getItem(CLE_ACCORD) === 'oui');
   const [etape, setEtape] = useState<Etape>('ecriture');
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [probleme, setProbleme] = useState<Probleme | null>(null);
   const [envoi, setEnvoi] = useState<{ id: string; etat: Etat } | null>(null);
   const champ = useRef<HTMLTextAreaElement>(null);
-  const ids = {
-    champ: useId(),
-    aide: useId(),
-    erreur: useId(),
-    compteur: useId(),
-    accord: useId(),
-  };
+  const caseAccord = useRef<HTMLInputElement>(null);
+  const boutonEnvoi = useRef<HTMLButtonElement>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const ids = { titre: useId(), aide: useId(), accord: useId() };
 
-  const reste = LONGUEUR_MAX - longueur(texte);
+  const utilises = longueur(texte);
+  const enCours = etape === 'envoi';
 
   useEffect(() => sessionStorage.setItem(CLE_BROUILLON, texte), [texte]);
   useEffect(() => localStorage.setItem(CLE_ACCORD, accord ? 'oui' : 'non'), [accord]);
+
+  // Un nouvel écran (message parti) : le focus va sur son titre, lu en premier.
+  useEffect(() => {
+    if (etape === 'envoye') titre.current?.focus();
+  }, [etape]);
 
   // Suivi simple de l'état (le suivi en direct par SSE est la tâche A03).
   useEffect(() => {
@@ -62,9 +64,19 @@ export function Ecriture() {
     return () => clearInterval(minuteur);
   }, [envoi]);
 
+  function signaler(p: Probleme) {
+    setProbleme(p);
+    setEtape('ecriture');
+    requestAnimationFrame(() => {
+      if (p.ou === 'champ') champ.current?.focus();
+      else if (p.ou === 'accord') caseAccord.current?.focus();
+      else boutonEnvoi.current?.focus();
+    });
+  }
+
   async function partir(confirmer = false) {
     setEtape('envoi');
-    setErreur(null);
+    setProbleme(null);
     const r = await envoyer(preparer(texte), confirmer);
     if (r.ok) {
       setEnvoi({ id: r.id, etat: 'en_attente' });
@@ -73,28 +85,25 @@ export function Ecriture() {
       return;
     }
     if (r.raison === 'aide') return setEtape('aide');
-    setErreur(TEXTES[r.raison] || TEXTES.indisponible);
-    setEtape('ecriture');
-    champ.current?.focus();
+    const message = r.texte || TEXTES_REFUS[r.raison] || TEXTES_REFUS.indisponible;
+    if (REFUS_DU_TEXTE.includes(r.raison)) signaler({ ou: 'champ', texte: message });
+    else if (r.raison === 'limite') signaler({ ou: 'limite', texte: message });
+    else signaler({ ou: 'indisponible', texte: message });
   }
 
   function soumettre(e: FormEvent) {
     e.preventDefault();
-    if (!accord) {
-      setErreur("Coche d'abord la case : ton message ne pourra pas être effacé.");
-      return;
-    }
-    if (erreurLocale(texte)) {
-      setErreur(
-        `${TEXTES.longueur} ${reste >= 0 ? `Il t'en reste ${reste}.` : `${-reste} de trop.`}`,
-      );
-      champ.current?.focus();
-      return;
-    }
+    if (enCours) return;
+    if (erreurLocale(texte)) return signaler({ ou: 'champ', texte: TEXTES_REFUS.longueur });
+    if (!accord)
+      return signaler({
+        ou: 'accord',
+        texte: 'Coche d’abord la case : ton message ne pourra pas être effacé.',
+      });
     void partir();
   }
 
-  // Entrée envoie le message : un retour à la ligne est interdit par la spec.
+  // Entrée envoie le message : un retour à la ligne est interdit par la spec (2.1).
   function touche(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -108,139 +117,131 @@ export function Ecriture() {
   }
 
   if (etape === 'envoye' && envoi) {
-    const e = ETATS[envoi.etat === 'inconnu' ? 'en_attente' : envoi.etat];
     return (
-      <section className="panneau" aria-labelledby="titre-envoye">
-        <h1 id="titre-envoye">Ton message est parti</h1>
-        <p className="statut" role="status">
-          <span aria-hidden="true" className="signe">
-            {e.signe}
-          </span>{' '}
-          <strong>{e.mot}</strong>. {e.detail}
-        </p>
-        <p className="detail">
-          Empreinte : <code>{envoi.id.slice(0, 12)}…</code>
-        </p>
-        <button
-          type="button"
-          className="bouton secondaire"
-          onClick={() => {
-            setEnvoi(null);
-            revenir();
-          }}
-        >
-          Écrire un autre message
-        </button>
-      </section>
+      <Panneau aria-labelledby={ids.titre}>
+        <TitrePanneau id={ids.titre} ref={titre}>
+          Ton message est parti
+        </TitrePanneau>
+        <SuiviMessage id={envoi.id} etat={envoi.etat} />
+        <div className="panneau__actions">
+          <Bouton
+            variante="secondaire"
+            onClick={() => {
+              setEnvoi(null);
+              revenir();
+            }}
+          >
+            Écrire un autre message
+          </Bouton>
+        </div>
+      </Panneau>
     );
   }
 
   if (etape === 'aide' || etape === 'confirmation') {
+    const aide = etape === 'aide';
     return (
-      <section
-        className="panneau"
-        role="alertdialog"
-        aria-labelledby="titre-aide"
-        aria-describedby="texte-aide"
-      >
-        {etape === 'aide' ? (
-          <>
-            <h1 id="titre-aide">Avant d'envoyer</h1>
-            <p id="texte-aide" className="aide">
-              Si ça ne va pas, tu peux appeler le <strong>3114</strong>, gratuit, jour et nuit. En
-              urgence : <strong>15</strong> ou <strong>112</strong>.
-            </p>
-            <div className="actions">
-              <button type="button" className="bouton" onClick={revenir} autoFocus>
-                Revenir au message
-              </button>
-              <button
-                type="button"
-                className="bouton secondaire"
-                onClick={() => setEtape('confirmation')}
-              >
-                Envoyer quand même
-              </button>
-            </div>
-          </>
+      <Panneau role="alertdialog" aria-labelledby={ids.titre} aria-describedby={ids.aide}>
+        <TitrePanneau id={ids.titre}>
+          {aide ? 'Avant d’envoyer' : 'Dernière vérification'}
+        </TitrePanneau>
+        {aide ? (
+          <CarteInfo variante="aide" titre={TITRE_AIDE} id={ids.aide}>
+            <p className="carte-info__texte">{avecNumeros(TEXTES_REFUS.aide)}</p>
+          </CarteInfo>
         ) : (
-          <>
-            <h1 id="titre-aide">Tu es sûr ?</h1>
-            <p id="texte-aide">
-              Ton message sera <strong>permanent</strong>, partagé avec les trois binômes et envoyé
-              à un service d'IA externe.
-            </p>
-            <div className="actions">
-              <button type="button" className="bouton" onClick={revenir} autoFocus>
-                Revenir au message
-              </button>
-              <button type="button" className="bouton secondaire" onClick={() => void partir(true)}>
-                Oui, l'envoyer
-              </button>
-            </div>
-          </>
+          <p id={ids.aide} className="panneau__intro">
+            Ton message sera <strong>permanent</strong>, partagé avec les trois binômes et envoyé à
+            un service d’IA externe.
+          </p>
         )}
-      </section>
+        <div className="panneau__actions">
+          <Bouton onClick={revenir} autoFocus>
+            Revenir au message
+          </Bouton>
+          <Bouton
+            variante="secondaire"
+            onClick={() => (aide ? setEtape('confirmation') : void partir(true))}
+          >
+            {aide ? 'Envoyer quand même' : 'Oui, l’envoyer'}
+          </Bouton>
+        </div>
+      </Panneau>
     );
   }
 
-  const decrit = [ids.aide, ids.compteur, erreur ? ids.erreur : ''].filter(Boolean).join(' ');
   return (
-    <form className="panneau" onSubmit={soumettre} noValidate>
-      <h1>balade béziers</h1>
-      <label htmlFor={ids.champ} className="consigne">
-        Raconte un moment, une pensée ou une idée folle.
-      </label>
-      <p id={ids.aide} className="detail">
-        En une à trois phrases, 280 caractères au plus. Une IA lira ton message et il deviendra une
-        balade dans Béziers.
+    <Panneau as="form" onSubmit={soumettre} noValidate aria-labelledby={ids.titre}>
+      <TitrePanneau id={ids.titre}>{probleme?.ou === 'champ' ? 'Presque' : CONSIGNE}</TitrePanneau>
+      <p className="panneau__intro">
+        Une IA lira ton message et il deviendra une balade dans Béziers.
       </p>
 
-      <textarea
-        id={ids.champ}
+      <ChampMessage
         ref={champ}
-        className={erreur ? 'champ en-erreur' : 'champ'}
+        libelle="Ton message"
+        aide="Une à trois phrases."
+        placeholder={`${CONSIGNE}.`}
+        utilises={utilises}
+        maximum={LONGUEUR_MAX}
+        erreur={probleme?.ou === 'champ' ? probleme.texte : null}
         rows={4}
         value={texte}
-        onChange={(e) => setTexte(sansRetourALaLigne(e.target.value))}
+        onChange={(e) => {
+          setTexte(sansRetourALaLigne(e.target.value));
+          if (probleme?.ou === 'champ') setProbleme(null);
+        }}
         onKeyDown={touche}
-        aria-describedby={decrit}
-        aria-invalid={erreur ? true : undefined}
-        disabled={etape === 'envoi'}
+        readOnly={enCours}
         autoComplete="off"
         spellCheck
       />
-      <p
-        id={ids.compteur}
-        className={reste < 0 ? 'compteur trop' : 'compteur'}
-        aria-live={reste <= 20 ? 'polite' : 'off'}
-      >
-        {reste >= 0 ? `Il t'en reste ${reste}.` : `${-reste} de trop.`}
-      </p>
-      {erreur && (
-        <p id={ids.erreur} className="erreur" role="alert">
-          <span aria-hidden="true">⚠ </span>
-          {erreur}
+
+      <CarteInfo variante="avertissement" titre="Avant d’envoyer">
+        <p className="carte-info__texte">
+          Ton message ne pourra pas être effacé. Il est partagé avec les trois binômes et envoyé à
+          un service d’IA externe, qui peut le conserver. N’écris aucune donnée personnelle, ni sur
+          toi ni sur quelqu’un d’autre.
         </p>
-      )}
-
-      <div className="avertissement">
-        <input
-          id={ids.accord}
-          type="checkbox"
-          checked={accord}
-          onChange={(e) => setAccord(e.target.checked)}
-        />
-        <label htmlFor={ids.accord}>
-          J'ai compris : mon message <strong>ne pourra pas être effacé</strong>. Il est partagé avec
-          les trois binômes et envoyé à un service d'IA externe, qui peut le conserver. Je n'écris
-          aucune donnée personnelle, ni sur moi ni sur quelqu'un d'autre.
+        <label className="case" htmlFor={ids.accord}>
+          <input
+            id={ids.accord}
+            ref={caseAccord}
+            className="case__boite"
+            type="checkbox"
+            checked={accord}
+            onChange={(e) => {
+              setAccord(e.target.checked);
+              if (probleme?.ou === 'accord') setProbleme(null);
+            }}
+            aria-invalid={probleme?.ou === 'accord' ? true : undefined}
+            aria-describedby={probleme?.ou === 'accord' ? `${ids.accord}-erreur` : undefined}
+          />
+          <span>
+            <strong>J’ai compris.</strong> Mon message sera public et permanent.
+          </span>
         </label>
-      </div>
+        {probleme?.ou === 'accord' && (
+          <p id={`${ids.accord}-erreur`} className="champ__erreur" role="alert">
+            <Icone nom="attention" className="bouton__icone" />
+            <span>{probleme.texte}</span>
+          </p>
+        )}
+      </CarteInfo>
 
-      <button type="submit" className="bouton" disabled={etape === 'envoi'}>
-        {etape === 'envoi' ? 'Envoi…' : 'Envoyer'}
-      </button>
-    </form>
+      {probleme?.ou === 'limite' && <MessageEtat ton="attente">{probleme.texte}</MessageEtat>}
+      {probleme?.ou === 'indisponible' && <MessageEtat ton="erreur">{probleme.texte}</MessageEtat>}
+
+      <div className="panneau__actions">
+        <Bouton
+          ref={boutonEnvoi}
+          type="submit"
+          occupe={enCours}
+          aria-disabled={enCours || undefined}
+        >
+          {enCours ? 'Envoi…' : probleme?.ou === 'indisponible' ? 'Réessayer' : 'Partir en balade'}
+        </Bouton>
+      </div>
+    </Panneau>
   );
 }

@@ -1,4 +1,4 @@
-# Point du binôme 2 (noeud-b), mis à jour le 07/12/2026
+# Point du binôme 2 (noeud-b), mis à jour le 08/12/2026
 
 Historique détaillé : `docs/suivi/journal/`. Règles pour Claude : `CLAUDE.md`.
 
@@ -43,6 +43,7 @@ SAÉ 5D.01 « Une chaîne, trois regards », BUT MMI 3, IUT de Béziers. Trois b
 | Bible DA | **Texte v0.2** du 26/11 (`docs/bible-da/README.md`), moodboard et vue au zoom de withRen attendus. Assets de bâtiments, passants et mobilier en brouillon (25/11) ; style des bâtiments et jour / nuit validés par MaxX-J, passants à valider. Le README des assets renvoie désormais à `ville-vivante.md`, validée par withRen le 25/11 ; fenêtres comptables, teinte des toits et des lumières prêtes dans les SVG. Liste des repères (`docs/bible-da/reperes.md`) et ville vivante (`docs/bible-da/ville-vivante.md`) proposées |
 | Symbole, typographie, design system | v1.1 (`docs/bible-da/identite.md`, Figma) : emblème, nom et polices choisis par MaxX-J, validés par withRen |
 | Palette | v3.1 (`docs/bible-da/palette.md`, Figma), points ouverts tranchés par MaxX-J le 26/11 ; lumières à tester sur les assets |
+| Interface (08/12) | Fondations (jetons jour et nuit, composants du design system v1.1) et page d'écriture refaite d'après Figma (PR 100, à relire par withRen). Couleurs de nuit et quelques textes proposés par Claude, à valider (journal du 08/12). `npm run appli:fausse` pour essayer sans le nœud |
 | Tailscale | `noeud-b` et `noeud-c` se joignent : premier essai à deux réussi le 07/12 au soir (blocs produits par chacun, même tête des deux côtés). `noeud-a` absent du tailnet |
 | Nœud (07/12) | N01 à N08 codés (PR 95 et 96 fusionnées). Mode test du processus (10.2), rejeu des cas sur le vrai processus (`npm run cas`), essai à trois sur un PC (`npm run essai:local`), réglage des horloges (`npm run horloge`), ouverture de la chaîne réelle (`npm run chaine-reelle`), relance automatique (`npm run noeud`, D01). Tous les cas rejouables des binômes 2 et 3 passent |
 | IA (07/12) | Worker IA (I01) codé par MaxX-J avec Claude, avancé du 11/12 : lots de 10, 3 appels au plus, réserve de 15 requêtes, chaîne réelle seulement. Essayé contre un faux serveur (`npm run ia:faux`), pas encore contre OpenRouter. PR 98 relue par withRen et fusionnée le 07/12 |
