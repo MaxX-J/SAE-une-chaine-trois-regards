@@ -35,6 +35,7 @@ import { Reseau, zigzag } from './itineraire';
 import { Traces, RuesColorees, type Trace } from './traces';
 import { iso } from './geo';
 import { PROPRE } from './propre';
+import { DESSINS, dessinerVille, type VilleDessinee } from './ville-dessins';
 import {
   EMOTIONS,
   EMOTION,
@@ -52,7 +53,7 @@ const SVG = import.meta.glob<string>(
   [
     '../../docs/bible-da/assets/batiments/{reperes,vegetation}/*.svg',
     '../../docs/bible-da/assets/batiments/vie/**/*.svg',
-    '../../docs/bible-da/assets/batiments/generiques/maison-ville-r{2,3}-a-*.svg',
+    '../../docs/bible-da/assets/batiments/generiques/*.svg',
     './dessins/*.svg',
   ],
   { query: '?raw', import: 'default' },
@@ -186,6 +187,7 @@ let retires: Retraits;
 let ponts: Ponts;
 /** Bâtiments des lieux importants (lieux.ts), par numéro de bâtiment. */
 let fiches = new Map<number, FicheBatiment>();
+let villeDessinee: VilleDessinee | null = null;
 
 /**
  * En développement, le binaire tel quel. Dans la page compilée (en ligne, où un .bin n'est pas
@@ -235,6 +237,14 @@ async function charger() {
   }));
   retires = retraits(ville.bat, ville.parc, (id) => empriseM[id]!);
   fiches = fichesBatiments(ville.bat);
+  if (DESSINS)
+    villeDessinee = dessinerVille(
+      ville.bat,
+      retires.batiments,
+      (b) => fiches.has(b),
+      quartiers,
+      posReperes['cathedrale-saint-nazaire']!,
+    );
   bat = construireBatiments(ville.bat, toits, quartiers, teintes, retires.batiments, fiches);
   monde.add(bat.ombres, bat.mesh);
   etape(`Volumes, toits et ombres des bâtiments (${fiches.size} de lieux importants)`, d);
@@ -316,6 +326,29 @@ async function charger() {
   majQuartiers(true);
   demander();
   etape(`Repères (${aDessiner.length} dessins, jour)`, d);
+
+  // essai « ville en dessins » : les génériques de la bible à la place des volumes ordinaires
+  if (villeDessinee) {
+    d = performance.now();
+    dire('Chargement des bâtiments dessinés…');
+    const ids = [...villeDessinee.poses.keys()];
+    const gen = await Promise.all(
+      ids.map((id) =>
+        charge(id, { jour: `generiques/${id}-jour.svg`, nuit: `generiques/${id}-nuit.svg` }, 2),
+      ),
+    );
+    gen.forEach((dr, i) => {
+      const g = groupeSprites(dr, villeDessinee!.poses.get(ids[i]!)!);
+      monde.add(g.mesh);
+      groupes.push(g);
+    });
+    majQuartiers(true);
+    demander();
+    etape(
+      `Ville en dessins : ${villeDessinee.places} bâtiments génériques (${villeDessinee.commerces} à commerces), ${villeDessinee.caches} bâtiments ordinaires laissés vides`,
+      d,
+    );
+  }
 
   d = performance.now();
   const [vegetation, personnages, mobilier, inc, calageDessins] = await Promise.all([
@@ -758,6 +791,14 @@ function remplirLegende() {
  */
 function grillePropre() {
   document.body.classList.toggle('propre', PROPRE);
+  if (DESSINS) document.querySelector('.marque .sous')!.textContent = 'Essai de rendu : la ville en dessins';
+  const dessins = $('dessins') as HTMLInputElement;
+  dessins.checked = DESSINS;
+  dessins.addEventListener('change', () => {
+    if (dessins.checked) params.delete('bati');
+    else params.set('bati', 'volumes');
+    location.search = params.toString();
+  });
   const bascule = $('propre') as HTMLInputElement;
   bascule.checked = PROPRE;
   bascule.addEventListener('change', () => {

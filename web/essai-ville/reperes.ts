@@ -127,7 +127,7 @@ export function dansPolygone(P: number[][], x: number, y: number) {
   return r;
 }
 
-function aire(P: number[][]) {
+export function aire(P: number[][]) {
   let a = 0;
   for (let i = 0; i < P.length; i++) {
     const [ax, ay] = P[i]!;
