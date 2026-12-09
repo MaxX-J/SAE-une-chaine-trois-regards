@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { EMOTIONS, EMOTION, TRACE_NUIT, ENCRE, hex, type Emotion } from './couleurs';
 import { MAX_QUARTIERS, quartierDe, type Quartier } from './quartiers';
 import { projeterSvg } from './projection';
-import { PROPRE, ZOOM_QUARTIER } from './propre';
+import { MAQUETTE, PROPRE, ZOOM_QUARTIER } from './propre';
 
 const glslTab = (cs: string[]) =>
   cs
@@ -384,7 +384,7 @@ export class RuesColorees {
           void main() {
             float s = uLum[int(aInfo.y + 0.5)];
             vCoul = mix(aCoul, aCoulNuit, smoothstep(0.55, 0.95, s));
-            vA = aInfo.x * mix(0.5, 0.42, s);
+            vA = aInfo.x * mix(${MAQUETTE ? '0.34' : '0.5'}, 0.42, s);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           }`,
         fragmentShader: /* glsl */ `

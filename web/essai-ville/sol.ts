@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { Ville } from './lire-ville';
 import { hex, SOL, SOL_MOTIF, CREPUSCULE, CREP_NUIT, CREP_VOILE, FONDU_QUARTIER } from './couleurs';
 import { MAX_QUARTIERS, type Quartier } from './quartiers';
-import { PROPRE } from './propre';
+import { MAQUETTE, PROPRE } from './propre';
 
 const TYPES = [
   'papier',
@@ -30,6 +30,9 @@ const TYPES = [
   'jardins',
   'verger',
   'ligne',
+  'bordure',
+  'axe',
+  'empreinte',
 ] as const;
 const NB = TYPES.length;
 const T = (nom: (typeof TYPES)[number]) => TYPES.indexOf(nom);
@@ -82,6 +85,8 @@ export function construireSol(
   retouches?: Retouches,
   /** Essai « maquette » : le papier s'arrête au bord du socle (4 coins) au lieu de filer à l'infini. */
   cadre?: number[][],
+  /** Essai « maquette » : contours des vrais bâtiments, imprimés au sol sous les rues. */
+  empreintes?: number[][][],
 ): Sol {
   const pos: number[] = [];
   const type: number[] = [];
@@ -246,6 +251,20 @@ export function construireSol(
       }
     }
   }
+  // Maquette : le plan des vrais bâtiments, d'un ton plus soutenu que le papier ; les rues
+  // passent par-dessus, si bien qu'aucune empreinte ne mord sur une chaussée.
+  for (const P of empreintes ?? []) {
+    if (P.length < 3) continue;
+    const contour = P.map(([x, y]) => new THREE.Vector2(x!, y!));
+    const b = pos.length / 3;
+    for (const p of contour) {
+      pos.push(p.x, p.y, 0);
+      type.push(T('empreinte'));
+      dir.push(1, 0);
+    }
+    for (const tri of THREE.ShapeUtils.triangulateShape(contour, []))
+      idx.push(b + tri[0]!, b + tri[1]!, b + tri[2]!);
+  }
   // Rues : un quadrilatère par tronçon, prolongé pour fermer les angles. D'abord les trottoirs de
   // toutes les rues, puis les chaussées par-dessus, les plus grandes en dernier.
   const ordre = Array.from({ length: v.route.n }, (_, i) => i).sort(
@@ -304,10 +323,47 @@ export function construireSol(
     const cl = v.route.attr[e]!;
     if (cl <= 4) ruban(e, (DEMI_CHAUSSEE[cl] ?? 2) + 1.7, 5);
   }
-  for (const e of ordre) {
-    const cl = v.route.attr[e]!;
-    ruban(e, DEMI_CHAUSSEE[cl] ?? 2, PROPRE ? 6 : (TYPE_ROUTE[cl] ?? 6));
-  }
+  if (MAQUETTE) {
+    // Maquette : des rues qui se lisent comme des rues. Trottoir clair, bordure (un trait
+    // sombre de 30 cm au bord de la chaussée), chaussée en enrobé gris chaud, rue piétonne
+    // dallée, chemins et voies ferrées dans leurs teintes, axe en tirets sur les grandes routes.
+    for (const e of ordre) {
+      const cl = v.route.attr[e]!;
+      if (cl <= 4) ruban(e, (DEMI_CHAUSSEE[cl] ?? 2) + 0.3, T('bordure'));
+    }
+    for (const e of ordre) {
+      const cl = v.route.attr[e]!;
+      ruban(e, DEMI_CHAUSSEE[cl] ?? 2, cl <= 4 ? T('chaussee') : (TYPE_ROUTE[cl] ?? 6));
+    }
+    for (const e of ordre) {
+      const cl = v.route.attr[e]!;
+      if (cl > 2) continue;
+      // tirets de 3 m tous les 7 m, continus d'un tronçon à l'autre
+      let s = 0;
+      for (let i = v.route.debut[e]!; i < v.route.debut[e + 1]! - 1; i++) {
+        const ax = v.route.pts[2 * i]!;
+        const ay = v.route.pts[2 * i + 1]!;
+        const bx = v.route.pts[2 * i + 2]!;
+        const by = v.route.pts[2 * i + 3]!;
+        const L = Math.hypot(bx - ax, by - ay);
+        if (L < 1e-3 || retouches?.surPont((ax + bx) / 2, (ay + by) / 2)) {
+          s += L;
+          continue;
+        }
+        for (let d = Math.ceil(s / 7) * 7 - s; d < L; d += 7) {
+          const f = Math.min(L, d + 3);
+          const t0 = d / L;
+          const t1 = f / L;
+          trait(ax + (bx - ax) * t0, ay + (by - ay) * t0, ax + (bx - ax) * t1, ay + (by - ay) * t1, 0.14, T('axe'));
+        }
+        s += L;
+      }
+    }
+  } else
+    for (const e of ordre) {
+      const cl = v.route.attr[e]!;
+      ruban(e, DEMI_CHAUSSEE[cl] ?? 2, PROPRE ? 6 : (TYPE_ROUTE[cl] ?? 6));
+    }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('aType', new THREE.Float32BufferAttribute(type, 1));
@@ -400,7 +456,7 @@ export function construireSol(
           float c = step(0.45, fract(uv.x / 1.7 + h21(vec2(floor(uv.y / 1.1))) ));
           return r * mix(c, 0.55, smoothstep(0.15, 0.4, fw));
         }
-        if (vType == ${T('place')}) {
+        if (vType == ${T('place')} || vType == ${T('pieton')}) {
           float g = max(rangs(uv.x, 2.0, 0.08, fw), rangs(uv.y, 2.0, 0.08, fw));
           return g * (1.0 - smoothstep(0.08, 0.2, fw));
         }
@@ -422,7 +478,7 @@ export function construireSol(
         vec4 e = uEmoSol[q];
         // l'émotion du quartier, large et floue : surtout dans les rues, à peine sur le papier ;
         // moins la nuit, où la moindre teinte vire au violet
-        float force = (vType >= 5 && vType <= 8) ? 1.0 : (vType == 0 ? 0.4 : 0.15);
+        float force = (vType >= 5 && vType <= 8) ? ${MAQUETTE ? '0.5' : '1.0'} : (vType == 0 ? 0.4 : 0.15);
         return mix(col, e.rgb, e.a * force * mix(1.0, 0.45, s));
       }
       void main() {

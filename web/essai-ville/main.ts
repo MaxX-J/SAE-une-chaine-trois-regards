@@ -36,7 +36,7 @@ import { Traces, RuesColorees, type Trace } from './traces';
 import { iso } from './geo';
 import { PROPRE } from './propre';
 import { MAQUETTE, creerMaquette, construireSocle, coinsSecteur } from './maquette';
-import { DESSINS, dessinerVille, ombresDessins, planAuSol, type VilleDessinee } from './ville-dessins';
+import { DESSINS, dessinerVille, empreintes, ombresDessins, type VilleDessinee } from './ville-dessins';
 import {
   EMOTIONS,
   EMOTION,
@@ -243,9 +243,12 @@ async function charger() {
   }));
   retires = retraits(ville.bat, ville.parc, (id) => empriseM[id]!);
   fiches = fichesBatiments(ville.bat);
+  // retirés avant la ville en dessins : sous un repère, pas d'empreinte au sol
+  const sousRepere = retires.batiments.slice();
   if (DESSINS)
     villeDessinee = dessinerVille(
       ville.bat,
+      ville.route,
       retires.batiments,
       (b) => fiches.has(b),
       quartiers,
@@ -256,7 +259,6 @@ async function charger() {
   if (villeDessinee) {
     ombresDessinees = ombresDessins(villeDessinee.boites, bat.uniforms.uLum!);
     monde.add(ombresDessinees);
-    if (MAQUETTE) monde.add(planAuSol(ville.bat, (b) => fiches.has(b), quartiers, bat.uniforms.uLum!));
   }
   etape(`Volumes, toits et ombres des bâtiments (${fiches.size} de lieux importants)`, d);
   d = performance.now();
@@ -267,7 +269,7 @@ async function charger() {
     sols: retires.sols,
     places: retires.places,
     surPont: ponts.surPont,
-  }, AVEC_SOCLE ? coinsSecteur() : undefined);
+  }, AVEC_SOCLE ? coinsSecteur() : undefined, MAQUETTE && DESSINS ? empreintes(ville.bat, (b) => fiches.has(b) || sousRepere[b] === 1) : undefined);
   monde.add(sol.mesh);
   if (AVEC_SOCLE) monde.add(construireSocle(coinsSecteur()));
   etape('Sol, rues, eau, ponts', d);
@@ -363,7 +365,7 @@ async function charger() {
     majQuartiers(true);
     demander();
     etape(
-      `Ville en dessins : ${villeDessinee.places} bâtiments génériques (${villeDessinee.commerces} à commerces), ${villeDessinee.caches} bâtiments ordinaires laissés vides`,
+      `Ville en dessins : ${villeDessinee.places} bâtiments génériques (${villeDessinee.commerces} à commerces), ${villeDessinee.caches} bâtiments ordinaires laissés vides ; hors des rues : ${villeDessinee.decales} décalés, ${villeDessinee.reduits} remplacés par une maison plus petite`,
       d,
     );
   }

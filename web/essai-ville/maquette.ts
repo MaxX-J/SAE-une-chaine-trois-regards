@@ -10,7 +10,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { hex } from './couleurs';
 
-export const MAQUETTE = new URLSearchParams(location.search).get('da') !== 'carte';
+export { MAQUETTE } from './propre';
 
 const v3 = (c: string) => `vec3(${hex(c).map((x) => x.toFixed(4)).join(', ')})`;
 

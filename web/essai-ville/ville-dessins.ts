@@ -12,6 +12,7 @@ import { quartierDe, type Quartier } from './quartiers';
 import type { Pose } from './sprites';
 import * as THREE from 'three';
 import { MAQUETTE } from './maquette';
+import { DEMI_CHAUSSEE } from './sol';
 
 export const DESSINS = new URLSearchParams(location.search).get('bati') !== 'volumes';
 
@@ -77,6 +78,78 @@ const RAYON: Record<string, number> = {
   chai: 12.5,
 };
 
+/**
+ * Tronçons de rue (classes 1 à 5 : routes, rues, dessertes, rues piétonnes) rangés par case,
+ * avec leur demi-largeur de chaussée, pour ne pas poser un dessin dessus.
+ */
+function indexRues(route: Couche) {
+  const C = 25;
+  const cases = new Map<string, number[]>(); // ax, ay, bx, by, demi-largeur
+  for (let e = 0; e < route.n; e++) {
+    const cl = route.attr[e]!;
+    if (cl > 5) continue;
+    const w = (DEMI_CHAUSSEE[cl] ?? 2) + (cl <= 4 ? 0.6 : 0.3);
+    for (let i = route.debut[e]!; i < route.debut[e + 1]! - 1; i++) {
+      const ax = route.pts[2 * i]!;
+      const ay = route.pts[2 * i + 1]!;
+      const bx = route.pts[2 * i + 2]!;
+      const by = route.pts[2 * i + 3]!;
+      const x0 = Math.floor((Math.min(ax, bx) - w) / C);
+      const x1 = Math.floor((Math.max(ax, bx) + w) / C);
+      const y0 = Math.floor((Math.min(ay, by) - w) / C);
+      const y1 = Math.floor((Math.max(ay, by) + w) / C);
+      for (let gx = x0; gx <= x1; gx++)
+        for (let gy = y0; gy <= y1; gy++) {
+          const k = `${gx},${gy}`;
+          (cases.get(k) ?? cases.set(k, []).get(k)!).push(ax, ay, bx, by, w);
+        }
+    }
+  }
+  /** Vrai si le rectangle centré en (x, y), de demi-côtés hx, hy, mord sur une chaussée. */
+  return (x: number, y: number, hx: number, hy: number) => {
+    const vus = new Set<number[]>();
+    for (let gx = Math.floor((x - hx) / C); gx <= Math.floor((x + hx) / C); gx++)
+      for (let gy = Math.floor((y - hy) / C); gy <= Math.floor((y + hy) / C); gy++) {
+        const l = cases.get(`${gx},${gy}`);
+        if (!l || vus.has(l)) continue;
+        vus.add(l);
+        for (let i = 0; i < l.length; i += 5) {
+          const w = l[i + 4]!;
+          // segment contre le rectangle grossi de la demi-largeur (Liang-Barsky)
+          if (coupe(l[i]! - x, l[i + 1]! - y, l[i + 2]! - x, l[i + 3]! - y, hx + w, hy + w)) return true;
+        }
+      }
+    return false;
+  };
+}
+
+/** Le segment (a, b) traverse-t-il le rectangle [-hx, hx] × [-hy, hy] ? */
+function coupe(ax: number, ay: number, bx: number, by: number, hx: number, hy: number) {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const p = [-dx, dx, -dy, dy];
+  const q = [ax + hx, hx - ax, ay + hy, hy - ay];
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) {
+      if (q[i]! < 0) return false;
+    } else {
+      const t = q[i]! / p[i]!;
+      if (p[i]! < 0) t0 = Math.max(t0, t);
+      else t1 = Math.min(t1, t);
+      if (t0 > t1) return false;
+    }
+  }
+  return true;
+}
+
+/** Petits décalages essayés quand un dessin mord sur une rue (m), du plus court au plus long. */
+const DECALAGES: [number, number][] = [[0, 0]];
+for (const r of [1.5, 3, 4.5, 6])
+  for (let k = 0; k < 8; k++)
+    DECALAGES.push([Math.round(r * Math.cos((k * Math.PI) / 4) * 10) / 10, Math.round(r * Math.sin((k * Math.PI) / 4) * 10) / 10]);
+
 export interface VilleDessinee {
   /** id du dessin (« immeuble-commerce-b ») vers ses poses. */
   poses: Map<string, Pose[]>;
@@ -87,6 +160,9 @@ export interface VilleDessinee {
   sous: (x: number, y: number) => boolean;
   /** Emprise au sol (m, repère monde) et hauteur de chaque dessin, pour les ombres portées. */
   boites: { x: number; y: number; w: number; d: number; h: number; q: number }[];
+  /** Dessins décalés pour ne pas mordre sur une rue, et remplacés par une maison plus petite. */
+  decales: number;
+  reduits: number;
 }
 
 function choisirType(a: number, dCentre: number, commerce: boolean, h: number): string {
@@ -104,11 +180,15 @@ function choisirType(a: number, dCentre: number, commerce: boolean, h: number): 
  */
 export function dessinerVille(
   bat: Couche,
+  route: Couche,
   retires: Uint8Array,
   garder: (b: number) => boolean,
   quartiers: Quartier[],
   centre: [number, number],
 ): VilleDessinee {
+  const surRue = indexRues(route);
+  let decales = 0;
+  let reduits = 0;
   // commerces indexés par case
   const comm = new Map<string, [number, number][]>();
   for (const c of donnees.commerces) {
@@ -152,24 +232,44 @@ export function dessinerVille(
     const k = `${gx},${gy}`;
     if (cases.has(k)) continue;
     const h = aleatoire(c.b + 271);
-    const type = choisirType(c.a, Math.hypot(c.x - centre[0], c.y - centre[1]), c.commerce, h);
-    const r = RAYON[type]!;
-    let libre = true;
-    for (let i = -1; i <= 1 && libre; i++)
-      for (let j = -1; j <= 1 && libre; j++)
-        for (const o of pris.get(`${gx + i},${gy + j}`) ?? [])
-          if (Math.hypot(o.x - c.x, o.y - c.y) < (o.r + r) * 0.8) libre = false;
-    if (!libre) continue;
+    const prefere = choisirType(c.a, Math.hypot(c.x - centre[0], c.y - centre[1]), c.commerce, h);
+    // Un dessin ne doit pas mordre sur une chaussée : on le décale un peu (6 m au plus) ; s'il
+    // ne trouve pas de place, on essaie une maison plus petite, sinon on renonce.
+    const repli = prefere === 'maison-etroite' ? [] : ['maison-faubourg', 'maison-etroite'];
+    let place: { type: string; x: number; y: number; r: number; W: number; D: number; pivote: boolean } | null = null;
+    for (const type of [prefere, ...repli.filter((t) => t !== prefere)]) {
+      const r = RAYON[type]!;
+      // le générique est tourné (outils/pivoter.py --generiques) si son long côté ne suit pas
+      // celui du vrai bâtiment
+      const [W, D] = EMPRISE[type]!;
+      const pivote = W >= D !== c.x_;
+      const hx = (pivote ? D : W) / 2;
+      const hy = (pivote ? W : D) / 2;
+      for (const [dx, dy] of DECALAGES) {
+        const x = c.x + dx;
+        const y = c.y + dy;
+        if (surRue(x, y, hx, hy)) continue;
+        let libre = true;
+        for (let i = -1; i <= 1 && libre; i++)
+          for (let j = -1; j <= 1 && libre; j++)
+            for (const o of pris.get(`${gx + i},${gy + j}`) ?? [])
+              if (Math.hypot(o.x - x, o.y - y) < (o.r + r) * 0.8) libre = false;
+        if (!libre) continue;
+        place = { type, x, y, r, W, D, pivote };
+        break;
+      }
+      if (place) break;
+    }
+    if (!place) continue;
+    if (place.type !== prefere) reduits++;
+    else if (place.x !== c.x || place.y !== c.y) decales++;
+    const { type, x, y, r, W, D, pivote } = place;
     cases.add(k);
-    (pris.get(k) ?? pris.set(k, []).get(k)!).push({ x: c.x, y: c.y, r });
-    // le générique est tourné (outils/pivoter.py --generiques) si son long côté ne suit pas
-    // celui du vrai bâtiment
-    const [W, D] = EMPRISE[type]!;
-    const pivote = W >= D !== c.x_;
+    (pris.get(k) ?? pris.set(k, []).get(k)!).push({ x, y, r });
     const id = `${type}-${'abc'[Math.floor(aleatoire(c.b + 911) * 3)]}${pivote ? '-pivote' : ''}`;
-    const q = quartierDe(quartiers, c.x, c.y);
-    (poses.get(id) ?? poses.set(id, []).get(id)!).push({ x: c.x, y: c.y, quartier: q });
-    boites.push({ x: c.x, y: c.y, w: pivote ? D : W, d: pivote ? W : D, h: HAUT[type]!, q });
+    const q = quartierDe(quartiers, x, y);
+    (poses.get(id) ?? poses.set(id, []).get(id)!).push({ x, y, quartier: q });
+    boites.push({ x, y, w: pivote ? D : W, d: pivote ? W : D, h: HAUT[type]!, q });
     if (c.commerce) commerces++;
   }
   let places = 0;
@@ -183,7 +283,7 @@ export function dessinerVille(
           if (Math.hypot(o.x - x, o.y - y) < o.r * 0.85) return true;
     return false;
   };
-  return { poses, places, commerces, caches: cands.length - places, sous, boites };
+  return { poses, places, commerces, caches: cands.length - places, sous, boites, decales, reduits };
 }
 
 /** Allongement des ombres portées : 0,26 dans la bible (iso.py) ; soleil de fin d'après-midi dans la maquette. */
@@ -254,61 +354,9 @@ export function ombresDessins(boites: VilleDessinee['boites'], uLum: THREE.IUnif
   return mesh;
 }
 
-/**
- * Maquette : le plan des vrais bâtiments, imprimé au sol d'un ton plus soutenu que le papier,
- * sous les dessins. De loin, il redonne le grain des îlots que la ville en dessins, moins dense,
- * laisse vide ; de près, les dessins le couvrent.
- */
-export function planAuSol(
-  bat: Couche,
-  garder: (b: number) => boolean,
-  quartiers: Quartier[],
-  uLum: THREE.IUniform,
-): THREE.Mesh {
-  const pos: number[] = [];
-  const qs: number[] = [];
-  for (let b = 0; b < bat.n; b++) {
-    if (garder(b)) continue;
-    const P = polygoneDe(bat, b);
-    if (P.length < 3) continue;
-    const pts = P.map(([x, y]) => new THREE.Vector2(x!, y!));
-    const q = quartierDe(quartiers, P[0]![0]!, P[0]![1]!);
-    for (const t of THREE.ShapeUtils.triangulateShape(pts, []))
-      for (const i of t) {
-        pos.push(pts[i]!.x, pts[i]!.y, 0);
-        qs.push(q);
-      }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('aQ', new THREE.Float32BufferAttribute(qs, 1));
-  const v3 = (c: string) => {
-    const k = new THREE.Color(c);
-    return `vec3(${k.r.toFixed(4)}, ${k.g.toFixed(4)}, ${k.b.toFixed(4)})`;
-  };
-  const mesh = new THREE.Mesh(
-    geo,
-    new THREE.ShaderMaterial({
-      uniforms: { uLum },
-      vertexShader: /* glsl */ `
-        attribute float aQ;
-        flat varying int vQ;
-        void main() {
-          vQ = int(aQ + 0.5);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }`,
-      fragmentShader: /* glsl */ `
-        precision highp float;
-        uniform float uLum[${(uLum.value as Float32Array).length}];
-        flat varying int vQ;
-        void main() {
-          gl_FragColor = vec4(mix(${v3('#E9DDC6')}, ${v3('#373848')}, uLum[vQ]), 1.0);
-        }`,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    }),
-  );
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 1;
-  return mesh;
+/** Maquette : contours des bâtiments ordinaires, pour le plan imprimé au sol (sol.ts). */
+export function empreintes(bat: Couche, garder: (b: number) => boolean): number[][][] {
+  const r: number[][][] = [];
+  for (let b = 0; b < bat.n; b++) if (!garder(b)) r.push(polygoneDe(bat, b));
+  return r;
 }

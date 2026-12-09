@@ -1,7 +1,7 @@
 // Couleurs : bible DA (palette.md v3.2, ville-vivante.md) et moteur des SVG (iso.py).
 // Le rendu ne gère pas les espaces colorimétriques : les valeurs sRGB passent telles quelles,
 // pour retrouver exactement les teintes des SVG.
-import { PROPRE } from './propre';
+import { MAQUETTE, PROPRE } from './propre';
 
 export type Rvb = [number, number, number];
 
@@ -68,9 +68,10 @@ export const SOL = {
     eau: '#7FB1BD',
     cimetiere: '#DCDCCB',
     champ: '#ECE4CC',
-    trottoir: PROPRE ? '#E8DFCB' : '#E6DECD',
-    chaussee: '#D6CEBF',
-    pieton: '#E8DFCB',
+    // maquette : une vraie chaussée (gris chaud d'enrobé), bordée d'un trottoir clair
+    trottoir: MAQUETTE ? '#E7E0D3' : PROPRE ? '#E8DFCB' : '#E6DECD',
+    chaussee: MAQUETTE ? '#ABA396' : '#D6CEBF',
+    pieton: MAQUETTE ? '#E3D6BC' : '#E8DFCB',
     chemin: '#DDD3BD',
     rail: '#BFB5A4',
     berge: '#4F8C9E',
@@ -84,6 +85,9 @@ export const SOL = {
     jardins: '#D6D7AE',
     verger: '#DCDCB6',
     ligne: '#F6F1E6',
+    bordure: '#8C8476',
+    axe: '#F4EEE2',
+    empreinte: '#E9DDC6',
   },
   nuit: {
     papier: '#404253',
@@ -107,6 +111,9 @@ export const SOL = {
     jardins: '#373F40',
     verger: '#394042',
     ligne: '#5A5D70',
+    bordure: '#2E2F3D',
+    axe: '#55586A',
+    empreinte: '#373848',
   },
 };
 
@@ -122,6 +129,7 @@ export const SOL_MOTIF: Record<'jour' | 'nuit', Partial<Record<string, string>>>
     humide: '#97B0A2',
     sport: '#B1C189',
     place: '#D9CFB8',
+    pieton: '#D3C5A9',
     vigne: '#A4AD7A',
     jardins: '#B3B985',
     verger: '#B9BE8E',
@@ -134,6 +142,7 @@ export const SOL_MOTIF: Record<'jour' | 'nuit', Partial<Record<string, string>>>
     humide: '#2A3640',
     sport: '#2F3B38',
     place: '#383948',
+    pieton: '#363746',
     vigne: '#30383A',
     jardins: '#313A3A',
     verger: '#343B3C',
