@@ -122,7 +122,7 @@ Notes de référence : `docs/test-valeurs/decision.csv`.
 
 ## 9. La suite (semaine du jalon)
 
-1. PR 94, 96, 97 et 98 fusionnées le 07/12. withRen a relu la 97 et la 98 (il l'a dit à MaxX-J).
+1. PR 94, 96, 97 et 98 fusionnées le 07/12. withRen a relu la 97 et la 98 (il l'a dit à MaxX-J). PR 101 (filtre, IA sans réflexion, déroulé, README) fusionnée le 09/12 à la demande de MaxX-J, sans relecture écrite de withRen.
 2. Nos cas sont dans le dépôt commun : PR 1 de `dyzlek/sae501-chaine-commune`, fusionnée le 07/12.
 3. Clés réelles : les trois sont dans `infra/chaine-reelle.json` (`noeud-a` reçue le 07/12). Bloc zéro réel calculé chez nous : `440b204e6e00fd97d1d06e95c2691a7334cc239f978fb74558c949dfc987b453`. Le 09/12, MaxX-J dit que les deux autres binômes trouvent le même (valeurs pas vues par Claude) ; l'empreinte des clés a été recalculée avec un second outil.
 4. Mardi 08/12 : premier `GET /status` d'un autre nœud sur Tailscale. Mercredi 09/12 : essai à deux (J01). **09/12 :** `noeud-a` sur le tailnet, même tête que nous sur la chaîne d'essai (hauteur 10) ; `noeud-c` en ligne, mais rien sur le port 8080.
