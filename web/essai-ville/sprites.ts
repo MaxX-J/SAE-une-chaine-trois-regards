@@ -177,7 +177,9 @@ export function groupeSprites(
         // essai propre : de loin, le mipmap moyenne l'alpha des traits fins et le dessin devient
         // un fantôme tramé ; on raffermit le bord (alpha net sur un pixel) et on dé-prémultiplie.
         if (${PROPRE} && uOpacite >= 1.0) {
-          col.a = clamp((col.a - 0.5) / max(fwidth(col.a), 1e-4) + 0.5, 0.0, 1.0);
+          // seulement sur le bord du dessin : les ombres portées et les voiles des SVG
+          // (opacité 0,13 à 0,28) restent translucides
+          if (col.a > 0.34) col.a = clamp((col.a - 0.5) / max(fwidth(col.a), 1e-4) + 0.5, 0.0, 1.0);
           if (col.a < 0.02) discard;
         }
         gl_FragColor = vec4(col.rgb, col.a * uOpacite);

@@ -74,16 +74,24 @@ const ETALON = {
       vec3 lumiere = ${v3('#FFCF86')};
       c = mix(c, c * mix(vec3(1.0), ombre * 2.2, 0.35), (1.0 - smoothstep(0.0, 0.55, l)) * 0.55);
       c = mix(c, c * mix(vec3(1.0), lumiere * 1.12, 0.5), smoothstep(0.45, 1.0, l) * mix(0.12, 0.35, uNuit));
+      // le jour : soleil de fin d'après-midi, un peu plus de couleur et une lumière dorée
+      float jour = 1.0 - uNuit;
+      float mx = max(c.r, max(c.g, c.b));
+      float sat = (mx - min(c.r, min(c.g, c.b))) / max(mx, 1e-4);
+      // « vibrance » : on ravive les teintes sourdes (sol, murs), pas les tuiles déjà vives
+      c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.0 + 0.22 * jour * (1.0 - sat));
+      c *= mix(vec3(1.0), vec3(1.02, 1.0, 0.96), jour);
       // un peu de contraste en S, comme un tirage
       c = clamp(c, 0.0, 1.0);
       c = mix(c, c * c * (3.0 - 2.0 * c), 0.35);
       // vignette ovale, plus marquée la nuit
       vec2 q = (vUv - 0.5) * vec2(uTaille.x / uTaille.y, 1.0);
       float vig = smoothstep(0.35, 1.05, length(q));
-      c = mix(c, ombre * 0.6, vig * mix(0.25, 0.62, uNuit));
+      // vignette : terre chaude le jour, encre-nuit la nuit
+      c = mix(c, mix(${v3('#7A5840')}, ombre * 0.6, uNuit), vig * mix(0.2, 0.62, uNuit));
       // grain de pellicule, très fin
       float g = h(vUv * uTaille + fract(uTemps) * 97.0) - 0.5;
-      c += g * 0.035;
+      c += g * mix(0.025, 0.035, uNuit);
       gl_FragColor = vec4(c, 1.0);
     }`,
 };

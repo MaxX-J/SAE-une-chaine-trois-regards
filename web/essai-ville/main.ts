@@ -36,7 +36,7 @@ import { Traces, RuesColorees, type Trace } from './traces';
 import { iso } from './geo';
 import { PROPRE } from './propre';
 import { MAQUETTE, creerMaquette, construireSocle, coinsSecteur } from './maquette';
-import { DESSINS, dessinerVille, type VilleDessinee } from './ville-dessins';
+import { DESSINS, dessinerVille, ombresDessins, planAuSol, type VilleDessinee } from './ville-dessins';
 import {
   EMOTIONS,
   EMOTION,
@@ -191,6 +191,8 @@ let retires: Retraits;
 let ponts: Ponts;
 /** Bâtiments des lieux importants (lieux.ts), par numéro de bâtiment. */
 let fiches = new Map<number, FicheBatiment>();
+/** Ombres portées des bâtiments dessinés (ville-dessins.ts). */
+let ombresDessinees: THREE.Mesh | null = null;
 let villeDessinee: VilleDessinee | null = null;
 
 /**
@@ -251,6 +253,11 @@ async function charger() {
     );
   bat = construireBatiments(ville.bat, toits, quartiers, teintes, retires.batiments, fiches);
   monde.add(bat.ombres, bat.mesh);
+  if (villeDessinee) {
+    ombresDessinees = ombresDessins(villeDessinee.boites, bat.uniforms.uLum!);
+    monde.add(ombresDessinees);
+    if (MAQUETTE) monde.add(planAuSol(ville.bat, (b) => fiches.has(b), quartiers, bat.uniforms.uLum!));
+  }
   etape(`Volumes, toits et ombres des bâtiments (${fiches.size} de lieux importants)`, d);
   d = performance.now();
   const bbox = bat.mesh.geometry.boundingBox!;
@@ -1142,6 +1149,7 @@ function boucle(maintenant: number) {
     bat.uniforms.uDetail!.value = voir('voirFacades') ? 1 : 0;
     bat.uniforms.uZoom!.value = vue.zoom;
     bat.ombres.visible = voir('voirOmbres');
+    if (ombresDessinees) ombresDessinees.visible = bat.ombres.visible;
     const decor = voir('voirDecor');
     for (const [nom, z] of Object.entries(VISIBLE_DES))
       calques[nom as keyof typeof calques].visible = decor && vue.zoom > z;
@@ -1288,6 +1296,7 @@ $('jeu').onclick = () => {
 remplirLegende();
 grillePropre();
 (window as unknown as { essai: unknown }).essai = {
+  scene: () => scene,
   ville: () => ville,
   vue,
   lancerMesure,

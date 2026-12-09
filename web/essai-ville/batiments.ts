@@ -15,6 +15,7 @@ import {
   FENETRE_CHAUDE,
   TOITS,
   ENCRE,
+  type Rvb,
 } from './couleurs';
 import { MAX_QUARTIERS, quartierDe, type Quartier } from './quartiers';
 import { PROPRE, ZOOM_LIEU, ZOOM_QUARTIER } from './propre';
@@ -26,7 +27,8 @@ export const ETAGE = 3.0; // hauteur d'un étage (génériques : 3 m)
 const PENTE = 0.32; // pente des toits des génériques
 const T_MAX = 4.2; // au-delà de 4,2 m du bord, le toit devient une terrasse (îlots profonds)
 const LARGEUR_ETAT = 512;
-const OMBRE_K = 0.26; // iso.py, Scene.shadow
+// iso.py, Scene.shadow ; soleil plus bas dans la maquette (ville-dessins.ts, OMBRE_LONGUE)
+const OMBRE_K = MAQUETTE ? 0.62 : 0.26;
 
 export const LUMIERE = (() => {
   const l = [-0.35, 0.55, 0.76];
@@ -141,6 +143,13 @@ function trianguler(p: number[][]) {
  * dominante par îlot d'environ 80 m, que prennent 4 toits sur 5 ; le reste garde sa teinte
  * (celle du SVG générique, sinon le hasard).
  */
+/** Teinte de tuile : orange à brun-rouge, assez saturée (ni ardoise, ni zinc, ni coupole blanche). */
+function estTuile([r, g, b]: Rvb) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  return max === r && r - b > 0.18 && (max - min) / Math.max(max, 1e-6) > 0.3;
+}
+
 function toitDe(b: number, x: number, y: number, generique?: string) {
   const hasard = generique ?? TOITS[Math.floor(aleatoire(b + 7919) * TOITS.length)]!;
   if (!PROPRE || aleatoire(b + 104729) > 0.8) return hasard;
@@ -207,7 +216,13 @@ export function construireBatiments(
     const te = teintes[Math.floor(aleatoire(b) * teintes.length)]!;
     const cm = hex(fiche?.mur ?? te.mur);
     const cv = hex(te.volet);
-    const ct = hex(fiche?.toit ?? toitDe(b, cx[b]!, cy[b]!, te.toit));
+    let ct = hex(fiche?.toit ?? toitDe(b, cx[b]!, cy[b]!, te.toit));
+    // maquette : les tuiles relevées sur la photo aérienne (saturées pour la palette) sortaient
+    // en orange vif à côté des dessins ; on les rapproche des tuiles de la bible
+    if (MAQUETTE && fiche?.toit && estTuile(ct)) {
+      const bible = hex(toitDe(b, cx[b]!, cy[b]!));
+      ct = ct.map((v, i) => v * 0.35 + bible[i]! * 0.65) as Rvb;
+    }
     T.styleCourant = fiche?.style ?? 0;
     // style de la façade générique : boutiques au rez, balcons au premier (bit 0 et 1)
     const style = fiche?.style
