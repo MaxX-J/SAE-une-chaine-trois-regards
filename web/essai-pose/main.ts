@@ -15,6 +15,7 @@ import { Reseau, zigzag } from '../essai-ville/itineraire';
 import { creerQuartiers, quartierDe } from '../essai-ville/quartiers';
 import { REPERES, position } from '../essai-ville/reperes';
 import { construireBati, fiches } from './bati';
+import { construireCathedrale, couvreCathedrale } from './monuments/cathedrale';
 import { LumiereTraces, peindreLampes, peindrePlan, poserLampes, TEINTE_LAMPE } from './cartes';
 import { construireCiel, ETALON } from './ciel';
 import { chargerVille, hasard, placerMonde, versDonnees, versEstNord } from './donnees';
@@ -192,6 +193,7 @@ const RUBANS_MAX = 160;
 let solU: Record<string, THREE.IUniform>;
 let batiU: Record<string, THREE.IUniform>;
 let tetesU: Record<string, THREE.IUniform>;
+let villeG: unknown = null; // pour les essais
 const horloge = new THREE.Timer();
 let t = 0;
 
@@ -332,6 +334,7 @@ async function charger() {
   const reliefs = import.meta.glob('./relief.json', { eager: true, import: 'default' });
   poserRelief((reliefs['./relief.json'] as { n: number; b: number; z: number[] }) ?? null);
   const { ville, toits } = await chargerVille();
+  villeG = ville;
   $('chargementEtape').textContent = 'Allumage des rues…';
   await new Promise(requestAnimationFrame);
   const plan = peindrePlan(ville);
@@ -346,13 +349,25 @@ async function charger() {
   for (const u of [solU, tetesU]) (u.uCentre!.value as THREE.Vector2).set(...centre);
   $('chargementEtape').textContent = 'Construction des façades…';
   await new Promise(requestAnimationFrame);
-  const bati = construireBati(ville.bat, toits, fiches(ville.bat), texLampes, lumiere.texture);
+  const bati = construireBati(
+    ville.bat,
+    toits,
+    fiches(ville.bat),
+    texLampes,
+    lumiere.texture,
+    couvreCathedrale,
+  );
   batiU = bati.uniforms;
   (batiU.uCentre!.value as THREE.Vector2).set(...centre);
   cx = bati.cx;
   cy = bati.cy;
   monde.add(bati.mesh);
-  rendreOmbres(bati.mesh.geometry);
+  // monuments modélisés pièce par pièce
+  const cathedrale = construireCathedrale(texLampes, lumiere.texture);
+  (cathedrale.uniforms.uCentre.value as THREE.Vector2).set(...centre);
+  monde.add(cathedrale.mesh);
+  bati.reperes.set('cathedrale-saint-nazaire', cathedrale.sommet);
+  rendreOmbres([bati.mesh.geometry, cathedrale.mesh.geometry]);
   poserNoms(bati.reperes);
   grille = new Map();
   for (let i = 0; i < cx.length; i++) {
@@ -394,7 +409,7 @@ function vue(de: number, dn: number, elev: number, dist: number) {
 }
 
 // ---------- ombre du soleil (le jour) : une carte de profondeur vue du soleil, faite une fois ----------
-function rendreOmbres(geo: THREE.BufferGeometry) {
+function rendreOmbres(geos: THREE.BufferGeometry[]) {
   const taille = Math.min(4096, renderer.capabilities.maxTextureSize);
   const rt = new THREE.WebGLRenderTarget(taille, taille);
   rt.depthTexture = new THREE.DepthTexture(taille, taille);
@@ -409,9 +424,8 @@ function rendreOmbres(geo: THREE.BufferGeometry) {
   cam.updateMatrixWorld();
   const g = new THREE.Group();
   placerMonde(g);
-  g.add(
-    new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false })),
-  );
+  const noir = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false });
+  for (const geo of geos) g.add(new THREE.Mesh(geo, noir));
   const sc = new THREE.Scene();
   sc.add(g);
   sc.updateMatrixWorld(true);
@@ -635,6 +649,7 @@ Object.assign(window, {
     humeurs: () => quartiers.map((q, i) => [q.nom, humeurs[i]!.valences.length, cibleNuit(i)]),
     auto: (v: boolean) => (auto = v),
     figer: (v: boolean) => (fige = v),
+    ville: () => villeG,
     reperes: posReperes,
     etalon,
     halo,

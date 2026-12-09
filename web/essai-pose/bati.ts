@@ -237,6 +237,8 @@ export function construireBati(
   lieux: Map<number, Fiche>,
   lampes: THREE.Texture,
   traces: THREE.Texture,
+  /** bâtiments remplacés par un monument modélisé (centre de l'emprise dedans) */
+  exclure: (x: number, y: number) => boolean = () => false,
 ): Bati {
   const T = new Tampon();
   const cx = new Float32Array(c.n);
@@ -253,9 +255,20 @@ export function construireBati(
   };
   const zSol = new Float32Array(c.n);
   const aretes = new Aretes();
+  const exclu = new Uint8Array(c.n);
   for (let b = 0; b < c.n; b++) {
     const d0 = c.debut[b]!;
     const k = c.debut[b + 1]! - d0;
+    let mx = 0;
+    let my = 0;
+    for (let i = 0; i < k; i++) {
+      mx += c.pts[2 * (d0 + i)]! / k;
+      my += c.pts[2 * (d0 + i) + 1]! / k;
+    }
+    if (exclure(mx, my)) {
+      exclu[b] = 1;
+      continue;
+    }
     let sx = 0;
     let sy = 0;
     let zMin = Infinity;
@@ -296,6 +309,7 @@ export function construireBati(
     }
     cx[b] = sx / k;
     cy[b] = sy / k;
+    if (exclu[b]) continue;
     const f = lieux.get(b);
     const h = hauteurDe(b);
     void zMin;
