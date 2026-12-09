@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { EMOTIONS, EMOTION, TRACE_NUIT, ENCRE, hex, type Emotion } from './couleurs';
 import { MAX_QUARTIERS, quartierDe, type Quartier } from './quartiers';
 import { projeterSvg } from './projection';
+import { PROPRE, ZOOM_QUARTIER } from './propre';
 
 const glslTab = (cs: string[]) =>
   cs
@@ -26,6 +27,8 @@ export interface Trace {
   pts: [number, number][];
   emotion: Emotion;
   etapes: [number, number][];
+  /** Tracé sans le zigzag de la tension (essai propre : c'est lui qu'on voit de loin). */
+  lisse?: [number, number][];
 }
 
 const VERTEX = /* glsl */ `
@@ -33,6 +36,7 @@ attribute vec3 aPrec;
 attribute vec3 aSuiv;
 attribute vec4 aInfo; // côté (±1), distance le long (px de SVG), émotion, âge (0 = la plus récente)
 attribute float aQ;
+attribute float aVar; // 0 seul tracé, 1 zigzag (vu du quartier au lieu), 2 lisse (vu de loin)
 uniform vec2 uRes;
 uniform float uDpr;
 uniform float uZoom;
@@ -48,13 +52,16 @@ vec2 ecran(vec3 p) {
   return c.xy * uRes * 0.5;
 }
 void main() {
+  bool zz = uZoom >= ${ZOOM_QUARTIER.toFixed(2)};
+  if ((aVar > 0.5 && aVar < 1.5 && !zz) || (aVar > 1.5 && zz)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float emo = aInfo.z;
   float age = aInfo.w;
   float recent = step(age, 0.001);
   // demi-largeur du trait (px CSS) : joie épaisse, neutre fine, la plus récente plus forte
   float w = (emo < 0.5 ? 3.2 : (emo > 5.5 ? 1.7 : 2.5)) * mix(0.75, 1.0, recent) * (1.0 + 0.45 * recent);
   w *= clamp(0.75 + uZoom * 0.5, 0.75, 1.5);
-  float demi = w + 2.2 + recent * 7.0; // + liseré + bord adouci (+ halo)
+  ${PROPRE ? 'w *= mix(0.7, 1.0, recent);' : ''}
+  float demi = w + ${PROPRE ? '(0.9 + 1.3 * recent)' : '2.2'} + recent * 7.0; // + liseré + bord adouci (+ halo)
   vec2 c = ecran(position);
   vec2 a = ecran(aPrec);
   vec2 b = ecran(aSuiv);
@@ -110,10 +117,11 @@ void main() {
   else d = abs(v) - w;                                          // joie, neutre : plein
   vec3 col = mix(JOUR[e], NUIT[e], vNuit);
   float plein = 1.0 - smoothstep(-0.6, 0.6, d);
-  float lisere = (1.0 - vNuit) * (1.0 - smoothstep(1.2, 2.2, d));
   float recent = step(vAge, 0.001);
+  // essai propre : seule la tête de la chaîne garde son liseré d'encre
+  float lisere = (1.0 - vNuit) * (1.0 - smoothstep(1.2, 2.2, d)) * ${PROPRE ? 'recent' : '1.0'};
   float halo = recent * (1.0 - uCache) * (1.0 - smoothstep(0.0, vDemi - w, abs(v) - w)) * mix(0.28, 0.45, vNuit);
-  float fane = mix(1.0, 0.45, vAge);
+  float fane = ${PROPRE ? 'recent > 0.5 ? 1.0 : mix(0.9, 0.4, vAge)' : 'mix(1.0, 0.45, vAge)'};
   float a = max(plein, lisere) * fane;
   vec3 rgb = mix(ENCRE, col, plein);
   float aTot = a + halo * (1.0 - a);
@@ -257,11 +265,18 @@ export class Traces {
     const suiv: number[] = [];
     const info: number[] = [];
     const q: number[] = [];
+    const vari: number[] = [];
     const idx: number[] = [];
+    const variantes: [Trace, number, [number, number][], number][] = [];
     traces.forEach((t, k) => {
+      if (PROPRE && t.lisse) {
+        variantes.push([t, k, t.pts, 1], [t, k, t.lisse, 2]);
+      } else variantes.push([t, k, t.pts, 0]);
+    });
+    variantes.forEach(([t, k, pts, va]) => {
       const age = traces.length > 1 ? (traces.length - 1 - k) / (traces.length - 1) : 0;
       const e = EMOTIONS.indexOf(t.emotion);
-      const P = densifier(t.pts, this.altitude);
+      const P = densifier(pts, this.altitude);
       const n = P.length;
       if (n < 2) return;
       let dist = 0;
@@ -282,6 +297,7 @@ export class Traces {
           suiv.push(b[0], b[1], b[2] + 0.3);
           info.push(cote, dist, e, age);
           q.push(qi);
+          vari.push(va);
         }
         if (i < n - 1) idx.push(base, base + 1, base + 3, base, base + 3, base + 2);
       }
@@ -292,6 +308,7 @@ export class Traces {
     g.setAttribute('aSuiv', new THREE.Float32BufferAttribute(suiv, 3));
     g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 4));
     g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 1));
+    g.setAttribute('aVar', new THREE.Float32BufferAttribute(vari, 1));
     g.setIndex(idx);
 
     // épingles de la plus récente : chaque étape, puis l'arrivée plus grosse et en couleur

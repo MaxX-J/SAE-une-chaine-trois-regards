@@ -492,6 +492,67 @@
           transition: none;
         }
       }
+      /* ---------- essai propre (09/12) : grille d'écran de la bible, ordinateur ----------
+         12 colonnes, marges de 32 px, gouttière de 24 px. Panneau à gauche sur 4 colonnes
+         (marque, actions, carte balade) ; légende en bas à droite, zoom au-dessus. */
+      @media (min-width: 1024px) {
+        body.propre {
+          --marge: 32px;
+          --col4: calc((100vw - 64px - 11 * 24px) / 12 * 4 + 3 * 24px);
+        }
+        body.propre .marque {
+          top: 32px;
+          width: var(--col4);
+          box-sizing: border-box;
+        }
+        body.propre .haut-droite {
+          top: 32px;
+        }
+        body.propre #reglages {
+          top: 96px;
+        }
+        body.propre .barre {
+          left: var(--marge);
+          top: 112px;
+          bottom: auto;
+          transform: none;
+          width: var(--col4);
+          box-sizing: border-box;
+        }
+        body.propre .barre .bouton {
+          flex: 1;
+          padding: 0 8px;
+        }
+        body.propre #carte {
+          bottom: 40px;
+          width: var(--col4);
+          box-sizing: border-box;
+          padding: 16px 24px 16px;
+        }
+        body.propre #carte details {
+          display: none;
+        }
+        body.propre .coin {
+          position: fixed;
+          right: var(--marge);
+          bottom: 40px;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 16px;
+        }
+        body.propre .coin .zoom {
+          position: static;
+        }
+        body.propre #boiteLegende {
+          padding: 16px 24px;
+        }
+        body.propre #boiteLegende h2 {
+          margin: 0 0 8px;
+          font: 700 15px/1.2 var(--texte, inherit);
+          color: var(--discret);
+        }
+      }
       /* ---------- petits écrans ---------- */
       @media (max-width: 860px) {
         .barre {
@@ -665,6 +726,10 @@
           ><input type="checkbox" id="voirDecor" checked /> Arbres, lampadaires, passants</label
         >
         <label><input type="checkbox" id="voirBalades" checked /> Balades et rues colorées</label>
+        <label
+          ><input type="checkbox" id="propre" checked /> Essai « plus propre » (décoché : rendu
+          d'avant)</label
+        >
       </div>
       <h3>Mesures</h3>
       <p id="fps" aria-live="off">Chargement…</p>

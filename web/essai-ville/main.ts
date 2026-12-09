@@ -34,6 +34,7 @@ import { creerQuartiers, quartierDe, type Quartier } from './quartiers';
 import { Reseau, zigzag } from './itineraire';
 import { Traces, RuesColorees, type Trace } from './traces';
 import { iso } from './geo';
+import { PROPRE } from './propre';
 import {
   EMOTIONS,
   EMOTION,
@@ -79,7 +80,7 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, Number(params.get('dpr') ?? 2)));
-renderer.setClearColor(0xefe8d8);
+renderer.setClearColor(PROPRE ? 0xf6f1e6 : 0xefe8d8);
 const conteneur = $('scene');
 conteneur.appendChild(renderer.domElement);
 const canvas = renderer.domElement;
@@ -525,7 +526,7 @@ interface Balade extends Trace {
   message: Message;
 }
 const balades: Balade[] = [];
-const TRAINEE = 24; // balades nettes ; les plus anciennes ne restent que dans la couleur des rues
+const TRAINEE = PROPRE ? 7 : 24; // essai propre : la tête et ses 6 suivantes ; balades nettes ; les plus anciennes ne restent que dans la couleur des rues
 let finBalade: [number, number] = posReperes['cathedrale-saint-nazaire']!;
 const animations: { b: number; de: number; vers: number; t: number }[] = [];
 const PLAFOND = 4; // étages gagnés au plus
@@ -614,6 +615,7 @@ function simulerMessage(
   const balade: Balade = {
     numero: balades.length + 1,
     pts: zigzag(pts, m.tension, hasard(balades.length * 7919 + 13)),
+    lisse: pts,
     emotion: m.emotion,
     etapes,
     quartier: quartiers[qFin]!.nom,
@@ -748,6 +750,32 @@ function remplirLegende() {
   $('legende').innerHTML = EMOTIONS.map(
     (e) => `<li>${echantillon(e, 40)}<span>${NOM_EMOTION[e]}</span></li>`,
   ).join('');
+}
+
+/**
+ * Essai propre : la légende sort de la carte balade et se pose en bas à droite, le zoom
+ * au-dessus (grille d'écran de la bible). Sous 1 024 px, la mise en page d'avant reste.
+ */
+function grillePropre() {
+  document.body.classList.toggle('propre', PROPRE);
+  const bascule = $('propre') as HTMLInputElement;
+  bascule.checked = PROPRE;
+  bascule.addEventListener('change', () => {
+    if (bascule.checked) params.delete('propre');
+    else params.set('propre', '0');
+    location.search = params.toString();
+  });
+  if (!PROPRE || !matchMedia('(min-width: 1024px)').matches) return;
+  const coin = document.createElement('div');
+  coin.className = 'coin';
+  const boite = document.createElement('aside');
+  boite.id = 'boiteLegende';
+  boite.className = 'ui';
+  boite.setAttribute('aria-label', 'Légende des émotions');
+  boite.innerHTML = '<h2>Légende des émotions</h2>';
+  boite.append($('legende'));
+  coin.append(document.querySelector('.zoom')!, boite);
+  document.body.append(coin);
 }
 
 // ---------- déplacements : glisser, molette, pincement, clavier ----------
@@ -1059,6 +1087,7 @@ function boucle(maintenant: number) {
   sale = false;
   if (bat) {
     bat.uniforms.uDetail!.value = voir('voirFacades') ? 1 : 0;
+    bat.uniforms.uZoom!.value = vue.zoom;
     bat.ombres.visible = voir('voirOmbres');
     const decor = voir('voirDecor');
     for (const [nom, z] of Object.entries(VISIBLE_DES))
@@ -1200,6 +1229,7 @@ $('jeu').onclick = () => {
   location.search = params.toString();
 };
 remplirLegende();
+grillePropre();
 (window as unknown as { essai: unknown }).essai = {
   vue,
   lancerMesure,

@@ -1,6 +1,7 @@
 // Couleurs : bible DA (palette.md v3.2, ville-vivante.md) et moteur des SVG (iso.py).
 // Le rendu ne gère pas les espaces colorimétriques : les valeurs sRGB passent telles quelles,
 // pour retrouver exactement les teintes des SVG.
+import { PROPRE } from './propre';
 
 export type Rvb = [number, number, number];
 
@@ -58,14 +59,16 @@ export const SAISONS = ['printemps', 'ete', 'automne', 'hiver'] as const;
 export const TOITS = ['#C46A43', '#DB8F66', '#9E4F33', '#C46A43', '#B85E3D', '#CD7B4E'];
 
 /** Sol (palette « Sol et eau », et la nuit : papier, place, rue, pavé). */
+// Essai propre : on revient au papier de la bible (#F6F1E6) et à un trottoir de la palette
+// (#E8DFCB), pour que la chaussée #D6CEBF se lise. Avant : papier #EFE8D8, trottoir #E6DECD.
 export const SOL = {
   jour: {
-    papier: '#EFE8D8',
+    papier: PROPRE ? '#F6F1E6' : '#EFE8D8',
     parc: '#C9D2A8',
     eau: '#7FB1BD',
     cimetiere: '#DCDCCB',
     champ: '#ECE4CC',
-    trottoir: '#E6DECD',
+    trottoir: PROPRE ? '#E8DFCB' : '#E6DECD',
     chaussee: '#D6CEBF',
     pieton: '#E8DFCB',
     chemin: '#DDD3BD',

@@ -14,8 +14,10 @@ import {
   FONDU_QUARTIER,
   FENETRE_CHAUDE,
   TOITS,
+  ENCRE,
 } from './couleurs';
 import { MAX_QUARTIERS, quartierDe, type Quartier } from './quartiers';
+import { PROPRE, ZOOM_LIEU, ZOOM_QUARTIER } from './propre';
 import { STYLE_CLOCHER, type Clocher, type FicheBatiment } from './lieux';
 
 export const REZ = 3.4; // hauteur du rez-de-chaussée (génériques : 3,4 à 3,6 m)
@@ -133,6 +135,18 @@ function trianguler(p: number[][]) {
   );
 }
 
+/**
+ * Teinte de tuiles. Avant : tirée au hasard par bâtiment (damier). Essai propre : une teinte
+ * dominante par îlot d'environ 80 m, que prennent 4 toits sur 5 ; le reste garde sa teinte
+ * (celle du SVG générique, sinon le hasard).
+ */
+function toitDe(b: number, x: number, y: number, generique?: string) {
+  const hasard = generique ?? TOITS[Math.floor(aleatoire(b + 7919) * TOITS.length)]!;
+  if (!PROPRE || aleatoire(b + 104729) > 0.8) return hasard;
+  const ilot = Math.floor(x / 80) * 7919 + Math.floor(y / 80) * 104723;
+  return TOITS[Math.floor(aleatoire(ilot) * TOITS.length)]!;
+}
+
 export function construireBatiments(
   c: Couche,
   toits: Toits | null,
@@ -192,9 +206,7 @@ export function construireBatiments(
     const te = teintes[Math.floor(aleatoire(b) * teintes.length)]!;
     const cm = hex(fiche?.mur ?? te.mur);
     const cv = hex(te.volet);
-    const ct = hex(
-      fiche?.toit ?? te.toit ?? TOITS[Math.floor(aleatoire(b + 7919) * TOITS.length)]!,
-    );
+    const ct = hex(fiche?.toit ?? toitDe(b, cx[b]!, cy[b]!, te.toit));
     T.styleCourant = fiche?.style ?? 0;
     // style de la façade générique : boutiques au rez, balcons au premier (bit 0 et 1)
     const style = fiche?.style
@@ -326,14 +338,14 @@ export function construireBatiments(
         ],
       ];
       for (const [[[ax, ay], [bx, by]], d] of faces) {
-        const inf: [number, number, number, number] = [b, q, 3, d];
+        const inf: [number, number, number, number] = [b, q, 4, d];
         const s0 = T.sommet(ax, ay, z0, inf, [0, 0, 1, h], cm, cv, [0, 0]);
         const s1 = T.sommet(bx, by, z0, inf, [0, 0, 1, h], cm, cv, [0, 0]);
         const s2 = T.sommet(bx, by, z1, inf, [0, 0, 1, h], cm, cv, [0, 0]);
         const s3 = T.sommet(ax, ay, z1, inf, [0, 0, 1, h], cm, cv, [0, 0]);
         T.index.push(s0, s1, s2, s0, s2, s3);
       }
-      const inf: [number, number, number, number] = [b, q, 3, LUMIERE[2]];
+      const inf: [number, number, number, number] = [b, q, 4, LUMIERE[2]];
       const s0 = T.sommet(ox - w, oy - w, z1, inf, [0, 0, 1, h], cm, cv, [0, 0]);
       const s1 = T.sommet(ox + w, oy - w, z1, inf, [0, 0, 1, h], cm, cv, [0, 0]);
       const s2 = T.sommet(ox + w, oy + w, z1, inf, [0, 0, 1, h], cm, cv, [0, 0]);
@@ -393,6 +405,7 @@ export function construireBatiments(
     uEtat: { value: texEtat },
     uEtage: { value: ETAGE },
     uDetail: { value: 1 },
+    uZoom: { value: 1 },
     uLum: { value: new Float32Array(MAX_QUARTIERS) },
     uEmo: { value: Array.from({ length: MAX_QUARTIERS }, () => new THREE.Vector4()) },
     uFen: { value: Array.from({ length: MAX_QUARTIERS }, () => new THREE.Vector3(1, 0.9, 0.66)) },
@@ -587,8 +600,11 @@ precision highp float;
 precision highp int;
 uniform sampler2D uEtat;
 uniform float uEtage;
+uniform float uZoom;
 attribute vec4 aInfo;
 attribute vec4 aMur;
+// essai propre : les cheminées (type 4) n'existent qu'au niveau lieu
+bool cache() { return ${PROPRE} && aInfo.z > 3.5 && uZoom < ${ZOOM_LIEU.toFixed(2)}; }
 vec4 etatDe(float id) {
   int i = int(id + 0.5);
   return texelFetch(uEtat, ivec2(i % ${LARGEUR_ETAT}, i / ${LARGEUR_ETAT}), 0);
@@ -611,6 +627,7 @@ flat varying vec3 vVolet;
 flat varying vec2 vGraine;
 varying vec4 vMur;
 void main() {
+  if (cache()) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec4 e = etatDe(aInfo.x);
   float plus = e.r * uEtage;
   vec3 p = position;
@@ -634,6 +651,7 @@ attribute vec2 aQ2;
 flat varying float vQ;
 flat varying vec2 vQ2;
 void main() {
+  if (cache()) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec4 e = etatDe(aInfo.x);
   vec3 p = position;
   p.z += e.r * uEtage * aMur.z;
@@ -677,13 +695,14 @@ vec3 eclairer(vec3 base, float d, float s) {
   vec3 c = mix(mix(j, n, ${CREP_NUIT}), ${glsl(CREPUSCULE)}, ${CREP_VOILE});
   return s <= 0.5 ? mix(j, c, s * 2.0) : mix(c, n, s * 2.0 - 1.0);
 }
-vec3 encre(vec3 c) { return mix(c, ${glsl('#140f1e')}, 0.38); }
+vec3 encre(vec3 c) { return mix(c, ${PROPRE ? glsl(ENCRE) + ', 0.34' : glsl('#140f1e') + ', 0.38'}); }
 `;
 
 const FRAGMENT = /* glsl */ `
 precision highp float;
 precision highp int;
 uniform float uDetail;
+uniform float uZoom;
 uniform float uLum[${MAX_QUARTIERS}];
 uniform vec4 uEmo[${MAX_QUARTIERS}];
 uniform vec3 uFen[${MAX_QUARTIERS}];
@@ -864,7 +883,7 @@ void main() {
     // toit : émotion du quartier en teinte (plus légère le jour) ; uEmo.a vaut 0 pour la colère
     base = mix(base, emo.rgb, emo.a * mix(0.22, 0.45, s));
     vec3 col = eclairer(base, d, s);
-    if (type < 1.5 && uDetail > 0.5) {
+    if (type < 1.5 && uDetail > 0.5 && (!${PROPRE} || uZoom > ${ZOOM_LIEU.toFixed(2)})) {
       // rangs de tuiles parallèles à l'égout, tuiles canal perpendiculaires, égout à l'encre
       col = mix(col, encre(col), 0.35 * traits(vMur.y, 0.42));
       col = mix(col, encre(col), 0.14 * traits(vMur.x, 0.26));
@@ -968,7 +987,9 @@ void main() {
   float fu = max(fwidth(vMur.x), 1e-5);
   float arete = max(1.0 - smoothstep(0.5, 1.3, vMur.x / fu), 1.0 - smoothstep(0.5, 1.3, (L - vMur.x) / fu));
   arete = max(arete, 1.0 - smoothstep(0.5, 1.3, v / max(fwidth(v), 1e-5)));
-  col = mix(col, encre(col), arete * smoothstep(1.5, 4.0, 1.0 / fu) * 0.9);
+  // essai propre : pas d'encre de loin, contours seuls au quartier (pied du mur au lieu)
+  float dose = ${PROPRE ? `smoothstep(${(ZOOM_QUARTIER * 0.7).toFixed(3)}, ${ZOOM_QUARTIER.toFixed(2)}, uZoom) * 0.7` : '0.9'};
+  col = mix(col, encre(col), arete * smoothstep(1.5, 4.0, 1.0 / fu) * dose);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
