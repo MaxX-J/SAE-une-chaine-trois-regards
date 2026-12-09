@@ -57,6 +57,7 @@ const SVG = import.meta.glob<string>(
     '../../docs/bible-da/assets/batiments/generiques/*.svg',
     './dessins/*.svg',
     './dessins/generiques/*.svg',
+    './dessins/varies/*.svg',
   ],
   { query: '?raw', import: 'default' },
 );
@@ -350,9 +351,11 @@ async function charger() {
       ids.map((id) =>
         charge(
           id,
-          id.endsWith('-pivote')
-            ? { jour: `./dessins/generiques/${id}-jour.svg`, nuit: `./dessins/generiques/${id}-nuit.svg` }
-            : { jour: `generiques/${id}-jour.svg`, nuit: `generiques/${id}-nuit.svg` },
+          id.startsWith('v-')
+            ? { jour: `./dessins/varies/${id}-jour.svg`, nuit: `./dessins/varies/${id}-nuit.svg` }
+            : id.endsWith('-pivote')
+              ? { jour: `./dessins/generiques/${id}-jour.svg`, nuit: `./dessins/generiques/${id}-nuit.svg` }
+              : { jour: `generiques/${id}-jour.svg`, nuit: `generiques/${id}-nuit.svg` },
           2,
         ),
       ),
@@ -365,7 +368,7 @@ async function charger() {
     majQuartiers(true);
     demander();
     etape(
-      `Ville en dessins : ${villeDessinee.places} bâtiments génériques (${villeDessinee.commerces} à commerces), ${villeDessinee.caches} bâtiments ordinaires laissés vides ; hors des rues : ${villeDessinee.decales} décalés, ${villeDessinee.reduits} remplacés par une maison plus petite`,
+      `Ville en dessins : ${villeDessinee.places} bâtiments génériques (${villeDessinee.commerces} à commerces), ${villeDessinee.caches} bâtiments ordinaires laissés vides ; hors des rues : ${villeDessinee.decales} décalés, ${villeDessinee.reduits} remplacés par un autre modèle ; ${villeDessinee.poses.size} modèles différents`,
       d,
     );
   }

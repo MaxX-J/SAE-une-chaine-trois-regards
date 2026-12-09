@@ -4,6 +4,7 @@
 // bâtiment qui abrite un commerce (Overture places, commerces.json) reçoit un immeuble à commerces.
 // ?bati=volumes rend la ville en volumes, comme avant.
 import donnees from './commerces.json';
+import catalogue from './dessins/varies/catalogue.json';
 import type { Couche } from './lire-ville';
 import { aire, dansPolygone, polygoneDe } from './reperes';
 import { aleatoire } from './batiments';
@@ -15,6 +16,8 @@ import { MAQUETTE } from './maquette';
 import { DEMI_CHAUSSEE } from './sol';
 
 export const DESSINS = new URLSearchParams(location.search).get('bati') !== 'volumes';
+/** Catalogue varié (outils/varier.py) en plus des 30 génériques ; ?varies=0 = les 30 seuls, comme avant. */
+const VARIES = new URLSearchParams(location.search).get('varies') !== '0';
 
 /** Côté de la case (m) : un bâtiment dessiné par case au plus. */
 const CASE = 17;
@@ -46,37 +49,7 @@ const HAUT: Record<string, number> = {
   chai: 8.5,
 };
 
-/**
- * Sens du contour : vrai si ses longs murs suivent plutôt l'axe x du repère (moyenne des
- * directions des côtés sur l'angle double, pondérée par leur longueur).
- */
-function suitX(P: number[][]) {
-  let c = 0;
-  for (let i = 0; i < P.length; i++) {
-    const [ax, ay] = P[i]!;
-    const [bx, by] = P[(i + 1) % P.length]!;
-    const dx = bx! - ax!;
-    const dy = by! - ay!;
-    const L = Math.hypot(dx, dy);
-    if (L < 1e-6) continue;
-    c += (dx * dx - dy * dy) / L; // L cos 2θ
-  }
-  return c >= 0;
-}
 
-/** Demi-diagonale au sol de chaque générique (manifest.json, emprise_m), pour ne pas les chevaucher. */
-const RAYON: Record<string, number> = {
-  'maison-ville-r2': 6,
-  'maison-ville-r3': 6.1,
-  'maison-etroite': 5,
-  'immeuble-commerce': 8.1,
-  'immeuble-bourgeois': 10.3,
-  'maison-angle': 7.1,
-  'maison-faubourg': 5.3,
-  'maison-maitre': 8.8,
-  residence: 13.4,
-  chai: 12.5,
-};
 
 /**
  * Tronçons de rue (classes 1 à 5 : routes, rues, dessertes, rues piétonnes) rangés par case,
@@ -165,14 +138,81 @@ export interface VilleDessinee {
   reduits: number;
 }
 
-function choisirType(a: number, dCentre: number, commerce: boolean, h: number): string {
-  if (commerce) return h < 0.25 ? 'maison-angle' : 'immeuble-commerce';
-  const centre = dCentre < 900;
-  if (a > 700) return centre ? 'immeuble-bourgeois' : h < 0.3 ? 'chai' : 'residence';
-  if (a > 300) return centre ? 'immeuble-bourgeois' : h < 0.5 ? 'maison-maitre' : 'residence';
-  if (a > 130) return centre ? 'maison-ville-r3' : h < 0.5 ? 'maison-ville-r2' : 'maison-faubourg';
-  return centre ? (h < 0.4 ? 'maison-etroite' : 'maison-ville-r2') : 'maison-faubourg';
+/** Un modèle posable : emprise au sol dans le repère monde (w le long de x, d le long de y). */
+interface Modele {
+  id: string;
+  famille: string;
+  w: number;
+  d: number;
+  h: number;
+  commerce: boolean;
 }
+
+const FAMILLE_BIBLE: Record<string, string> = {
+  'maison-ville-r2': 'ville',
+  'maison-ville-r3': 'ville',
+  'maison-etroite': 'etroite',
+  'immeuble-commerce': 'immeuble',
+  'immeuble-bourgeois': 'immeuble',
+  'maison-angle': 'ville',
+  'maison-faubourg': 'faubourg',
+  'maison-maitre': 'faubourg',
+  residence: 'recent',
+  chai: 'chai',
+};
+const COMMERCE_BIBLE = new Set(['immeuble-commerce', 'immeuble-bourgeois', 'maison-angle']);
+
+/** Les 30 génériques de la bible, chacun dans ses deux sens, et le catalogue varié. */
+const MODELES: Modele[] = (() => {
+  const l: Modele[] = [];
+  for (const [type, [W, D]] of Object.entries(EMPRISE))
+    for (const v of 'abc')
+      for (const pivote of [false, true])
+        l.push({
+          id: `${type}-${v}${pivote ? '-pivote' : ''}`,
+          famille: FAMILLE_BIBLE[type]!,
+          w: pivote ? D : W,
+          d: pivote ? W : D,
+          h: HAUT[type]!,
+          commerce: COMMERCE_BIBLE.has(type),
+        });
+  if (VARIES) for (const m of catalogue) l.push({ id: m.id, famille: m.famille, w: m.w, d: m.d, h: m.h, commerce: m.commerce });
+  return l;
+})();
+
+/**
+ * Modèles qui conviennent au vrai bâtiment, du meilleur au moins bon : famille selon le quartier
+ * (vieux centre, faubourgs, périphérie) et les commerces, puis emprise la plus proche de celle du
+ * vrai bâtiment (boîte englobante dans le repère monde, ce qui choisit aussi le sens), avec un peu
+ * de hasard pour que deux voisins semblables ne prennent pas le même dessin.
+ */
+const usage = new Map<string, number>();
+function modelesPour(bx: number, by: number, a: number, dCentre: number, commerce: boolean, graine: number) {
+  // emprise visée : l'aire du vrai bâtiment, avec les proportions de sa boîte englobante (la boîte
+  // d'un contour biscornu ou en biais est bien plus grande que le bâtiment)
+  const k = Math.sqrt(Math.max(a, 20) / Math.max(bx * by, 1));
+  bx *= k;
+  by *= k;
+  const familles =
+    dCentre < 900
+      ? ['etroite', 'ville', 'immeuble']
+      : dCentre < 1800
+        ? ['ville', 'faubourg', 'immeuble', ...(a > 450 ? ['recent', 'chai'] : [])]
+        : ['faubourg', 'ville', ...(a > 400 ? ['recent', 'chai'] : [])];
+  const l = MODELES.filter((m) => (commerce ? m.commerce : familles.includes(m.famille)))
+    .map((m, i) => {
+      const trop = Math.max(0, m.w - bx - 2) + Math.max(0, m.d - by - 2);
+      // un modèle déjà beaucoup posé recule : la variété l'emporte sur l'ajustement au mètre près
+      const deja = 0.12 * (usage.get(m.id) ?? 0);
+      return { m, note: Math.abs(m.w - bx) + Math.abs(m.d - by) + 2 * trop + 3 * aleatoire(graine * 31 + i) + deja };
+    })
+    .sort((p, q) => p.note - q.note)
+    .map((x) => x.m);
+  // parmi les cinq meilleurs, un au hasard d'abord ; puis les autres, du meilleur au moins bon
+  const n = Math.floor(aleatoire(graine + 911) * Math.min(5, l.length));
+  return [l[n]!, ...l.slice(0, n), ...l.slice(n + 1, 12)];
+}
+
 
 /**
  * Choisit les bâtiments dessinés et marque tous les bâtiments ordinaires comme retirés des volumes
@@ -186,6 +226,7 @@ export function dessinerVille(
   quartiers: Quartier[],
   centre: [number, number],
 ): VilleDessinee {
+  usage.clear();
   const surRue = indexRues(route);
   let decales = 0;
   let reduits = 0;
@@ -196,7 +237,7 @@ export function dessinerVille(
     const k = `${Math.floor(p[0] / CASE)},${Math.floor(p[1] / CASE)}`;
     (comm.get(k) ?? comm.set(k, []).get(k)!).push(p);
   }
-  const cands: { b: number; x: number; y: number; a: number; commerce: boolean; x_: boolean }[] = [];
+  const cands: { b: number; x: number; y: number; a: number; commerce: boolean; bx: number; by: number }[] = [];
   for (let b = 0; b < bat.n; b++) {
     if (retires[b] || garder(b)) continue;
     const P = polygoneDe(bat, b);
@@ -217,7 +258,14 @@ export function dessinerVille(
         for (const [cx, cy] of comm.get(`${gx + i},${gy + j}`) ?? [])
           if (dansPolygone(P, cx, cy)) commerce = true;
     retires[b] = 1;
-    if (a >= 35 || commerce) cands.push({ b, x, y, a, commerce, x_: suitX(P) });
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [px, py] of P) {
+      x0 = Math.min(x0, px!);
+      x1 = Math.max(x1, px!);
+      y0 = Math.min(y0, py!);
+      y1 = Math.max(y1, py!);
+    }
+    if (a >= 35 || commerce) cands.push({ b, x, y, a, commerce, bx: x1 - x0, by: y1 - y0 });
   }
   // les commerces d'abord, puis les plus grands : un dessin par case, sans chevauchement
   cands.sort((p, q) => Number(q.commerce) - Number(p.commerce) || q.a - p.a);
@@ -231,45 +279,37 @@ export function dessinerVille(
     const gy = Math.floor(c.y / CASE);
     const k = `${gx},${gy}`;
     if (cases.has(k)) continue;
-    const h = aleatoire(c.b + 271);
-    const prefere = choisirType(c.a, Math.hypot(c.x - centre[0], c.y - centre[1]), c.commerce, h);
     // Un dessin ne doit pas mordre sur une chaussée : on le décale un peu (6 m au plus) ; s'il
-    // ne trouve pas de place, on essaie une maison plus petite, sinon on renonce.
-    const repli = prefere === 'maison-etroite' ? [] : ['maison-faubourg', 'maison-etroite'];
-    let place: { type: string; x: number; y: number; r: number; W: number; D: number; pivote: boolean } | null = null;
-    for (const type of [prefere, ...repli.filter((t) => t !== prefere)]) {
-      const r = RAYON[type]!;
-      // le générique est tourné (outils/pivoter.py --generiques) si son long côté ne suit pas
-      // celui du vrai bâtiment
-      const [W, D] = EMPRISE[type]!;
-      const pivote = W >= D !== c.x_;
-      const hx = (pivote ? D : W) / 2;
-      const hy = (pivote ? W : D) / 2;
+    // ne trouve pas de place, on essaie le modèle suivant (souvent plus petit), sinon on renonce.
+    const choix = modelesPour(c.bx, c.by, c.a, Math.hypot(c.x - centre[0], c.y - centre[1]), c.commerce, c.b);
+    let place: { m: Modele; x: number; y: number; r: number } | null = null;
+    for (const m of choix.slice(0, 8)) {
+      const r = Math.hypot(m.w, m.d) / 2;
       for (const [dx, dy] of DECALAGES) {
         const x = c.x + dx;
         const y = c.y + dy;
-        if (surRue(x, y, hx, hy)) continue;
+        if (surRue(x, y, m.w / 2, m.d / 2)) continue;
         let libre = true;
         for (let i = -1; i <= 1 && libre; i++)
           for (let j = -1; j <= 1 && libre; j++)
             for (const o of pris.get(`${gx + i},${gy + j}`) ?? [])
               if (Math.hypot(o.x - x, o.y - y) < (o.r + r) * 0.8) libre = false;
         if (!libre) continue;
-        place = { type, x, y, r, W, D, pivote };
+        place = { m, x, y, r };
         break;
       }
       if (place) break;
     }
     if (!place) continue;
-    if (place.type !== prefere) reduits++;
+    if (place.m !== choix[0]) reduits++;
     else if (place.x !== c.x || place.y !== c.y) decales++;
-    const { type, x, y, r, W, D, pivote } = place;
+    const { m, x, y, r } = place;
     cases.add(k);
     (pris.get(k) ?? pris.set(k, []).get(k)!).push({ x, y, r });
-    const id = `${type}-${'abc'[Math.floor(aleatoire(c.b + 911) * 3)]}${pivote ? '-pivote' : ''}`;
     const q = quartierDe(quartiers, x, y);
-    (poses.get(id) ?? poses.set(id, []).get(id)!).push({ x, y, quartier: q });
-    boites.push({ x, y, w: pivote ? D : W, d: pivote ? W : D, h: HAUT[type]!, q });
+    (poses.get(m.id) ?? poses.set(m.id, []).get(m.id)!).push({ x, y, quartier: q });
+    usage.set(m.id, (usage.get(m.id) ?? 0) + 1);
+    boites.push({ x, y, w: m.w, d: m.d, h: m.h, q });
     if (c.commerce) commerces++;
   }
   let places = 0;
