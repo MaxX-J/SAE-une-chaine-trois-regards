@@ -15,6 +15,38 @@ export const DESSINS = new URLSearchParams(location.search).get('bati') !== 'vol
 
 /** Côté de la case (m) : un bâtiment dessiné par case au plus. */
 const CASE = 17;
+/** Emprise du générique (m), x puis y (generiques.py, FOOT). */
+const EMPRISE: Record<string, [number, number]> = {
+  'maison-ville-r2': [8, 9],
+  'maison-ville-r3': [7, 10],
+  'maison-etroite': [4.6, 9],
+  'immeuble-commerce': [12, 11],
+  'immeuble-bourgeois': [16, 13],
+  'maison-angle': [10, 10],
+  'maison-faubourg': [7, 8],
+  'maison-maitre': [12, 13],
+  residence: [24, 12],
+  chai: [22, 12],
+};
+
+/**
+ * Sens du contour : vrai si ses longs murs suivent plutôt l'axe x du repère (moyenne des
+ * directions des côtés sur l'angle double, pondérée par leur longueur).
+ */
+function suitX(P: number[][]) {
+  let c = 0;
+  for (let i = 0; i < P.length; i++) {
+    const [ax, ay] = P[i]!;
+    const [bx, by] = P[(i + 1) % P.length]!;
+    const dx = bx! - ax!;
+    const dy = by! - ay!;
+    const L = Math.hypot(dx, dy);
+    if (L < 1e-6) continue;
+    c += (dx * dx - dy * dy) / L; // L cos 2θ
+  }
+  return c >= 0;
+}
+
 /** Demi-diagonale au sol de chaque générique (manifest.json, emprise_m), pour ne pas les chevaucher. */
 const RAYON: Record<string, number> = {
   'maison-ville-r2': 6,
@@ -35,6 +67,8 @@ export interface VilleDessinee {
   places: number;
   commerces: number;
   caches: number;
+  /** Vrai si (x, y) tombe sur un bâtiment dessiné : ni arbre ni passant. */
+  sous: (x: number, y: number) => boolean;
 }
 
 function choisirType(a: number, dCentre: number, commerce: boolean, h: number): string {
@@ -64,7 +98,7 @@ export function dessinerVille(
     const k = `${Math.floor(p[0] / CASE)},${Math.floor(p[1] / CASE)}`;
     (comm.get(k) ?? comm.set(k, []).get(k)!).push(p);
   }
-  const cands: { b: number; x: number; y: number; a: number; commerce: boolean }[] = [];
+  const cands: { b: number; x: number; y: number; a: number; commerce: boolean; x_: boolean }[] = [];
   for (let b = 0; b < bat.n; b++) {
     if (retires[b] || garder(b)) continue;
     const P = polygoneDe(bat, b);
@@ -85,7 +119,7 @@ export function dessinerVille(
         for (const [cx, cy] of comm.get(`${gx + i},${gy + j}`) ?? [])
           if (dansPolygone(P, cx, cy)) commerce = true;
     retires[b] = 1;
-    if (a >= 35 || commerce) cands.push({ b, x, y, a, commerce });
+    if (a >= 35 || commerce) cands.push({ b, x, y, a, commerce, x_: suitX(P) });
   }
   // les commerces d'abord, puis les plus grands : un dessin par case, sans chevauchement
   cands.sort((p, q) => Number(q.commerce) - Number(p.commerce) || q.a - p.a);
@@ -109,7 +143,11 @@ export function dessinerVille(
     if (!libre) continue;
     cases.add(k);
     (pris.get(k) ?? pris.set(k, []).get(k)!).push({ x: c.x, y: c.y, r });
-    const id = `${type}-${'abc'[Math.floor(aleatoire(c.b + 911) * 3)]}`;
+    // le générique est tourné (outils/pivoter.py --generiques) si son long côté ne suit pas
+    // celui du vrai bâtiment
+    const [W, D] = EMPRISE[type]!;
+    const pivote = W >= D !== c.x_;
+    const id = `${type}-${'abc'[Math.floor(aleatoire(c.b + 911) * 3)]}${pivote ? '-pivote' : ''}`;
     (poses.get(id) ?? poses.set(id, []).get(id)!).push({
       x: c.x,
       y: c.y,
@@ -119,5 +157,14 @@ export function dessinerVille(
   }
   let places = 0;
   for (const l of poses.values()) places += l.length;
-  return { poses, places, commerces, caches: cands.length - places };
+  const sous = (x: number, y: number) => {
+    const gx = Math.floor(x / CASE);
+    const gy = Math.floor(y / CASE);
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        for (const o of pris.get(`${gx + i},${gy + j}`) ?? [])
+          if (Math.hypot(o.x - x, o.y - y) < o.r * 0.85) return true;
+    return false;
+  };
+  return { poses, places, commerces, caches: cands.length - places, sous };
 }

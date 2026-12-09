@@ -17,6 +17,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ICI, '..', '..', '..', 'docs', 'bible-da', 'assets', 'batiments', 'outil'))
 import iso  # noqa: E402
 import reperes as R  # noqa: E402
+import generiques as G  # noqa: E402
 
 
 class Pivote(iso.S):
@@ -58,5 +59,29 @@ def main(sortie, ids):
             print(aid, meta['emprise_m'])
 
 
+def generiques(sortie):
+    """Les 30 génériques tournés (essai « ville en dessins ») : chaque bâtiment prend le sens le plus
+    proche de son vrai contour. Même cadre que construire.py."""
+    os.makedirs(sortie, exist_ok=True)
+    for name, (W, D) in G.FOOT.items():
+        b = (-1, 0, 11, 13) if name == 'maison-maitre' else (0, 0, W, D)
+        for i, v in enumerate(G.VARIANTS[name]):
+            var = 'abc'[i]
+            fn = lambda s, n=name, v=v: G.draw(s, n, v)
+            for mode, nuit in (('jour', False), ('nuit', True)):
+                aid = f'{name}-{var}-pivote-{mode}'
+                s = Pivote(aid, nuit)
+                s.cx, s.cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+                fn(s)
+                autre = Pivote(aid.replace(mode, 'nuit' if mode == 'jour' else 'jour'), not nuit)
+                autre.cx, autre.cy = s.cx, s.cy
+                fn(autre)
+                meta = {'id': name, 'variante': var, 'mode': mode, 'pivote': True, 'emprise_m': [b[3] - b[1], b[2] - b[0]]}
+                open(os.path.join(sortie, f'{aid}.svg'), 'w').write(s.svg(f'{name} {var} (tourné, {mode})', meta=meta, extra_pts=autre.pts))
+
+
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2:] or ['ecluses-fonseranes', 'halles'])
+    if sys.argv[2:3] == ['--generiques']:
+        generiques(sys.argv[1])
+    else:
+        main(sys.argv[1], sys.argv[2:] or ['ecluses-fonseranes', 'halles'])

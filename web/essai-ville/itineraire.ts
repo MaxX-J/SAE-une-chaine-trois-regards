@@ -1,4 +1,5 @@
 // Les balades passent par les rues : graphe des rues et chemins (Dijkstra avec heuristique, A*).
+import { PROPRE } from './propre';
 // Les tronçons d'Overture partagent leurs extrémités aux carrefours : on fusionne les sommets
 // à 0,5 m près. Les voies ferrées sont exclues.
 import type { Ville } from './lire-ville';
@@ -186,8 +187,9 @@ export function zigzag(
   hasard: () => number,
 ): [number, number][] {
   if (tension < 0.12 || pts.length < 2) return pts;
-  const pas = 9 - 5 * tension;
-  const amp = 0.4 + 1.8 * tension;
+  // essai propre : zigzag plus doux (pas plus long, amplitude divisée par deux)
+  const pas = PROPRE ? 12 - 5 * tension : 9 - 5 * tension;
+  const amp = PROPRE ? 0.25 + 0.9 * tension : 0.4 + 1.8 * tension;
   const out: [number, number][] = [pts[0]!];
   let signe = 1;
   for (let i = 0; i < pts.length - 1; i++) {

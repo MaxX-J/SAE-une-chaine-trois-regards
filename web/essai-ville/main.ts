@@ -55,6 +55,7 @@ const SVG = import.meta.glob<string>(
     '../../docs/bible-da/assets/batiments/vie/**/*.svg',
     '../../docs/bible-da/assets/batiments/generiques/*.svg',
     './dessins/*.svg',
+    './dessins/generiques/*.svg',
   ],
   { query: '?raw', import: 'default' },
 );
@@ -334,7 +335,13 @@ async function charger() {
     const ids = [...villeDessinee.poses.keys()];
     const gen = await Promise.all(
       ids.map((id) =>
-        charge(id, { jour: `generiques/${id}-jour.svg`, nuit: `generiques/${id}-nuit.svg` }, 2),
+        charge(
+          id,
+          id.endsWith('-pivote')
+            ? { jour: `./dessins/generiques/${id}-jour.svg`, nuit: `./dessins/generiques/${id}-nuit.svg` }
+            : { jour: `generiques/${id}-jour.svg`, nuit: `generiques/${id}-nuit.svg` },
+          2,
+        ),
       ),
     );
     gen.forEach((dr, i) => {
@@ -378,12 +385,13 @@ async function charger() {
   const decor = placerDecor(
     ville,
     quartiers,
-    { platanes: 6000, lampadaires: 2500, parcs: 1500, passants: 3000, mobilier: 2000 },
+    { platanes: DESSINS ? 3000 : 6000, lampadaires: 2500, parcs: 1500, passants: 3000, mobilier: 2000 },
     { parcs: arbres.length, passants: personnages.length, mobilier: autresMobilier.length },
   );
   // rien sous un dessin de repère ni sur un pont (le décor est posé à plat) ; les allées gagnent
   // leurs rangs de platanes, leurs bancs et leurs lampadaires
-  const libre = (p: Pose) => !retires.sous(p.x, p.y) && !ponts.surPont(p.x, p.y);
+  const libre = (p: Pose) =>
+    !retires.sous(p.x, p.y) && !ponts.surPont(p.x, p.y) && !villeDessinee?.sous(p.x, p.y);
   decor.platanes = [...decor.platanes, ...terrains.platanes].filter(libre);
   decor.lampadaires = [...decor.lampadaires, ...terrains.lampadaires].filter(libre);
   decor.arbresParcs = decor.arbresParcs.map((l) => l.filter(libre));
