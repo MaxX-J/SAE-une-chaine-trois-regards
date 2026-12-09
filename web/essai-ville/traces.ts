@@ -425,8 +425,9 @@ export class RuesColorees {
       const w = p.demi * 0.8;
       const nx = -uy * w;
       const ny = ux * w;
-      const ex = ux * w;
-      const ey = uy * w;
+      // essai propre : bouts ronds (disques), le pochoir évite de foncer deux fois un pixel
+      const ex = PROPRE ? 0 : ux * w;
+      const ey = PROPRE ? 0 : uy * w;
       const eclat = 1 - Math.exp(-p.n / 2.5); // brille plus à chaque passage, en se tassant
       const qi = quartierDe(this.quartiers, (ax + bx) / 2, (ay + by) / 2);
       // sur un pont, le ruban est coupé en morceaux de 4 m qui suivent le tablier
@@ -459,6 +460,24 @@ export class RuesColorees {
           info.push(eclat, qi);
         }
         idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      }
+      if (PROPRE) {
+        for (const [cx, cy] of [
+          [ax, ay],
+          [bx, by],
+        ] as const) {
+          const base = pos.length / 3;
+          const N = 12;
+          const z = alt(cx, cy) + 0.05;
+          for (let k = 0; k <= N; k++) {
+            const a = (k / N) * Math.PI * 2;
+            pos.push(k === N ? cx : cx + Math.cos(a) * w, k === N ? cy : cy + Math.sin(a) * w, z);
+            coul.push(...hex(EMOTION[EMOTIONS[p.e]!]));
+            nuit.push(...hex(TRACE_NUIT[EMOTIONS[p.e]!]));
+            info.push(eclat, qi);
+          }
+          for (let k = 0; k < N; k++) idx.push(base + N, base + k, base + ((k + 1) % N));
+        }
       }
     }
     const g = this.mesh.geometry;

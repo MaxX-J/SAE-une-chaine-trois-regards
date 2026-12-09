@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { Ville } from './lire-ville';
 import { hex, SOL, SOL_MOTIF, CREPUSCULE, CREP_NUIT, CREP_VOILE, FONDU_QUARTIER } from './couleurs';
 import { MAX_QUARTIERS, type Quartier } from './quartiers';
+import { PROPRE } from './propre';
 
 const TYPES = [
   'papier',
@@ -248,7 +249,31 @@ export function construireSol(
   const ordre = Array.from({ length: v.route.n }, (_, i) => i).sort(
     (a, b) => v.route.attr[b]! - v.route.attr[a]!,
   );
+  // Essai propre : joints ronds (un disque à chaque sommet) au lieu des bouts carrés prolongés,
+  // qui dépassaient en dents de scie aux virages et aux carrefours ; même teinte pour toutes
+  // les rues, pour que deux classes qui se croisent ne fassent pas deux gris superposés.
+  const disque = (x: number, y: number, w: number, t: number) => {
+    const b = pos.length / 3;
+    const N = 12;
+    pos.push(x, y, 0);
+    type.push(t);
+    dir.push(1, 0);
+    for (let k = 0; k < N; k++) {
+      const a = (k / N) * Math.PI * 2;
+      pos.push(x + Math.cos(a) * w, y + Math.sin(a) * w, 0);
+      type.push(t);
+      dir.push(1, 0);
+      idx.push(b, b + 1 + k, b + 1 + ((k + 1) % N));
+    }
+  };
   const ruban = (e: number, w: number, t: number) => {
+    if (PROPRE) {
+      for (let i = v.route.debut[e]!; i < v.route.debut[e + 1]!; i++) {
+        const x = v.route.pts[2 * i]!;
+        const y = v.route.pts[2 * i + 1]!;
+        if (!retouches?.surPont(x, y)) disque(x, y, w, t);
+      }
+    }
     for (let i = v.route.debut[e]!; i < v.route.debut[e + 1]! - 1; i++) {
       const ax = v.route.pts[2 * i]!;
       const ay = v.route.pts[2 * i + 1]!;
@@ -260,8 +285,8 @@ export function construireSol(
       const uy = (by - ay) / L;
       const nx = -uy * w;
       const ny = ux * w;
-      const ex = ux * w * 0.9;
-      const ey = uy * w * 0.9;
+      const ex = PROPRE ? 0 : ux * w * 0.9;
+      const ey = PROPRE ? 0 : uy * w * 0.9;
       quad(
         [
           [ax - ex + nx, ay - ey + ny],
@@ -279,7 +304,7 @@ export function construireSol(
   }
   for (const e of ordre) {
     const cl = v.route.attr[e]!;
-    ruban(e, DEMI_CHAUSSEE[cl] ?? 2, TYPE_ROUTE[cl] ?? 6);
+    ruban(e, DEMI_CHAUSSEE[cl] ?? 2, PROPRE ? 6 : (TYPE_ROUTE[cl] ?? 6));
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

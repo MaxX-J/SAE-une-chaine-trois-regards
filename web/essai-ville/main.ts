@@ -1231,6 +1231,7 @@ $('jeu').onclick = () => {
 remplirLegende();
 grillePropre();
 (window as unknown as { essai: unknown }).essai = {
+  ville: () => ville,
   vue,
   lancerMesure,
   rapport,
