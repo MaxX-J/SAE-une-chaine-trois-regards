@@ -88,6 +88,11 @@ describe('client OpenRouter', () => {
     expect(serveur!.requetes[0]!.autorisation).toBe('Bearer cle-de-test');
   });
 
+  it('demande une réponse sans réflexion (un lot prenait 60 s avec)', async () => {
+    await appeler(() => texte('{}'));
+    expect(serveur!.requetes[0]!.reflexion).toEqual({ enabled: false });
+  });
+
   it.each<[string, Scenario, string]>([
     ['pas de réponse à temps', () => ({ retard: 1000 }), 'timeout'],
     ['erreur du serveur', () => ({ statut: 502 }), 'timeout'],
@@ -230,7 +235,7 @@ describe('worker IA : les situations du dossier (partie 5)', () => {
     expect(serveur.requetes).toHaveLength(3);
   });
 
-  it('pas de réponse en 20 s : nouvel appel après 5 s puis 15 s, le 3e au secours, puis timeout', async () => {
+  it('pas de réponse à temps : nouvel appel après 5 s puis 15 s, le 3e au secours, puis timeout', async () => {
     const [m] = ajouter(['Rien ne répond.']);
     const w = await worker([() => ({ retard: 1000 })]);
     await lotApres2min(w);

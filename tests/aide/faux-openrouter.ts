@@ -11,6 +11,8 @@ export interface RequeteRecue {
   /** Le message utilisateur tel quel, pour vérifier ce qui part. */
   utilisateur: string;
   autorisation: string | undefined;
+  /** Le champ `reasoning` du corps, tel quel. */
+  reflexion: unknown;
 }
 
 export interface ReponseFausse {
@@ -56,7 +58,11 @@ export async function fauxOpenRouter(scenarios: Scenario[]) {
     let brut = '';
     req.on('data', (d: Buffer) => (brut += d.toString('utf8')));
     req.on('end', () => {
-      const corps = JSON.parse(brut) as { model: string; messages: { content: string }[] };
+      const corps = JSON.parse(brut) as {
+        model: string;
+        messages: { content: string }[];
+        reasoning?: unknown;
+      };
       const utilisateur = corps.messages[1]!.content;
       const r: RequeteRecue = {
         modele: corps.model,
@@ -66,6 +72,7 @@ export async function fauxOpenRouter(scenarios: Scenario[]) {
           (m) => m.message,
         ),
         autorisation: req.headers.authorization,
+        reflexion: corps.reasoning,
       };
       requetes.push(r);
       const scenario = scenarios[requetes.length - 1] ?? scenarios[scenarios.length - 1]!;
