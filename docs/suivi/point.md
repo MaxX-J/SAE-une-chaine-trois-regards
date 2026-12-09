@@ -110,7 +110,7 @@ Notes de référence : `docs/test-valeurs/decision.csv`.
 
 ## 7. Le prompt
 
-`p3` essayé le 25/11 avec Nemotron (65 valeurs justes sur 68). **`p4`** = `p3` sans `ambiance` (26/11), **à réessayer** sur quelques messages avant d'être figé. Tout est dans la charte, partie 3. Relever aussi la limite gratuite exacte.
+`p3` essayé le 25/11 avec Nemotron (65 valeurs justes sur 68). **`p4`** = `p3` sans `ambiance` (26/11), **à réessayer** sur quelques messages avant d'être figé. Tout est dans la charte, partie 3. Limite gratuite relevée le 09/12 : **50 requêtes par jour** aux modèles gratuits (compte de MaxX-J, offre gratuite).
 
 ## 8. Ce que withRen doit faire (avant le 27/11 midi)
 
@@ -122,13 +122,14 @@ Notes de référence : `docs/test-valeurs/decision.csv`.
 
 ## 9. La suite (semaine du jalon)
 
-1. PR 94, 96, 97 et 98 fusionnées le 07/12. withRen a relu la 97 et la 98 (il l'a dit à MaxX-J).
+1. PR 94, 96, 97 et 98 fusionnées le 07/12. withRen a relu la 97 et la 98 (il l'a dit à MaxX-J). PR 101 (filtre, IA sans réflexion, déroulé, README) fusionnée le 09/12 à la demande de MaxX-J, sans relecture écrite de withRen.
 2. Nos cas sont dans le dépôt commun : PR 1 de `dyzlek/sae501-chaine-commune`, fusionnée le 07/12.
-3. Clés réelles : les trois sont dans `infra/chaine-reelle.json` (`noeud-a` reçue le 07/12). Bloc zéro réel calculé chez nous : `440b204e6e00fd97d1d06e95c2691a7334cc239f978fb74558c949dfc987b453`. Reste à le comparer, caractère par caractère, avec celui des deux autres binômes (`npm run chaine-reelle` l'affiche).
-4. Mardi 08/12 : premier `GET /status` d'un autre nœud sur Tailscale. Mercredi 09/12 : essai à deux (J01).
-5. Jeudi 10/12 : `npm run horloge` en début de séance, cas rejoués, trois messages par binôme, coupure, redémarrage, puis chaîne réelle (10.3).
+3. Clés réelles : les trois sont dans `infra/chaine-reelle.json` (`noeud-a` reçue le 07/12). Bloc zéro réel calculé chez nous : `440b204e6e00fd97d1d06e95c2691a7334cc239f978fb74558c949dfc987b453`. Le 09/12, MaxX-J dit que les deux autres binômes trouvent le même (valeurs pas vues par Claude) ; l'empreinte des clés a été recalculée avec un second outil.
+4. Mardi 08/12 : premier `GET /status` d'un autre nœud sur Tailscale. Mercredi 09/12 : essai à deux (J01). **09/12 :** `noeud-a` sur le tailnet, même tête que nous sur la chaîne d'essai (hauteur 10) ; `noeud-c` en ligne, mais rien sur le port 8080.
+5. Jeudi 10/12 : `npm run horloge` en début de séance, cas rejoués, trois messages par binôme, coupure, redémarrage, puis chaîne réelle (10.3). Déroulé pas à pas, avec les commandes : `docs/suivi/deroule-10-12.md`.
 6. Démarrage automatique installé et testé sur le PC du nœud le 07/12 (tâche « SAE noeud-b ») : `demarrage-auto.ps1 -Arreter` pour l'arrêter. Le 10/12, le dossier doit être sur `main` à jour, avec `CHAINE=reelle`.
-7. IA : le 10/12, après l'ouverture de la chaîne réelle, regarder le premier lot réel dans `/api/etat` (requêtes du jour, messages en attente). La clé OpenRouter de MaxX-J doit être dans `.env` (`OPENROUTER_API_KEY`).
+7. IA : le 10/12, après l'ouverture de la chaîne réelle, regarder le premier lot réel dans `/api/etat` (requêtes du jour, messages en attente). La clé OpenRouter de MaxX-J est dans `.env` (`OPENROUTER_API_KEY`), vérifiée le 09/12 : un appel de test à Nemotron a répondu (0 $). **09/12 :** un vrai lot de 10 prenait 60 s avec la réflexion de Nemotron, pour un délai de 20 s : réflexion coupée (environ 5 s) et délai porté à 45 s (choix de MaxX-J), à relire par withRen.
+8. Filtre : première liste de mots proposée le 09/12 (`infra/filtre-mots.txt`), à valider par withRen. Le nœud la lit au démarrage : le relancer après la fusion.
 
 ## 10. Où sont les documents
 

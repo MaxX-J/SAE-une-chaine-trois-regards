@@ -2,8 +2,11 @@
 // La clé reste dans .env : elle n'apparaît dans aucun journal.
 
 export const URL_OPENROUTER = 'https://openrouter.ai/api/v1/chat/completions';
-/** Pas de réponse en 20 s : l'appel compte comme un timeout (dossier, partie 5). */
-export const DELAI_IA = 20_000;
+/**
+ * Pas de réponse en 45 s : l'appel compte comme un timeout (dossier, partie 5). Sans réflexion, un lot
+ * de 10 revient en 6 s environ (essai du 09/12) ; la marge couvre une offre gratuite plus lente.
+ */
+export const DELAI_IA = 45_000;
 
 export interface AppelIA {
   modele: string;
@@ -73,6 +76,9 @@ export function creerClientOpenRouter(o: {
             { role: 'user', content: utilisateur },
           ],
           temperature: 0,
+          // Nemotron réfléchit avant de répondre : un lot de 10 prenait 60 s (essai du 09/12).
+          // Sans réflexion, 6 s, et des valeurs très proches. Un modèle qui ne réfléchit pas l'ignore.
+          reasoning: { enabled: false },
         }),
         signal: AbortSignal.timeout(delai),
       });

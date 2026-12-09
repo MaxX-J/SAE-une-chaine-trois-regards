@@ -135,7 +135,7 @@ Les noms suivent la spec. Deux mots sont réservés en SQL : `index` devient `bl
 
 | Situation | Ce que fait le worker | Statut |
 | --- | --- | --- |
-| Pas de réponse en 20 s, erreur serveur, 429 | Nouvel appel après 5 s, puis 15 s ; sur 429, pause | timeout |
+| Pas de réponse en 45 s (réponse demandée sans réflexion, 09/12), erreur serveur, 429 | Nouvel appel après 5 s, puis 15 s ; sur 429, pause | timeout |
 | Réponse hors format | Nouvel appel avec un rappel du format | invalid\_format |
 | Un seul message du lot hors bornes | Les autres sont gardés ; lui seul est redemandé | invalid\_format |
 | Refus sur un lot | On coupe le lot en deux, chaque moitié est réessayée une fois | refused |
