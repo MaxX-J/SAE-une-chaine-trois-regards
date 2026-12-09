@@ -4,7 +4,8 @@
 // joie plein épais · tristesse longs tirets · colère tirets courts · peur points ·
 // surprise tiret-point · dégoût double trait · neutre plein fin.
 import * as THREE from 'three';
-import { EMOTIONS, type Emotion } from '../essai-ville/couleurs';
+import { EMOTION, EMOTIONS, type Emotion } from '../essai-ville/couleurs';
+import { GLSL_JOUR, U_JOUR } from './jour';
 import { altitude } from './relief';
 
 /** Les émotions de la bible, en lumière : même teinte, poussée vers la source lumineuse. */
@@ -92,7 +93,7 @@ export function point(s: Sillage, dh: number): [number, number, number] {
   const p = s.pts;
   return [
     p[3 * lo]! + (p[3 * hi]! - p[3 * lo]!) * k,
-    p[3 * lo + 1]! + (p[3 * hi]! - p[3 * lo + 1]!) * k,
+    p[3 * lo + 1]! + (p[3 * hi + 1]! - p[3 * lo + 1]!) * k,
     p[3 * lo + 2]! + (p[3 * hi + 2]! - p[3 * lo + 2]!) * k,
   ];
 }
@@ -116,16 +117,21 @@ export class Rubans {
 
   constructor() {
     this.uniforms = {
+      ...U_JOUR,
       uTemps: { value: 0 },
       uDernier: { value: 0 },
       uPx: { value: 0.001 },
-      uDensite: { value: 1 / 9000 },
     };
+    // alpha prémultiplié : alpha 0 = lumière ajoutée (nuit), alpha 1 = peinture posée (jour)
     const mat = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
       side: THREE.DoubleSide,
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
@@ -143,11 +149,13 @@ export class Rubans {
     const cote = new Float32Array(n * 2);
     const dd = new Float32Array(n * 2);
     const coul = new Float32Array(n * 6);
+    const peint = new Float32Array(n * 6);
     const bal = new Float32Array(n * 8);
     const index: number[] = [];
     let v = 0;
     for (const s of liste) {
       const c = new THREE.Color(LUMIERE[s.emotion]);
+      const cp = new THREE.Color(EMOTION[s.emotion]);
       const motif = EMOTIONS.indexOf(s.emotion);
       const m = s.d.length;
       for (let i = 0; i < m; i++) {
@@ -166,6 +174,7 @@ export class Rubans {
           cote[v] = k;
           dd[v] = s.d[i]!;
           coul.set([c.r * s.force, c.g * s.force, c.b * s.force], 3 * v);
+          peint.set([cp.r, cp.g, cp.b], 3 * v);
           bal.set([s.tDebut, s.vitesse, s.ordre, motif], 4 * v);
           v++;
         }
@@ -182,6 +191,7 @@ export class Rubans {
     g.setAttribute('aCote', new THREE.BufferAttribute(cote, 1));
     g.setAttribute('aD', new THREE.BufferAttribute(dd, 1));
     g.setAttribute('aCoul', new THREE.BufferAttribute(coul, 3));
+    g.setAttribute('aPeint', new THREE.BufferAttribute(peint, 3));
     g.setAttribute('aBal', new THREE.BufferAttribute(bal, 4));
     g.setIndex(v > 65535 ? new THREE.Uint32BufferAttribute(index, 1) : index);
     this.geo = g;
@@ -194,9 +204,12 @@ const VERTEX = /* glsl */ `
   attribute float aCote;
   attribute float aD;
   attribute vec3 aCoul;
+  attribute vec3 aPeint;
   attribute vec4 aBal;
   uniform float uPx;
-  uniform float uDensite;
+  ${GLSL_JOUR}
+  varying vec3 vPeint;
+  varying float vNuit;
   varying float vX;
   varying float vD;
   varying vec3 vC;
@@ -208,7 +221,12 @@ const VERTEX = /* glsl */ `
     vec4 w = modelMatrix * vec4(position, 1.0);
     vec3 t = normalize(mat3(modelMatrix) * aTan);
     vec3 vers = normalize(cameraPosition - w.xyz);
-    vec3 cote = normalize(cross(t, vers));
+    // vu dans l'axe de la rue, le produit vectoriel s'annule et le ruban se retournait :
+    // on bascule alors en douceur vers un ruban posé à plat
+    vec3 c1 = cross(t, vers);
+    vec3 c2 = cross(t, vec3(0.0, 0.0, 1.0));
+    float l1 = length(c1);
+    vec3 cote = normalize(mix(c2 / max(length(c2), 1e-4), c1 / max(l1, 1e-4), smoothstep(0.08, 0.3, l1)));
     float dist = distance(cameraPosition, w.xyz);
     float mpx = uPx * dist;            // mètres par pixel à cette distance
     float demi = max(2.4, 9.0 * mpx);  // demi-largeur du ruban (m)
@@ -219,7 +237,9 @@ const VERTEX = /* glsl */ `
     vBal = aBal;
     vMpx = mpx;
     vDemi = demi;
-    vBrume = exp(-dist * uDensite * 0.5);
+    vBrume = exp(-dist * densite() * 0.5);
+    vPeint = aPeint;
+    vNuit = quartierEn(position.xy).x;
     gl_Position = projectionMatrix * viewMatrix * w;
   }
 `;
@@ -234,6 +254,8 @@ const FRAGMENT = /* glsl */ `
   varying float vMpx;
   varying float vDemi;
   varying float vBrume;
+  varying vec3 vPeint;
+  varying float vNuit;
 
   // part allumée sur une période (de 0 à 1), adoucie selon la taille d'un pixel
   float creneau(float d, float periode, float a, float b, float lisse) {
@@ -285,7 +307,16 @@ const FRAGMENT = /* glsl */ `
     float pres = exp(-(tete - vD) / 14.0);
     float i = (coeur * 3.2 * k * on + halo * (0.5 + 0.5 * on)) * vie * (1.0 + 2.5 * pres);
     vec3 c = mix(vC, vec3(1.0), coeur * 0.35 * k) * i;
-    gl_FragColor = vec4(c * vBrume, 1.0);
+    // le jour, une lumière se voit à peine : le tracé devient une peinture de sa couleur (bible)
+    float jour = 1.0 - smoothstep(0.0, 0.5, vNuit);
+    // trait de peinture : au moins 1,1 m ou 2,2 px de large
+    float sp = max(0.55, 1.1 * px);
+    float trait;
+    if (motif > 4.5 && motif < 5.5) trait = exp(-pow((abs(x) - max(0.75, 1.8 * px)) / (sp * 0.6), 4.0));
+    else trait = exp(-pow(x / (sp * (motif < 0.5 ? 1.4 : motif > 5.5 ? 0.75 : 1.0)), 4.0));
+    float a = clamp(trait * on * mix(0.6, 1.0, vie), 0.0, 1.0) * jour;
+    vec3 lumiere = c * mix(1.0, 0.25, jour) * vBrume;
+    gl_FragColor = vec4(lumiere + vPeint * a, a);
   }
 `;
 
@@ -295,7 +326,7 @@ export function construireEtoiles(max = 16) {
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(max * 3), 3));
   g.setAttribute('aCoul', new THREE.BufferAttribute(new Float32Array(max * 3), 3));
   g.setDrawRange(0, 0);
-  const uniforms = { uTaille: { value: 120 }, uTemps: { value: 0 } };
+  const uniforms = { uTaille: { value: 120 }, uPr: { value: 1 }, uTemps: { value: 0 } };
   const mat = new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
@@ -305,13 +336,14 @@ export function construireEtoiles(max = 16) {
     vertexShader: /* glsl */ `
       attribute vec3 aCoul;
       uniform float uTaille;
+      uniform float uPr;
       varying vec3 vC;
       void main() {
         vC = aCoul;
         vec4 mv = viewMatrix * modelMatrix * vec4(position, 1.0);
-        gl_PointSize = uTaille;
+        // environ 60 m de large, entre 28 et 110 px
+        gl_PointSize = clamp(uTaille * 60.0 / -mv.z, 28.0 * uPr, 110.0 * uPr);
         gl_Position = projectionMatrix * mv;
-        gl_Position.z -= 0.002 * gl_Position.w; // passe un peu devant les murs qui la frôlent
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTemps;
@@ -322,8 +354,7 @@ export function construireEtoiles(max = 16) {
         float a = atan(q.y, q.x) + 0.3;
         float branches = pow(abs(cos(a * 3.0)), 60.0) * exp(-r * 3.2);
         float coeur = exp(-r * r * 90.0) * 3.0 + exp(-r * 9.0) * 0.6;
-        float scint = 0.85 + 0.15 * sin(uTemps * 17.0);
-        vec3 c = mix(vC, vec3(1.0), 0.55) * (coeur + branches * 1.4 * scint);
+        vec3 c = mix(vC, vec3(1.0), 0.55) * (coeur + branches * 1.4);
         gl_FragColor = vec4(c * smoothstep(1.0, 0.7, r), 1.0);
       }`,
   });

@@ -5,7 +5,9 @@
 import * as THREE from 'three';
 import type { Couche, Toits } from '../essai-ville/lire-ville';
 import { LIEUX, type Clocher } from '../essai-ville/lieux';
+import { REPERES, position } from '../essai-ville/reperes';
 import { aleatoire, B, glsl } from './donnees';
+import { GLSL_JOUR, GLSL_TETES, U_JOUR, U_TETES } from './jour';
 import { altitude } from './relief';
 
 export const REZ = 3.4;
@@ -14,6 +16,9 @@ const PENTE = 0.32;
 const T_MAX = 4.2;
 /** Familles de lieux mises en lumière. */
 const ECLAIRES = new Set(['culte', 'art', 'repere', 'fete']);
+/** Repères mis en avant : plus hauts (× 1,5, au moins 18 m), liseré lumineux, nom affiché. */
+const GRANDIR = 1.5;
+const H_REPERE = 18;
 
 class Tampon {
   pos: number[] = [];
@@ -81,6 +86,8 @@ function dansPoly(c: Couche, b: number, x: number, y: number) {
 export interface Fiche {
   h: number | null;
   eclaire: boolean;
+  /** l'un des dix repères de la bible */
+  repere?: string;
   plat: boolean;
   clochers: Clocher[];
   nom: string;
@@ -120,6 +127,31 @@ export function fiches(c: Couche): Map<number, Fiche> {
       }
     }
   }
+  // les dix repères dessinés : le bâtiment qui contient leur position
+  for (const r of REPERES) {
+    if (r.mode !== 'dessin') continue;
+    const [x, y] = position(r);
+    for (let b = 0; b < c.n; b++) {
+      if (
+        x < boites[4 * b]! ||
+        x > boites[4 * b + 2]! ||
+        y < boites[4 * b + 1]! ||
+        y > boites[4 * b + 3]!
+      )
+        continue;
+      if (!dansPoly(c, b, x, y)) continue;
+      const f = out.get(b);
+      out.set(b, {
+        h: f?.h ?? null,
+        eclaire: true,
+        repere: r.id,
+        plat: f?.plat ?? false,
+        clochers: f?.clochers ?? [],
+        nom: r.nom,
+      });
+      break;
+    }
+  }
   return out;
 }
 
@@ -129,7 +161,75 @@ export interface Bati {
   cx: Float32Array;
   cy: Float32Array;
   haut: Float32Array;
+  /** sommet des repères (pour leur nom) : id -> x, y, z */
+  reperes: Map<string, [number, number, number]>;
 }
+
+// murs mitoyens : deux bâtiments voisins ont souvent un mur commun qui ne commence ni ne finit
+// au même point (la maison de droite s'appuie sur la moitié du mur de gauche). On cherche donc
+// les arêtes alignées qui se recouvrent, pas seulement les arêtes identiques.
+const CASE = 24;
+const PRES = 0.25; // écart toléré entre deux murs « confondus » (m)
+class Aretes {
+  private cases = new Map<number, number[]>();
+  readonly seg: number[] = []; // ax, ay, bx, by, bâtiment, normale (+1 / −1 : côté extérieur)
+  private cle(i: number, j: number) {
+    return (i + 4096) * 8192 + (j + 4096);
+  }
+  ajouter(ax: number, ay: number, bx: number, by: number, b: number, sens: number) {
+    const id = this.seg.length / 6;
+    this.seg.push(ax, ay, bx, by, b, sens);
+    const i0 = Math.floor((Math.min(ax, bx) - PRES) / CASE);
+    const i1 = Math.floor((Math.max(ax, bx) + PRES) / CASE);
+    const j0 = Math.floor((Math.min(ay, by) - PRES) / CASE);
+    const j1 = Math.floor((Math.max(ay, by) + PRES) / CASE);
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        const k = this.cle(i, j);
+        const l = this.cases.get(k);
+        if (l) l.push(id);
+        else this.cases.set(k, [id]);
+      }
+  }
+  /** parties du mur a→b (en mètres depuis a) recouvertes par le mur d'un autre bâtiment ;
+   *  meme : l'autre mur regarde du même côté (deux façades confondues, pas un mur mitoyen) */
+  recouvrements(ax: number, ay: number, bx: number, by: number, b: number, sens: number) {
+    const L = Math.hypot(bx - ax, by - ay);
+    const dx = (bx - ax) / L;
+    const dy = (by - ay) / L;
+    const vus = new Set<number>();
+    const res: [number, number, number, boolean][] = [];
+    const i0 = Math.floor((Math.min(ax, bx) - PRES) / CASE);
+    const i1 = Math.floor((Math.max(ax, bx) + PRES) / CASE);
+    const j0 = Math.floor((Math.min(ay, by) - PRES) / CASE);
+    const j1 = Math.floor((Math.max(ay, by) + PRES) / CASE);
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++)
+        for (const id of this.cases.get(this.cle(i, j)) ?? []) {
+          if (vus.has(id)) continue;
+          vus.add(id);
+          const o = this.seg[6 * id + 4]!;
+          if (o === b) continue;
+          const cx = this.seg[6 * id]! - ax;
+          const cy = this.seg[6 * id + 1]! - ay;
+          const ex = this.seg[6 * id + 2]! - ax;
+          const ey = this.seg[6 * id + 3]! - ay;
+          // les deux bouts de l'autre arête doivent être sur la droite du mur
+          if (Math.abs(cx * dy - cy * dx) > PRES || Math.abs(ex * dy - ey * dx) > PRES) continue;
+          const tc = cx * dx + cy * dy;
+          const te = ex * dx + ey * dy;
+          const t0 = Math.max(0, Math.min(tc, te));
+          const t1 = Math.min(L, Math.max(tc, te));
+          // normales extérieures : (dy, −dx) · sens pour chaque arête
+          const ln = Math.hypot(ex - cx, ey - cy) || 1;
+          const meme = (((ey - cy) * dy + (ex - cx) * dx) * this.seg[6 * id + 5]! * sens) / ln > 0;
+          if (t1 - t0 > 0.2) res.push([t0, t1, o, meme]);
+        }
+    return res;
+  }
+}
+
+const graine = (x: number) => Math.min(4095, Math.round(x * 4096)) / 4096;
 
 export function construireBati(
   c: Couche,
@@ -142,6 +242,42 @@ export function construireBati(
   const cx = new Float32Array(c.n);
   const cy = new Float32Array(c.n);
   const haut = new Float32Array(c.n);
+  const reperes = new Map<string, [number, number, number]>();
+  // hauteurs d'abord : un mur mitoyen n'est dessiné qu'au-dessus du voisin, sans fenêtres
+  // (deux murs confondus se battaient à l'écran, fenêtres comprises)
+  const hauteurDe = (b: number) => {
+    const f = lieux.get(b);
+    const etages = Math.max(1, c.attr[b]! & 255);
+    const h = f?.h ?? REZ + ETAGE * (etages - 1);
+    return f?.repere ? Math.max(h * GRANDIR, H_REPERE) : h;
+  };
+  const zSol = new Float32Array(c.n);
+  const aretes = new Aretes();
+  for (let b = 0; b < c.n; b++) {
+    const d0 = c.debut[b]!;
+    const k = c.debut[b + 1]! - d0;
+    let sx = 0;
+    let sy = 0;
+    let zMin = Infinity;
+    let aire = 0;
+    for (let i = 0; i < k; i++) {
+      const j = (i + 1) % k;
+      aire +=
+        c.pts[2 * (d0 + i)]! * c.pts[2 * (d0 + j) + 1]! -
+        c.pts[2 * (d0 + j)]! * c.pts[2 * (d0 + i) + 1]!;
+    }
+    for (let i = 0; i < k; i++) {
+      const x0 = c.pts[2 * (d0 + i)]!;
+      const y0 = c.pts[2 * (d0 + i) + 1]!;
+      sx += x0;
+      sy += y0;
+      zMin = Math.min(zMin, altitude(x0, y0));
+      const j = (i + 1) % k;
+      aretes.ajouter(x0, y0, c.pts[2 * (d0 + j)]!, c.pts[2 * (d0 + j) + 1]!, b, aire >= 0 ? 1 : -1);
+    }
+    zSol[b] = Math.max(zMin, altitude(sx / k, sy / k) - 2);
+    haut[b] = zSol[b]! + hauteurDe(b);
+  }
   for (let b = 0; b < c.n; b++) {
     const d0 = c.debut[b]!;
     const k = c.debut[b + 1]! - d0;
@@ -161,14 +297,15 @@ export function construireBati(
     cx[b] = sx / k;
     cy[b] = sy / k;
     const f = lieux.get(b);
-    const etages = Math.max(1, c.attr[b]! & 255);
-    const h = f?.h ?? REZ + ETAGE * (etages - 1);
+    const h = hauteurDe(b);
+    void zMin;
     // sol de référence : l'altitude au centre ; le haut du bâtiment est plat, le bas suit la pente
-    const z0 = Math.max(zMin, altitude(cx[b]!, cy[b]!) - 2);
-    const zh = z0 + h;
-    haut[b] = zh;
-    const projecteur = f?.eclaire ? 1 : 0;
-    const gB = aleatoire(b);
+    const z0 = zSol[b]!;
+    const zh = haut[b]!;
+    const projecteur = f?.repere ? 2 : f?.eclaire ? 1 : 0;
+    if (f?.repere) reperes.set(f.repere, [cx[b]!, cy[b]!, zh]);
+    // graines arrondies à 1/4096 : le shader les retrouve exactes (voir GRAINE)
+    const gB = graine(aleatoire(b));
     const sens = aire >= 0 ? 1 : -1;
 
     // --- murs ---
@@ -178,15 +315,46 @@ export function construireBati(
       const L = Math.hypot(bx - ax, by - ay);
       if (L < 0.05) continue;
       const n = [((by - ay) / L) * sens, (-(bx - ax) / L) * sens, 0];
-      const gM = aleatoire(b * 131 + i);
-      const za = altitude(ax, ay) - 1.5;
-      const zb = altitude(bx, by) - 1.5;
-      const inf = [h, gM, gB, 0];
-      const s0 = T.sommet(ax, ay, za, n, [0, za - z0, projecteur, L], inf);
-      const s1 = T.sommet(bx, by, zb, n, [L, zb - z0, projecteur, L], inf);
-      const s2 = T.sommet(bx, by, zh, n, [L, h, projecteur, L], inf);
-      const s3 = T.sommet(ax, ay, zh, n, [0, h, projecteur, L], inf);
-      T.quad(s0, s1, s2, s3);
+      const gMur = graine(aleatoire(b * 131 + i));
+      // mur mitoyen : caché là où le voisin est plus haut, sinon seulement la partie qui
+      // dépasse, sans fenêtres. Le mur est coupé aux bouts des murs voisins.
+      const rec = aretes.recouvrements(ax, ay, bx, by, b, sens);
+      const coupes = [0, L];
+      for (const [t0, t1] of rec) coupes.push(t0, t1);
+      coupes.sort((p, q) => p - q);
+      for (let m = 0; m + 1 < coupes.length; m++) {
+        const t0 = coupes[m]!;
+        const t1 = coupes[m + 1]!;
+        if (t1 - t0 < 0.05) continue;
+        const tm = (t0 + t1) / 2;
+        let zv = -Infinity;
+        let cache = false;
+        for (const [r0, r1, o, meme] of rec) {
+          if (tm < r0 || tm > r1) continue;
+          // façades confondues : la plus haute est dessinée en entier, l'autre pas du tout
+          if (meme) cache ||= haut[o]! > zh + 0.05 || (Math.abs(haut[o]! - zh) <= 0.05 && o < b);
+          else zv = Math.max(zv, haut[o]!);
+        }
+        if (cache || zv >= zh - 0.05) continue;
+        const px = ax + ((bx - ax) * t0) / L;
+        const py = ay + ((by - ay) * t0) / L;
+        const qx = ax + ((bx - ax) * t1) / L;
+        const qy = ay + ((by - ay) * t1) / L;
+        let za = altitude(px, py) - 1.5;
+        let zb = altitude(qx, qy) - 1.5;
+        let gM = gMur;
+        if (zv > -Infinity) {
+          za = zb = zv - 0.3;
+          gM = -1; // aveugle
+        }
+        const inf = [h, gM, gB, 0];
+        // la coordonnée le long du mur reste celle du mur entier : les fenêtres restent alignées
+        const s0 = T.sommet(px, py, za, n, [t0, za - z0, projecteur, L], inf);
+        const s1 = T.sommet(qx, qy, zb, n, [t1, zb - z0, projecteur, L], inf);
+        const s2 = T.sommet(qx, qy, zh, n, [t1, h, projecteur, L], inf);
+        const s3 = T.sommet(px, py, zh, n, [t0, h, projecteur, L], inf);
+        T.quad(s0, s1, s2, s3);
+      }
     }
 
     // --- toit ---
@@ -228,12 +396,14 @@ export function construireBati(
           const base = T.v;
           for (const p of partie) {
             const t = Math.min(p[2]!, T_MAX);
-            T.sommet(p[0]!, p[1]!, zh + t * PENTE, nn, [0, h + t * PENTE, projecteur, 0], [
-              h,
-              0,
-              gB,
-              plat ? 2 : 1,
-            ]);
+            T.sommet(
+              p[0]!,
+              p[1]!,
+              zh + t * PENTE,
+              nn,
+              [0, h + t * PENTE, projecteur, 0],
+              [h, 0, gB, plat ? 2 : 1],
+            );
           }
           for (const tri of trianguler(partie))
             T.index.push(base + tri[0]!, base + tri[1]!, base + tri[2]!);
@@ -277,11 +447,11 @@ export function construireBati(
   g.setIndex(T.v > 65535 ? new THREE.Uint32BufferAttribute(T.index, 1) : T.index);
   g.computeBoundingSphere();
   const uniforms = {
+    ...U_JOUR,
+    ...U_TETES,
     uLampes: { value: lampes },
     uTraces: { value: traces },
     uTemps: { value: 0 },
-    uDensite: { value: 1 / 9000 },
-    uBrume: { value: new THREE.Color('#141631') },
     uCentre: { value: new THREE.Vector2() },
   };
   const mat = new THREE.ShaderMaterial({
@@ -292,7 +462,7 @@ export function construireBati(
   });
   const mesh = new THREE.Mesh(g, mat);
   mesh.frustumCulled = false;
-  return { mesh, uniforms, cx, cy, haut };
+  return { mesh, uniforms, cx, cy, haut, reperes };
 }
 
 /** Une tour carrée et sa couverture (pavillon, flèche, terrasse, cône, coupole). */
@@ -310,7 +480,7 @@ function clocher(T: Tampon, c: Clocher, ang: number, gB: number, zSol: number) {
     const [bx, by] = coins[(i + 1) % 4]!;
     const L = Math.hypot(bx! - ax!, by! - ay!);
     const n = [(by! - ay!) / L, -(bx! - ax!) / L, 0];
-    const inf = [h, aleatoire(i + 7), gB, 0];
+    const inf = [h, graine(aleatoire(i + 7)), gB, 0];
     const s0 = T.sommet(ax!, ay!, z0, n, [0, z0 - zSol, 1, L], inf);
     const s1 = T.sommet(bx!, by!, z0, n, [L, z0 - zSol, 1, L], inf);
     const s2 = T.sommet(bx!, by!, zh, n, [L, h, 1, L], inf);
@@ -344,14 +514,25 @@ function clocher(T: Tampon, c: Clocher, ang: number, gB: number, zSol: number) {
     const p1 = [c.x + Math.cos(a1) * rr, c.y + Math.sin(a1) * rr, zh];
     const e1 = [p1[0]! - p0[0]!, p1[1]! - p0[1]!, 0];
     const e2 = [sommet[0]! - p0[0]!, sommet[1]! - p0[1]!, sommet[2]! - p0[2]!];
-    let n = [e1[1]! * e2[2]! - e1[2]! * e2[1]!, e1[2]! * e2[0]! - e1[0]! * e2[2]!, e1[0]! * e2[1]! - e1[1]! * e2[0]!];
+    let n = [
+      e1[1]! * e2[2]! - e1[2]! * e2[1]!,
+      e1[2]! * e2[0]! - e1[0]! * e2[2]!,
+      e1[0]! * e2[1]! - e1[1]! * e2[0]!,
+    ];
     const ln = Math.hypot(n[0]!, n[1]!, n[2]!) || 1;
     n = n.map((v) => v / ln);
     if (n[2]! < 0) n = n.map((v) => -v);
     const type = c.forme === 'pavillon' ? 1 : 3;
     const a = T.sommet(p0[0]!, p0[1]!, zh, n, [0, h, 1, 0], [h, 0, gB, type]);
     const b = T.sommet(p1[0]!, p1[1]!, zh, n, [0, h, 1, 0], [h, 0, gB, type]);
-    const s = T.sommet(sommet[0]!, sommet[1]!, sommet[2]!, n, [0, h + pointe, 1, 0], [h, 0, gB, type]);
+    const s = T.sommet(
+      sommet[0]!,
+      sommet[1]!,
+      sommet[2]!,
+      n,
+      [0, h + pointe, 1, 0],
+      [h, 0, gB, type],
+    );
     T.index.push(a, b, s);
   }
 }
@@ -380,14 +561,14 @@ const FRAGMENT = /* glsl */ `
   uniform sampler2D uLampes;
   uniform sampler2D uTraces;
   uniform float uTemps;
-  uniform float uDensite;
-  uniform vec3 uBrume;
   uniform vec2 uCentre;
   varying vec3 vP;
   varying vec3 vN;
   varying vec4 vMur;
   varying vec4 vInfo;
   varying float vDist;
+  ${GLSL_JOUR}
+  ${GLSL_TETES}
 
   float h13(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -395,32 +576,44 @@ const FRAGMENT = /* glsl */ `
     return fract((p.x + p.y) * p.z);
   }
   vec2 uvSol(vec2 p) { return (p + ${B.toFixed(1)}) / ${(2 * B).toFixed(1)}; }
+  // intégrale d'un créneau [a, b] de période 1, puis sa moyenne sur une largeur w
+  float creneauI(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x), a, b) - a; }
+  float creneauF(float x, float w, float a, float b) {
+    w = max(w, 1e-4);
+    return (creneauI(x + 0.5 * w, a, b) - creneauI(x - 0.5 * w, a, b)) / w;
+  }
 
   void main() {
     float type = vInfo.w;
     vec3 n = normalize(vN);
-    float gB = vInfo.z;
+    // GRAINE : une valeur constante sur un triangle arrive interpolée, à un millionième près ;
+    // le hachage des fenêtres amplifie cet écart, et une fenêtre s'allumait par morceaux,
+    // différents à chaque image quand la caméra bouge. On la ramène à sa valeur exacte.
+    float gB = floor(vInfo.z * 4096.0 + 0.5) / 4096.0;
     float v = vMur.y;
     float hv = max(v, 0.0);
     float projecteur = vMur.z;
+    vec2 qe = quartierEn(vP.xy);
+    vec3 e = etats(qe.x);
+    float allumage = smoothstep(0.2, 0.55, qe.x);   // réverbères, projecteurs, fenêtres
 
     vec3 alb;
-    if (type < 0.5) alb = mix(${glsl('#B9AE98')}, ${glsl('#D2C6AE')}, gB);
-    else if (type < 1.5) alb = mix(${glsl('#A4583A')}, ${glsl('#7E4430')}, fract(gB * 7.3));
-    else if (type < 2.5) alb = mix(${glsl('#8E8A84')}, ${glsl('#6F6E70')}, fract(gB * 3.1));
-    else alb = ${glsl('#C9C0AE')};
+    if (type < 0.5) alb = mix(${glsl('#C9BEA6')}, ${glsl('#DCD0B8')}, gB);
+    else if (type < 1.5) alb = mix(${glsl('#B8643F')}, ${glsl('#93503A')}, fract(gB * 7.3));
+    else if (type < 2.5) alb = mix(${glsl('#9C978F')}, ${glsl('#7E7C7E')}, fract(gB * 3.1));
+    else alb = ${glsl('#D3CAB8')};
 
-    // ciel de nuit et lune (froids)
-    float lune = max(dot(n, normalize(vec3(0.78, 0.07, 0.62))), 0.0);
-    vec3 L = ${glsl('#1D2550', 0.55)} * (0.55 + 0.45 * n.z) + ${glsl('#5A6EA8', 0.32)} * lune;
+    float o = e.x > 0.01 ? ombreEn(vP + n * 0.8) : 1.0;
+    vec3 L = lumiereCiel(n, e, o);
 
     // réverbères et balades : lus un peu devant le mur (côté rue)
     vec2 ps = vP.xy + n.xy * 3.5;
-    vec3 lamp = texture2D(uLampes, uvSol(ps)).rgb;
+    vec3 lamp = texture2D(uLampes, uvSol(ps)).rgb * allumage;
     vec3 tr = texture2D(uTraces, uvSol(ps)).rgb;
     float mur = type < 0.5 ? 1.0 : 0.22;
     L += lamp * 7.0 * exp(-hv / 5.0) * mur;
     L += tr * 5.0 * exp(-hv / 14.0) * (type < 0.5 ? 1.0 : 0.6);
+    L += lueurTetes(vP, n) * 6.0 * (1.0 - 0.85 * e.x) * (type < 0.5 ? 1.0 : 0.6);
     vec3 col = alb * L;
     vec3 emis = vec3(0.0);
 
@@ -429,67 +622,91 @@ const FRAGMENT = /* glsl */ `
 
     if (projecteur > 0.5) {
       // mise en lumière : projecteurs au pied, cônes nets en bas, lumière fondue en haut
+      float hTot = max(vInfo.x, 1.0);
       if (type < 0.5) {
+        // un monument, pas un bloc : pilastres tous les 5,5 m et hautes baies entre eux,
+        // sombres le jour, chaudes la nuit (vitraux, lumière de l'intérieur)
+        float pu = fract(vMur.x / 5.5);
+        float fwu = fwidth(vMur.x) / 5.5;
+        float pil = smoothstep(0.0, 0.06 + fwu, pu) * (1.0 - smoothstep(0.86 - fwu, 0.92, pu));
+        col *= mix(0.78, 1.0, pil);
+        float baie = smoothstep(0.3 - fwu, 0.3 + fwu, pu) * (1.0 - smoothstep(0.62 - fwu, 0.62 + fwu, pu))
+                   * smoothstep(0.22, 0.24, v / hTot) * (1.0 - smoothstep(0.74, 0.76, v / hTot))
+                   * step(2.0, vMur.w);
+        baie *= 1.0 - smoothstep(0.25, 0.5, fwu);
+        col = mix(col, col * 0.35 + ${glsl('#2A3346', 0.2)} * e.x, baie);
+        emis += ${glsl('#FFB45C')} * 1.4 * baie * allumage;
         float cone = pow(0.5 + 0.5 * cos(6.2832 * vMur.x / 5.5), 3.0);
         float bas = exp(-hv / 7.0);
-        float haut = smoothstep(0.0, 1.0, hv / max(vInfo.x, 1.0));
+        float haut = smoothstep(0.0, 1.0, hv / hTot);
         float k = 0.12 + 0.75 * mix(1.0, cone, bas) * (0.25 + 0.9 * bas) * (1.0 - 0.55 * haut);
-        emis += alb * ${glsl('#FFC48A')} * k;
+        emis += alb * ${glsl('#FFC48A')} * k * allumage * (projecteur > 1.5 ? 1.35 : 1.0);
       } else {
-        emis += alb * ${glsl('#FFB070')} * 0.28;
+        emis += alb * ${glsl('#FFB070')} * 0.28 * allumage;
       }
-    } else if (type < 0.5) {
+      if (projecteur > 1.5 && type < 0.5) {
+        // repère : un liseré de lumière en haut des murs et aux angles (au moins 1,2 px)
+        float w = max(0.35, 1.2 * fwidth(vMur.x));
+        float wv = max(0.35, 1.2 * fwidth(v));
+        float bord = max(1.0 - smoothstep(wv * 0.5, wv, hTot - v),
+                         max(1.0 - smoothstep(w * 0.5, w, vMur.x), 1.0 - smoothstep(w * 0.5, w, vMur.w - vMur.x)));
+        bord *= step(0.0, v);
+        emis += ${glsl('#FFD9A0')} * 3.2 * bord * mix(0.4, 1.0, allumage);
+      }
+    } else if (type < 0.5 && vInfo.y >= 0.0) {
       // fenêtres
       float hTot = vInfo.x;
-      float gM = vInfo.y;
+      float gM = floor(vInfo.y * 4096.0 + 0.5) / 4096.0;
       float Lm = vMur.w;
       float cw = 3.0 + 0.8 * fract(gM * 13.7);
       float nc = floor(Lm / cw);
       float u = vMur.x - 0.5 * (Lm - nc * cw);
-      float et = v < ${REZ.toFixed(1)} ? 0.0 : 1.0 + floor((v - ${REZ.toFixed(1)}) / ${ETAGE.toFixed(1)});
-      float bas = et < 0.5 ? 0.0 : ${REZ.toFixed(1)} + (et - 1.0) * ${ETAGE.toFixed(1)};
-      float hc = et < 0.5 ? ${REZ.toFixed(1)} : ${ETAGE.toFixed(1)};
-      float fv = (v - bas) / hc;
-      float colonne = floor(u / cw);
-      float fu = fract(u / cw);
-      float du = fwidth(vMur.x) / cw;
-      float dv = fwidth(v) / hc;
+      // étages en coordonnée continue (rez de 3,4 m, puis 3 m) ; fenêtres filtrées sur la taille
+      // exacte du pixel (créneau intégré) : stables quand la caméra bouge d'une fraction de pixel
+      float y = v < ${REZ.toFixed(1)} ? v / ${REZ.toFixed(1)} : 1.0 + (v - ${REZ.toFixed(1)}) / ${ETAGE.toFixed(1)};
+      float et = floor(y);
+      float fv = fract(y);
+      float xu = u / cw;
+      float colonne = floor(xu);
+      float du = fwidth(xu);
+      float dv = fwidth(y);
       bool boutique = et < 0.5 && fract(gB * 5.3) < 0.55;
       float u0 = boutique ? 0.08 : 0.28;
       float v0 = boutique ? 0.06 : 0.24;
       float v1 = boutique ? 0.74 : 0.82;
-      float fen = smoothstep(u0 - du, u0 + du, fu) * (1.0 - smoothstep(1.0 - u0 - du, 1.0 - u0 + du, fu))
-                * smoothstep(v0 - dv, v0 + dv, fv) * (1.0 - smoothstep(v1 - dv, v1 + dv, fv));
+      float fen = creneauF(xu, du, u0, 1.0 - u0) * creneauF(y, dv, v0, v1);
       float valide = step(0.0, u) * step(u, nc * cw) * step(0.0, v) * step(v, hTot - 0.6) * step(0.5, nc);
       fen *= valide;
-      // réveil : la lumière des balades, prise large
+      // fenêtres allumées : le nombre de messages du quartier (bible), et le réveil par les balades
       vec3 ev = textureLod(uTraces, uvSol(vP.xy), 3.0).rgb;
       float w = clamp(dot(ev, vec3(0.35, 0.5, 0.15)) * 9.0, 0.0, 1.0);
-      float p = boutique ? 0.5 + 0.4 * w : 0.11 + 0.6 * w;
+      float p = (boutique ? 0.5 + 0.4 * w : mix(0.05, 0.3, qe.y) + 0.55 * w) * allumage;
       float hw = h13(vec3(gM * 97.0, et, colonne));
-      float allume = step(hw, p);
+      // s'allume en fondu (pas de saut quand la lumière d'une balade arrive)
+      float allume = smoothstep(hw - 0.06, hw, p);
       float hc2 = h13(vec3(colonne + 3.0, et * 1.7, gM * 31.0));
-      vec3 cf = hc2 < 0.58 ? ${glsl('#FFB25E')} : hc2 < 0.86 ? ${glsl('#FFDDA6')} : hc2 < 0.96 ? ${glsl('#C6D6FF')} : ${glsl('#6C8BFF')} * (0.55 + 0.45 * sin(uTemps * 9.0 + hc2 * 80.0));
+      vec3 cf = hc2 < 0.62 ? ${glsl('#FFB25E')} : hc2 < 0.9 ? ${glsl('#FFDDA6')} : ${glsl('#C6D6FF')};
       if (boutique) cf = ${glsl('#FFE3BC')};
-      // les fenêtres réveillées prennent un peu de la couleur de la balade
       float lev = max(max(ev.r, ev.g), ev.b);
       if (lev > 1e-4) cf = mix(cf, ev / lev * 1.1, 0.4 * w);
-      float intens = (boutique ? 1.6 : 1.0 + 1.3 * h13(vec3(colonne, et, gM))) ;
-      vec3 e = cf * intens * allume * fen;
-      // vitre éteinte : un peu plus sombre que le mur, un reflet du ciel
-      col = mix(col, col * 0.45 + ${glsl('#1A2140', 0.25)}, fen * (1.0 - allume));
-      // de loin, la moyenne (pas de scintillement)
+      float intens = boutique ? 1.6 : 1.0 + 1.3 * h13(vec3(colonne, et, gM));
+      vec3 eF = cf * intens * allume * fen;
+      // vitre éteinte : le jour, le reflet du ciel ; la nuit, plus sombre que le mur
+      vec3 vitre = mix(col * 0.45 + ${glsl('#1A2140', 0.25)}, ${glsl('#5C6E86')} * (0.35 + 0.65 * o) * L * 0.9, e.x);
+      col = mix(col, vitre, fen * (1.0 - allume));
+      // de loin, la moyenne : rien de plus fin que 3 px (pas de scintillement en tournant)
       vec3 moyen = ${glsl('#FFC27E')} * p * 0.24 * 1.55 * valide;
-      float loin = smoothstep(0.3, 0.75, max(du, dv));
-      emis += mix(e, moyen, loin);
+      float loin = smoothstep(0.12, 0.3, max(du, dv));
+      emis += mix(eF, moyen, loin);
+      col = mix(col, mix(col, vitre, 0.24 * valide * (1.0 - p)), loin);
     }
 
-    // au-delà du cadre (≈ 1,7 km du centre), la ville s'éteint peu à peu : un rond, pas un losange
+    // au-delà du cadre : la nuit s'éteint, le jour se perd dans la brume
     float bord = 1.0 - smoothstep(1350.0, 2000.0, distance(vP.xy, uCentre));
-    col *= mix(0.15, 1.0, bord);
+    col = mix(col * mix(0.15, 1.0, bord), mix(brume(), col, bord), e.x);
     emis *= bord * bord;
-    float f = 1.0 - exp(-vDist * uDensite);
-    vec3 c = mix(col, uBrume, f) + emis * (1.0 - 0.75 * f);
+    float f = 1.0 - exp(-vDist * densite());
+    vec3 c = mix(col, brume(), f) + emis * (1.0 - 0.75 * f);
     gl_FragColor = vec4(c, 1.0);
   }
 `;

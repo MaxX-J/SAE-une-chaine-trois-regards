@@ -8,7 +8,17 @@ import { aleatoire, B } from './donnees';
 
 const DEMI: Record<number, number> = { 1: 5, 2: 3.75, 3: 2.75, 4: 1.75, 5: 2.5, 6: 0.8, 7: 1.5 };
 /** Sols « verts » (couche parc) : 1 dense (parc, cimetière, bois, jardins, verger), 0,5 ras. */
-const VERT: Record<number, number> = { 1: 1, 2: 1, 3: 0.45, 4: 1, 5: 0.45, 6: 0.55, 10: 0.5, 11: 0.8, 12: 0.8 };
+const VERT: Record<number, number> = {
+  1: 1,
+  2: 1,
+  3: 0.45,
+  4: 1,
+  5: 0.45,
+  6: 0.55,
+  10: 0.5,
+  11: 0.8,
+  12: 0.8,
+};
 const MINERAL = new Set([7, 8, 9]);
 
 export interface Lampe {
@@ -167,7 +177,7 @@ export function poserLampes(v: Ville, centre: [number, number]): Lampe[] {
 
 export const TEINTE_LAMPE = ['#FF9440', '#FFC98C', '#FFE1B8'];
 
-export function peindreLampes(lampes: Lampe[]) {
+export function peindreLampes(lampes: Lampe[], halos: [number, number][] = []) {
   const { c, ctx, k } = canevas(2048);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, c.width, c.height);
@@ -190,6 +200,12 @@ export function peindreLampes(lampes: Lampe[]) {
   for (const l of lampes) {
     ctx.globalAlpha = 0.34 * l.force;
     ctx.drawImage(taches[l.sorte]!, (l.x + B) * k - R, (l.y + B) * k - R, 2 * R, 2 * R);
+  }
+  // une grande flaque chaude au pied des repères
+  const RR = 55 * k;
+  for (const [x, y] of halos) {
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(taches[1]!, (x + B) * k - RR, (y + B) * k - RR, 2 * RR, 2 * RR);
   }
   ctx.globalAlpha = 1;
   const t = texture(c, true);

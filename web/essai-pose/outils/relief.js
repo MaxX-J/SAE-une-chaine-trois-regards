@@ -1,3 +1,4 @@
+/* global fetch, console */
 // Relevé du relief (relief.json) : à coller dans la console d'un navigateur ouvert sur une page de
 // data.geopf.fr (le service d'altimétrie de l'IGN n'est pas joignable depuis le cloud de Claude).
 // Grille 65 × 65 sur le carré des données (±2 200 m, repère des SVG), altitudes RGE ALTI en mètres,
