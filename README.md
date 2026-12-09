@@ -80,7 +80,7 @@ Sur le PC du nœud (Windows), `infra/demarrage-auto.ps1` lance le nœud à l'ouv
 
 | Document | Portée | Échéance | État |
 |---|---|---|---|
-| [Spec commune](docs/spec-commune/README.md) | Les six | 26/11, 12h30 | v1.0 ici ; la v1.1 est dans le dépôt commun privé des six |
+| [Spec commune](docs/spec-commune/README.md) | Les six | 26/11, 12h30 | v1.0 ici ; la v1.1 est dans le dépôt commun des six |
 | [Dossier de binôme](docs/dossier-binome/README.md) | Binôme | 27/11, 17h | 1.0 rendue |
 | [Charte éditoriale](docs/charte-editoriale/README.md) | Binôme | 27/11, 17h | 1.0 rendue |
 | [Bible DA](docs/bible-da/README.md) | Binôme | 27/11, 17h | 1.0 rendue |
