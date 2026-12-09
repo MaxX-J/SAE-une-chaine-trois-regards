@@ -35,6 +35,7 @@ import { Reseau, zigzag } from './itineraire';
 import { Traces, RuesColorees, type Trace } from './traces';
 import { iso } from './geo';
 import { PROPRE } from './propre';
+import { MAQUETTE, creerMaquette, construireSocle, coinsSecteur } from './maquette';
 import { DESSINS, dessinerVille, type VilleDessinee } from './ville-dessins';
 import {
   EMOTIONS,
@@ -82,7 +83,9 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, Number(params.get('dpr') ?? 2)));
-renderer.setClearColor(PROPRE ? 0xf6f1e6 : 0xefe8d8);
+renderer.setClearColor(MAQUETTE ? 0x1c2140 : PROPRE ? 0xf6f1e6 : 0xefe8d8);
+const AVEC_SOCLE = MAQUETTE && JEU === 'secteur';
+const maquette = MAQUETTE ? creerMaquette(renderer) : null;
 const conteneur = $('scene');
 conteneur.appendChild(renderer.domElement);
 const canvas = renderer.domElement;
@@ -257,8 +260,9 @@ async function charger() {
     sols: retires.sols,
     places: retires.places,
     surPont: ponts.surPont,
-  });
+  }, AVEC_SOCLE ? coinsSecteur() : undefined);
   monde.add(sol.mesh);
+  if (AVEC_SOCLE) monde.add(construireSocle(coinsSecteur()));
   etape('Sol, rues, eau, ponts', d);
   d = performance.now();
   terrains = construireTerrains(
@@ -1149,7 +1153,11 @@ function boucle(maintenant: number) {
     zoomAvant = vue.zoom;
     majBoutonsZoom();
   }
-  renderer.render(calage ? sceneCalage : scene, camera);
+  if (maquette && !calage) {
+    const nuit = quartiers.reduce((t, q) => t + q.lumiereVue, 0) / Math.max(1, quartiers.length);
+    maquette.cadrer(w, h, dpr, vue.zoom, nuit);
+    maquette.rendre(scene, camera);
+  } else renderer.render(calage ? sceneCalage : scene, camera);
   derniereImage = maintenant;
   compteur++;
   if (maintenant - debutSeconde > 500) {

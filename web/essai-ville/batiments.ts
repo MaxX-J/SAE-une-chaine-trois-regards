@@ -19,6 +19,7 @@ import {
 import { MAX_QUARTIERS, quartierDe, type Quartier } from './quartiers';
 import { PROPRE, ZOOM_LIEU, ZOOM_QUARTIER } from './propre';
 import { STYLE_CLOCHER, type Clocher, type FicheBatiment } from './lieux';
+import { MAQUETTE } from './maquette';
 
 export const REZ = 3.4; // hauteur du rez-de-chaussée (génériques : 3,4 à 3,6 m)
 export const ETAGE = 3.0; // hauteur d'un étage (génériques : 3 m)
@@ -683,7 +684,7 @@ vec3 jourDe(vec3 base, float d) {
   return f >= 1.0 ? mix(base, ${glsl('#fff8ec')}, (f - 1.0) * 1.6) : mix(base, ${glsl('#2b2440')}, (1.0 - f) * 1.2);
 }
 vec3 nuitDe(vec3 base, float d) {
-  vec3 b = mix(base, ${glsl('#1c2140')}, 0.58);
+  vec3 b = mix(base, ${glsl('#1c2140')}, ${MAQUETTE ? '0.7' : '0.58'});
   float f = 0.84 + 0.24 * d;
   return f >= 1.0 ? mix(b, ${glsl('#8d99c9')}, (f - 1.0) * 1.3) : mix(b, ${glsl('#0a0d1b')}, (1.0 - f) * 1.5);
 }

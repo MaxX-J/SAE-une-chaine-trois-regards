@@ -80,6 +80,8 @@ export function construireSol(
   quartiers: Quartier[],
   bbox: THREE.Box3,
   retouches?: Retouches,
+  /** Essai « maquette » : le papier s'arrête au bord du socle (4 coins) au lieu de filer à l'infini. */
+  cadre?: number[][],
 ): Sol {
   const pos: number[] = [];
   const type: number[] = [];
@@ -112,7 +114,7 @@ export function construireSol(
   const lignes: number[][][] = [];
   const m = 30000;
   quad(
-    [
+    cadre ?? [
       [bbox.min.x - m, bbox.min.y - m],
       [bbox.max.x + m, bbox.min.y - m],
       [bbox.max.x + m, bbox.max.y + m],
@@ -333,6 +335,7 @@ export function construireSol(
   const mat = new THREE.ShaderMaterial({
     uniforms,
     depthWrite: false,
+    side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
       attribute float aType;
       attribute vec2 aDir;
