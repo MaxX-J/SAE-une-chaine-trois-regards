@@ -1,0 +1,5640 @@
+{
+"source": "OpenStreetMap via Overture Maps 2026-11-18.0 (ODbL) ; hauteurs, clochers et vue aérienne : IGN BD TOPO et BD ORTHO (Licence Ouverte 2.0) ; murs et clochers : photos Wikimedia Commons",
+"lieux": [
+{
+"nom": "Théâtre Municipal",
+"famille": "art",
+"type_osm": "entertainment",
+"secteur": true,
+"lat": 43.34436,
+"lon": 3.21577,
+"style": "monument",
+"mur": "#DCCBA6",
+"toit": "#AA907A",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 17.6,
+"sol": 64.0,
+"toit_min": 81.5,
+"toit_max": 83.3,
+"annee": null
+},
+"batiments": [
+{
+"x": -162.04,
+"y": -364.47,
+"h": 17.6,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Théâtre des Franciscains",
+"famille": "art",
+"type_osm": "entertainment",
+"secteur": true,
+"lat": 43.34518,
+"lon": 3.22357,
+"style": "eglise",
+"mur": "#D2C29F",
+"toit": "#D77953",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": "estimé"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 17.8,
+"sol": 55.2,
+"toit_min": 73.0,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": 223.6,
+"y": -876.94,
+"h": 17.8,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": 237.87,
+"y": -876.98,
+"h": 24.8,
+"forme": "pavillon",
+"cote": 6.6
+}
+]
+},
+{
+"nom": "Musée des Beaux Arts Fayet",
+"famille": "art",
+"type_osm": "entertainment",
+"secteur": true,
+"lat": 43.34261,
+"lon": 3.21103,
+"style": "monument",
+"mur": "#E3D4B3",
+"toit": "#D57B4B",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 15.6,
+"sol": 64.2,
+"toit_min": 79.8,
+"toit_max": 81.5,
+"annee": null
+},
+"batiments": [
+{
+"x": -288.7,
+"y": 39.44,
+"h": 15.6,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Musée Taurin",
+"famille": "art",
+"type_osm": "entertainment",
+"secteur": true,
+"lat": 43.34093,
+"lon": 3.2123,
+"style": "monument",
+"mur": "#DDCFAF",
+"toit": "#D16E3C",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 13.9,
+"sol": 62.9,
+"toit_min": 76.8,
+"toit_max": 77.9,
+"annee": null
+},
+"batiments": [
+{
+"x": -91.04,
+"y": 104.18,
+"h": 13.9,
+"principal": true
+},
+{
+"x": -104.66,
+"y": 96.06,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Musée Fabregat",
+"famille": "art",
+"type_osm": "entertainment",
+"secteur": true,
+"lat": 43.34146,
+"lon": 3.21121,
+"style": "monument",
+"mur": "#E5D6B5",
+"toit": "#C26C45",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 15.9,
+"sol": 66.5,
+"toit_min": 82.4,
+"toit_max": 84.9,
+"annee": 1850
+},
+"batiments": [
+{
+"x": -198.71,
+"y": 124.74,
+"h": 15.9,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Ancien théâtre de Béziers",
+"famille": "art",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34105,
+"lon": 3.21363,
+"style": "monument",
+"mur": "#EADBB9",
+"toit": "#D46E48",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Résidentiel",
+"hauteur": 15.7,
+"sol": 54.8,
+"toit_min": 70.5,
+"toit_max": 74.9,
+"annee": 1880
+},
+"batiments": [
+{
+"x": -23.67,
+"y": 19.61,
+"h": 15.7,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Musée du Catch",
+"famille": "art",
+"type_osm": "museum",
+"secteur": true,
+"lat": 43.34071,
+"lon": 3.21898,
+"style": "generique",
+"mur": null,
+"toit": "#AA937F",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 305.4,
+"y": -263.18,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Polygone Béziers",
+"famille": "commerce",
+"type_osm": "retail",
+"secteur": true,
+"lat": 43.33559,
+"lon": 3.22549,
+"style": "dessin",
+"mur": null,
+"toit": null,
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 1048.99,
+"y": -197.99,
+"h": 24.7,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Les Halles",
+"famille": "commerce",
+"type_osm": "retail",
+"secteur": true,
+"lat": 43.34349,
+"lon": 3.21181,
+"style": "dessin",
+"mur": null,
+"toit": null,
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -319.88,
+"y": -69.02,
+"h": 9.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Basilique Saint-Aphrodise",
+"famille": "culte",
+"type_osm": "church",
+"secteur": true,
+"lat": 43.34707,
+"lon": 3.21487,
+"style": "eglise",
+"mur": "#C8BCA2",
+"toit": "#AC8E78",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": "photo"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 16.8,
+"sol": 65.0,
+"toit_min": 81.8,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": -425.59,
+"y": -526.11,
+"h": 16.8,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": -416.56,
+"y": -539.99,
+"h": 30,
+"forme": "terrasse",
+"cote": 9
+}
+]
+},
+{
+"nom": "Cathédrale Saint-Nazaire",
+"famille": "culte",
+"type_osm": "cathedral",
+"secteur": true,
+"lat": 43.34151,
+"lon": 3.21005,
+"style": "dessin",
+"mur": null,
+"toit": null,
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -265.93,
+"y": 187.59,
+"h": 24.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Église de l'Immaculée Conception",
+"famille": "culte",
+"type_osm": "church",
+"secteur": true,
+"lat": 43.34061,
+"lon": 3.22602,
+"style": "eglise",
+"mur": "#C9BFAA",
+"toit": "#C08D5A",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": "photo"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 20.1,
+"sol": 43.2,
+"toit_min": 63.3,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": 718.77,
+"y": -659.19,
+"h": 20.1,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": 704.11,
+"y": -654.38,
+"h": 30,
+"forme": "fleche",
+"cote": 7,
+"fleche": 13
+}
+]
+},
+{
+"nom": "Église Sainte-Madeleine",
+"famille": "culte",
+"type_osm": "church",
+"secteur": true,
+"lat": 43.34494,
+"lon": 3.213,
+"style": "eglise",
+"mur": "#CDB58E",
+"toit": "#AF9881",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": "photo"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 13.3,
+"sol": 66.0,
+"toit_min": 79.3,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": -372.49,
+"y": -250.67,
+"h": 13.3,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": -347.92,
+"y": -243.96,
+"h": 26,
+"forme": "fleche",
+"cote": 7,
+"fleche": 10
+}
+]
+},
+{
+"nom": "Église de la Sainte-Famille",
+"famille": "culte",
+"type_osm": "church",
+"secteur": true,
+"lat": 43.34643,
+"lon": 3.22631,
+"style": "eglise",
+"mur": "#E6DDC8",
+"toit": "#B58D86",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": "photo"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 13.6,
+"sol": 71.1,
+"toit_min": 84.7,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": 281.52,
+"y": -1130.33,
+"h": 13.6,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": 293.02,
+"y": -1115.4,
+"h": 17,
+"forme": "coupole",
+"cote": 4.5,
+"couv": "#E9E6DF"
+},
+{
+"x": 300.1,
+"y": -1128.58,
+"h": 17,
+"forme": "coupole",
+"cote": 4.5,
+"couv": "#E9E6DF"
+},
+{
+"x": 276.91,
+"y": -1131.67,
+"forme": "coupole",
+"h": 17,
+"base": 13,
+"cote": 15,
+"couv": "#E9E6DF"
+}
+]
+},
+{
+"nom": "Église Saint-Jacques",
+"famille": "culte",
+"type_osm": "church",
+"secteur": true,
+"lat": 43.33773,
+"lon": 3.21382,
+"style": "eglise",
+"mur": "#D0B68D",
+"toit": "#B99D7E",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": "photo"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 11.3,
+"sol": 49.3,
+"toit_min": null,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": 246.0,
+"y": 263.63,
+"h": 11.3,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": 245.8,
+"y": 252.1,
+"h": 17,
+"forme": "pavillon",
+"cote": 5.5
+}
+]
+},
+{
+"nom": "Église Saint-Joseph",
+"famille": "culte",
+"type_osm": "church",
+"secteur": true,
+"lat": 43.35185,
+"lon": 3.21792,
+"style": "eglise",
+"mur": "#EAE4D6",
+"toit": "#CF5D35",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": "photo"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 6.2,
+"sol": 58.8,
+"toit_min": 65.0,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": -625.45,
+"y": -1077.94,
+"h": 6.2,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": -620.15,
+"y": -1076.99,
+"h": 24,
+"forme": "terrasse",
+"cote": 4
+}
+]
+},
+{
+"nom": "Église Saint-Jude",
+"famille": "culte",
+"type_osm": "church",
+"secteur": true,
+"lat": 43.34049,
+"lon": 3.21017,
+"style": "eglise",
+"mur": "#D2C2A3",
+"toit": "#CF7D41",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": "photo"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 13.2,
+"sol": 29.3,
+"toit_min": 42.5,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": -178.51,
+"y": 259.2,
+"h": 13.2,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": -165.21,
+"y": 252.47,
+"h": 22,
+"forme": "fleche",
+"cote": 6,
+"fleche": 9
+}
+]
+},
+{
+"nom": "Église Des Pénitents Bleus",
+"famille": "culte",
+"type_osm": "christian_place_of_worship",
+"secteur": true,
+"lat": 43.34346,
+"lon": 3.21554,
+"style": "eglise",
+"mur": "#D3CAB6",
+"toit": "#BA9F83",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": "photo"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 12.6,
+"sol": 64.9,
+"toit_min": 77.5,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": -105.88,
+"y": -280.37,
+"h": 12.6,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": -112.08,
+"y": -274.32,
+"h": 18,
+"forme": "terrasse",
+"cote": 4.5
+}
+]
+},
+{
+"nom": "Temple",
+"famille": "culte",
+"type_osm": "temple",
+"secteur": true,
+"lat": 43.34609,
+"lon": 3.22267,
+"style": "monument",
+"mur": "#E5D6B5",
+"toit": "#72756F",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Religieux",
+"hauteur": 12.0,
+"sol": 55.6,
+"toit_min": 67.6,
+"toit_max": 72.1,
+"annee": null
+},
+"batiments": [
+{
+"x": 104.39,
+"y": -892.52,
+"h": 12.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Chapelle du Bon Pasteur",
+"famille": "culte",
+"type_osm": "chapel",
+"secteur": true,
+"lat": 43.34771,
+"lon": 3.2156,
+"style": "eglise",
+"mur": "#C2BAA8",
+"toit": "#908E8C",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": "photo"
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Eglise",
+"usage": "Religieux",
+"hauteur": 11.6,
+"sol": 64.8,
+"toit_min": 76.4,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": -432.52,
+"y": -616.29,
+"h": 11.6,
+"principal": true
+}
+],
+"clochers": [
+{
+"x": -441.18,
+"y": -614.98,
+"h": 15,
+"forme": "fleche",
+"cote": 3.5,
+"fleche": 4
+}
+]
+},
+{
+"nom": "Mosquée Annour",
+"famille": "culte",
+"type_osm": "mosque",
+"secteur": true,
+"lat": 43.33713,
+"lon": 3.21806,
+"style": "moderne",
+"mur": "#F2EDE3",
+"toit": "#B09C89",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 10.2,
+"sol": 19.9,
+"toit_min": 30.1,
+"toit_max": 30.8,
+"annee": null
+},
+"batiments": [
+{
+"x": 535.48,
+"y": 70.63,
+"h": 10.2,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Chapelle Sainte-Rita",
+"famille": "culte",
+"type_osm": "religious",
+"secteur": true,
+"lat": 43.33986,
+"lon": 3.21514,
+"style": "eglise",
+"mur": "#DCCBA6",
+"toit": "#D06235",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Chapelle",
+"usage": "Religieux",
+"hauteur": 13.8,
+"sol": 42.5,
+"toit_min": 56.3,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": 161.26,
+"y": 21.69,
+"h": 13.8,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Lieu de culte (sans nom dans OSM)",
+"famille": "culte",
+"type_osm": "church",
+"secteur": true,
+"lat": 43.35223,
+"lon": 3.21311,
+"style": "eglise",
+"mur": "#DACAA5",
+"toit": "#877973",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -930.21,
+"y": -826.36,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Mosquée El Fath",
+"famille": "culte",
+"type_osm": "mosque",
+"secteur": true,
+"lat": 43.33814,
+"lon": 3.213,
+"style": "generique",
+"mur": null,
+"toit": "#AD8D65",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Résidentiel",
+"hauteur": 11.0,
+"sol": 25.0,
+"toit_min": 36.0,
+"toit_max": 36.8,
+"annee": 1900
+},
+"batiments": [
+{
+"x": 167.03,
+"y": 281.3,
+"h": 11.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Moulin Cordier",
+"famille": "eau",
+"type_osm": null,
+"secteur": true,
+"lat": 43.345,
+"lon": 3.20692,
+"style": "monument",
+"mur": "#DDCEAE",
+"toit": "#B18B6C",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 14.2,
+"sol": 8.8,
+"toit_min": 23.0,
+"toit_max": 25.3,
+"annee": null
+},
+"batiments": [
+{
+"x": -719.62,
+"y": 91.93,
+"h": 14.2,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Arènes de Béziers",
+"famille": "fete",
+"type_osm": "stadium",
+"secteur": true,
+"lat": 43.34339,
+"lon": 3.22876,
+"style": "dessin",
+"mur": null,
+"toit": null,
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 684.81,
+"y": -1061.83,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Stade Nautique Léo Lagrange",
+"famille": "fete",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34363,
+"lon": 3.23,
+"style": "halle",
+"mur": "#D7D4CD",
+"toit": "#A7B6A9",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Sportif",
+"hauteur": 11.2,
+"sol": 61.3,
+"toit_min": null,
+"toit_max": 74.2,
+"annee": null
+},
+"batiments": [
+{
+"x": 707.55,
+"y": -1125.54,
+"h": 11.2,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Gymnase Lucie Aubrac",
+"famille": "fete",
+"type_osm": null,
+"secteur": true,
+"lat": 43.35118,
+"lon": 3.22266,
+"style": "halle",
+"mur": "#D1CFC8",
+"toit": "#8A9396",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Sportif",
+"hauteur": 10.8,
+"sol": 72.3,
+"toit_min": null,
+"toit_max": 83.7,
+"annee": null
+},
+"batiments": [
+{
+"x": -299.08,
+"y": -1286.72,
+"h": 10.8,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Halle aux sport du four à chaux",
+"famille": "fete",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34962,
+"lon": 3.21084,
+"style": "halle",
+"mur": "#D9D6CF",
+"toit": "#AAC39D",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Sportif",
+"hauteur": 9.5,
+"sol": 21.5,
+"toit_min": 31.1,
+"toit_max": 31.8,
+"annee": null
+},
+"batiments": [
+{
+"x": -849.27,
+"y": -487.12,
+"h": 9.5,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Palais des Congrès",
+"famille": "fete",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34257,
+"lon": 3.22031,
+"style": "verre",
+"mur": "#BDCBD0",
+"toit": "#878C8F",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 15.0,
+"sol": 46.9,
+"toit_min": 61.8,
+"toit_max": 62.5,
+"annee": null
+},
+"batiments": [
+{
+"x": 234.55,
+"y": -485.06,
+"h": 15.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Équipement sportif (sans nom dans OSM)",
+"famille": "fete",
+"type_osm": "grandstand",
+"secteur": true,
+"lat": 43.33103,
+"lon": 3.22469,
+"style": "halle",
+"mur": "#D6D3CD",
+"toit": "#C1C8B8",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Tribune",
+"usage": "Sportif",
+"hauteur": 7.1,
+"sol": 10.0,
+"toit_min": 17.1,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": 1380.69,
+"y": 173.21,
+"h": 7.1,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "L'usine à gaz",
+"famille": "fete",
+"type_osm": "entertainment",
+"secteur": true,
+"lat": 43.33597,
+"lon": 3.21264,
+"style": "halle",
+"mur": "#DAD7D0",
+"toit": "#7B6D6B",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 15.4,
+"sol": 10.8,
+"toit_min": 26.2,
+"toit_max": 32.8,
+"annee": null
+},
+"batiments": [
+{
+"x": 315.36,
+"y": 472.45,
+"h": 15.4,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Espace Perréal",
+"famille": "repere",
+"type_osm": "hospital",
+"secteur": true,
+"lat": 43.34575,
+"lon": 3.23183,
+"style": "moderne",
+"mur": "#E5E0D6",
+"toit": "#B67353",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 13.2,
+"sol": 63.3,
+"toit_min": 76.5,
+"toit_max": 78.4,
+"annee": null
+},
+"batiments": [
+{
+"x": 637.74,
+"y": -1216.64,
+"h": 7.4,
+"principal": false
+},
+{
+"x": 711.16,
+"y": -1314.62,
+"h": null,
+"principal": false
+},
+{
+"x": 690.72,
+"y": -1261.33,
+"h": null,
+"principal": false
+},
+{
+"x": 698.9,
+"y": -1290.93,
+"h": null,
+"principal": false
+},
+{
+"x": 677.56,
+"y": -1286.17,
+"h": null,
+"principal": false
+},
+{
+"x": 690.18,
+"y": -1304.11,
+"h": null,
+"principal": false
+},
+{
+"x": 604.51,
+"y": -1280.21,
+"h": 13.2,
+"principal": true
+},
+{
+"x": 609.29,
+"y": -1223.22,
+"h": 6.1,
+"principal": false
+},
+{
+"x": 716.22,
+"y": -1431.95,
+"h": null,
+"principal": false
+},
+{
+"x": 739.16,
+"y": -1451.61,
+"h": null,
+"principal": false
+},
+{
+"x": 733.02,
+"y": -1512.71,
+"h": null,
+"principal": false
+},
+{
+"x": 699.66,
+"y": -1508.74,
+"h": null,
+"principal": false
+},
+{
+"x": 697.64,
+"y": -1524.39,
+"h": null,
+"principal": false
+},
+{
+"x": 669.63,
+"y": -1520.0,
+"h": null,
+"principal": false
+},
+{
+"x": 723.28,
+"y": -1338.46,
+"h": null,
+"principal": false
+},
+{
+"x": 698.23,
+"y": -1404.26,
+"h": null,
+"principal": false
+},
+{
+"x": 630.0,
+"y": -1399.68,
+"h": null,
+"principal": false
+},
+{
+"x": 599.86,
+"y": -1488.55,
+"h": 7.8,
+"principal": false
+},
+{
+"x": 592.3,
+"y": -1327.11,
+"h": null,
+"principal": false
+},
+{
+"x": 611.92,
+"y": -1346.42,
+"h": null,
+"principal": false
+},
+{
+"x": 622.22,
+"y": -1372.19,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Clinique Champeau Méditerranée",
+"famille": "repere",
+"type_osm": "hospital",
+"secteur": true,
+"lat": 43.34574,
+"lon": 3.22741,
+"style": "moderne",
+"mur": "#F3EEE4",
+"toit": "#9F9C91",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 13.5,
+"sol": 67.8,
+"toit_min": null,
+"toit_max": 83.1,
+"annee": null
+},
+"batiments": [
+{
+"x": 431.76,
+"y": -1145.31,
+"h": null,
+"principal": false
+},
+{
+"x": 398.72,
+"y": -1118.36,
+"h": 13.5,
+"principal": true
+},
+{
+"x": 413.38,
+"y": -1150.06,
+"h": null,
+"principal": false
+},
+{
+"x": 397.05,
+"y": -1151.4,
+"h": null,
+"principal": false
+},
+{
+"x": 402.49,
+"y": -1164.51,
+"h": null,
+"principal": false
+},
+{
+"x": 371.23,
+"y": -1164.05,
+"h": null,
+"principal": false
+},
+{
+"x": 378.85,
+"y": -1113.03,
+"h": null,
+"principal": false
+},
+{
+"x": 373.45,
+"y": -1120.61,
+"h": 3.2,
+"principal": false
+},
+{
+"x": 353.25,
+"y": -1139.66,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Cité Judiciaire de Béziers",
+"famille": "repere",
+"type_osm": "civic",
+"secteur": true,
+"lat": 43.33616,
+"lon": 3.22693,
+"style": "moderne",
+"mur": "#EAE5DB",
+"toit": "#AAAAA2",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 15.3,
+"sol": 16.3,
+"toit_min": null,
+"toit_max": 32.2,
+"annee": null
+},
+"batiments": [
+{
+"x": 1105.44,
+"y": -374.54,
+"h": 15.3,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Clinique La Pergola",
+"famille": "repere",
+"type_osm": "hospital",
+"secteur": true,
+"lat": 43.35102,
+"lon": 3.23076,
+"style": "moderne",
+"mur": "#EBE6DC",
+"toit": "#8C8686",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 12.9,
+"sol": 82.4,
+"toit_min": 95.3,
+"toit_max": 95.6,
+"annee": null
+},
+"batiments": [
+{
+"x": 190.44,
+"y": -1755.76,
+"h": 12.9,
+"principal": true
+},
+{
+"x": 174.87,
+"y": -1769.74,
+"h": null,
+"principal": false
+},
+{
+"x": 161.62,
+"y": -1769.47,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Ancien Palais de Justice",
+"famille": "repere",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34116,
+"lon": 3.21037,
+"style": "monument",
+"mur": "#E0D1B1",
+"toit": "#D38A44",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 20.8,
+"sol": 60.9,
+"toit_min": 81.8,
+"toit_max": 83.0,
+"annee": null
+},
+"batiments": [
+{
+"x": -232.3,
+"y": 204.62,
+"h": 20.8,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Gare de Béziers",
+"famille": "repere",
+"type_osm": "train_station",
+"secteur": true,
+"lat": 43.33629,
+"lon": 3.2189,
+"style": "dessin",
+"mur": null,
+"toit": null,
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 661.18,
+"y": 79.88,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Béziers Principal",
+"famille": "repere",
+"type_osm": "post_office",
+"secteur": true,
+"lat": 43.34897,
+"lon": 3.22128,
+"style": "moderne",
+"mur": "#F0EBE1",
+"toit": "#908E89",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 14.4,
+"sol": 66.5,
+"toit_min": 80.9,
+"toit_max": 82.7,
+"annee": null
+},
+"batiments": [
+{
+"x": -206.1,
+"y": -1044.9,
+"h": 14.4,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Conseil Départemental Antenne Sociale de Béziers",
+"famille": "repere",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34706,
+"lon": 3.21672,
+"style": "moderne",
+"mur": "#E5E1D7",
+"toit": "#D26F3E",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 13.2,
+"sol": 62.8,
+"toit_min": null,
+"toit_max": 80.2,
+"annee": null
+},
+"batiments": [
+{
+"x": -299.87,
+"y": -642.44,
+"h": 13.2,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Sous-Préfecture de Béziers",
+"famille": "repere",
+"type_osm": "government",
+"secteur": true,
+"lat": 43.34588,
+"lon": 3.21767,
+"style": "monument",
+"mur": "#EBDBB9",
+"toit": "#868681",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 12.0,
+"sol": 59.8,
+"toit_min": 71.8,
+"toit_max": 74.3,
+"annee": null
+},
+"batiments": [
+{
+"x": -156.96,
+"y": -610.37,
+"h": 12.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "CPAM de l'Hérault",
+"famille": "repere",
+"type_osm": "commercial",
+"secteur": true,
+"lat": 43.3368,
+"lon": 3.22455,
+"style": "moderne",
+"mur": "#F1ECE2",
+"toit": "#A1A198",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 18.1,
+"sol": 26.9,
+"toit_min": null,
+"toit_max": 46.2,
+"annee": null
+},
+"batiments": [
+{
+"x": 931.73,
+"y": -276.2,
+"h": 18.1,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Gare SNCF de Béziers Bat Annexe",
+"famille": "repere",
+"type_osm": "train_station",
+"secteur": true,
+"lat": 43.33619,
+"lon": 3.22005,
+"style": "moderne",
+"mur": "#E6E1D7",
+"toit": "#817C75",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 722.28,
+"y": 30.04,
+"h": 7.8,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Police nationale",
+"famille": "repere",
+"type_osm": "civic",
+"secteur": true,
+"lat": 43.34552,
+"lon": 3.21713,
+"style": "moderne",
+"mur": "#E7E2D9",
+"toit": "#B1B9B6",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 9.1,
+"sol": 61.5,
+"toit_min": null,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": -161.59,
+"y": -548.36,
+"h": 9.1,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "La Prison",
+"famille": "repere",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34128,
+"lon": 3.20933,
+"style": "monument",
+"mur": "#E6D7B5",
+"toit": "#C29C77",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 16.9,
+"sol": 56.5,
+"toit_min": 73.4,
+"toit_max": 78.6,
+"annee": null
+},
+"batiments": [
+{
+"x": -286.93,
+"y": 245.02,
+"h": 16.9,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Béziers Faubourg du Pont",
+"famille": "repere",
+"type_osm": "post_office",
+"secteur": true,
+"lat": 43.34511,
+"lon": 3.21689,
+"style": "moderne",
+"mur": "#F1EBE1",
+"toit": "#D2653E",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 17.1,
+"sol": 60.6,
+"toit_min": 77.8,
+"toit_max": 79.9,
+"annee": 1991
+},
+"batiments": [
+{
+"x": -151.79,
+"y": -491.38,
+"h": 17.1,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Chambre de Commerce et d'Industrie Centre formalite Entre",
+"famille": "repere",
+"type_osm": "government_office",
+"secteur": true,
+"lat": 43.34309,
+"lon": 3.21602,
+"style": "monument",
+"mur": "#E4D5B3",
+"toit": "#D26040",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 19.0,
+"sol": 60.0,
+"toit_min": 79.0,
+"toit_max": 82.5,
+"annee": null
+},
+"batiments": [
+{
+"x": -46.14,
+"y": -283.49,
+"h": 19.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "CPAM",
+"famille": "repere",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34259,
+"lon": 3.22472,
+"style": "moderne",
+"mur": "#E8E3D9",
+"toit": "#CF703C",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 12.1,
+"sol": 47.5,
+"toit_min": 59.6,
+"toit_max": 60.9,
+"annee": 1996
+},
+"batiments": [
+{
+"x": 487.85,
+"y": -737.26,
+"h": 12.1,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Bâtiment public (sans nom dans OSM)",
+"famille": "repere",
+"type_osm": "civic",
+"secteur": true,
+"lat": 43.35201,
+"lon": 3.21767,
+"style": "moderne",
+"mur": "#EAE5DB",
+"toit": "#8E8B89",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -649.37,
+"y": -1070.6,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Maison de quartier Martin Luther King",
+"famille": "repere",
+"type_osm": "civic",
+"secteur": true,
+"lat": 43.33843,
+"lon": 3.21012,
+"style": "moderne",
+"mur": "#E9E4DA",
+"toit": "#CF7F34",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -17.67,
+"y": 419.71,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Béziers Citadelle",
+"famille": "repere",
+"type_osm": "post_office",
+"secteur": true,
+"lat": 43.34181,
+"lon": 3.21585,
+"style": "moderne",
+"mur": "#F3EDE3",
+"toit": "#959A99",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 44.23,
+"y": -168.39,
+"h": 2.8,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Antenne sociale Lorraine Conseil Départemental",
+"famille": "repere",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34664,
+"lon": 3.22114,
+"style": "moderne",
+"mur": "#F3EEE3",
+"toit": "#D07238",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -32.12,
+"y": -850.31,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Maison Natale de Jean Moulin",
+"famille": "repere",
+"type_osm": null,
+"secteur": true,
+"lat": 43.3471,
+"lon": 3.22113,
+"style": "generique",
+"mur": null,
+"toit": "#D37E41",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Résidentiel",
+"hauteur": 18.3,
+"sol": 60.9,
+"toit_min": 79.2,
+"toit_max": 81.2,
+"annee": 1900
+},
+"batiments": [
+{
+"x": -70.64,
+"y": -884.82,
+"h": 18.3,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Gare de Cars Bus Occitan",
+"famille": "repere",
+"type_osm": null,
+"secteur": true,
+"lat": 43.34535,
+"lon": 3.21746,
+"style": "moderne",
+"mur": "#E5E0D7",
+"toit": "#B6B6AF",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -143.06,
+"y": -537.96,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Lycée professionnel Jean Mermoz",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34908,
+"lon": 3.23391,
+"style": "moderne",
+"mur": "#EDE8DE",
+"toit": "#9B9D97",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 5.9,
+"sol": 70.2,
+"toit_min": 76.1,
+"toit_max": 76.7,
+"annee": null
+},
+"batiments": [
+{
+"x": 537.37,
+"y": -1721.75,
+"h": null,
+"principal": false
+},
+{
+"x": 494.68,
+"y": -1751.62,
+"h": null,
+"principal": false
+},
+{
+"x": 569.35,
+"y": -1715.42,
+"h": 5.3,
+"principal": false
+},
+{
+"x": 532.24,
+"y": -1793.41,
+"h": 5.4,
+"principal": false
+},
+{
+"x": 513.2,
+"y": -1831.45,
+"h": null,
+"principal": false
+},
+{
+"x": 456.92,
+"y": -1731.22,
+"h": null,
+"principal": false
+},
+{
+"x": 498.98,
+"y": -1802.05,
+"h": null,
+"principal": false
+},
+{
+"x": 441.78,
+"y": -1755.17,
+"h": 5.7,
+"principal": false
+},
+{
+"x": 429.05,
+"y": -1750.27,
+"h": null,
+"principal": false
+},
+{
+"x": 435.09,
+"y": -1783.04,
+"h": null,
+"principal": false
+},
+{
+"x": 472.61,
+"y": -1801.17,
+"h": 5.9,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Lycée professionnel privé le Sacré-Cœur",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.3477,
+"lon": 3.21304,
+"style": "moderne",
+"mur": "#EDE8DE",
+"toit": "#D06635",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 13.6,
+"sol": 64.2,
+"toit_min": 77.8,
+"toit_max": 81.3,
+"annee": 1997
+},
+"batiments": [
+{
+"x": -542.39,
+"y": -467.17,
+"h": null,
+"principal": false
+},
+{
+"x": -635.78,
+"y": -363.62,
+"h": null,
+"principal": false
+},
+{
+"x": -600.78,
+"y": -406.59,
+"h": null,
+"principal": false
+},
+{
+"x": -539.85,
+"y": -528.97,
+"h": null,
+"principal": false
+},
+{
+"x": -550.0,
+"y": -547.13,
+"h": 13.6,
+"principal": true
+},
+{
+"x": -561.66,
+"y": -564.87,
+"h": null,
+"principal": false
+},
+{
+"x": -554.52,
+"y": -465.67,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Lycée général et technologique La Trinité",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.3463,
+"lon": 3.21983,
+"style": "ecole",
+"mur": "#E1D2B6",
+"toit": "#D47B47",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 17.0,
+"sol": 60.4,
+"toit_min": 77.4,
+"toit_max": 78.9,
+"annee": null
+},
+"batiments": [
+{
+"x": -50.54,
+"y": -690.68,
+"h": null,
+"principal": false
+},
+{
+"x": -42.09,
+"y": -734.79,
+"h": null,
+"principal": false
+},
+{
+"x": -49.19,
+"y": -732.84,
+"h": null,
+"principal": false
+},
+{
+"x": -85.08,
+"y": -711.03,
+"h": 8.2,
+"principal": false
+},
+{
+"x": -96.51,
+"y": -716.17,
+"h": null,
+"principal": false
+},
+{
+"x": -89.58,
+"y": -730.3,
+"h": null,
+"principal": false
+},
+{
+"x": -86.21,
+"y": -743.99,
+"h": 4.4,
+"principal": false
+},
+{
+"x": -88.66,
+"y": -750.45,
+"h": null,
+"principal": false
+},
+{
+"x": -102.3,
+"y": -747.6,
+"h": null,
+"principal": false
+},
+{
+"x": -83.26,
+"y": -771.96,
+"h": null,
+"principal": false
+},
+{
+"x": -114.01,
+"y": -741.68,
+"h": null,
+"principal": false
+},
+{
+"x": -32.97,
+"y": -768.15,
+"h": null,
+"principal": false
+},
+{
+"x": -59.68,
+"y": -784.9,
+"h": null,
+"principal": false
+},
+{
+"x": -109.66,
+"y": -722.1,
+"h": null,
+"principal": false
+},
+{
+"x": -119.92,
+"y": -726.07,
+"h": null,
+"principal": false
+},
+{
+"x": -124.98,
+"y": -741.65,
+"h": null,
+"principal": false
+},
+{
+"x": -98.79,
+"y": -764.24,
+"h": null,
+"principal": false
+},
+{
+"x": -109.81,
+"y": -757.29,
+"h": 17.0,
+"principal": true
+},
+{
+"x": -123.64,
+"y": -746.27,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Collège La Dullague",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34386,
+"lon": 3.23331,
+"style": "moderne",
+"mur": "#E7E3D9",
+"toit": "#9F9075",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 8.2,
+"sol": 55.5,
+"toit_min": 63.7,
+"toit_max": 64.8,
+"annee": null
+},
+"batiments": [
+{
+"x": 909.89,
+"y": -1303.33,
+"h": null,
+"principal": false
+},
+{
+"x": 899.89,
+"y": -1311.94,
+"h": null,
+"principal": false
+},
+{
+"x": 898.39,
+"y": -1342.65,
+"h": null,
+"principal": false
+},
+{
+"x": 868.89,
+"y": -1322.69,
+"h": null,
+"principal": false
+},
+{
+"x": 899.06,
+"y": -1355.37,
+"h": 8.2,
+"principal": true
+},
+{
+"x": 881.72,
+"y": -1338.02,
+"h": null,
+"principal": false
+},
+{
+"x": 876.58,
+"y": -1357.12,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Lycée général et technologique Henri IV",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34346,
+"lon": 3.20993,
+"style": "monument",
+"mur": "#D3BE96",
+"toit": "#D79B77",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 22.7,
+"sol": 58.8,
+"toit_min": 81.5,
+"toit_max": 83.6,
+"annee": null
+},
+"batiments": [
+{
+"x": -390.5,
+"y": -5.91,
+"h": 22.7,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Collège Lucie Aubrac",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.35214,
+"lon": 3.22215,
+"style": "moderne",
+"mur": "#ECE7DD",
+"toit": "#84827D",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 10.9,
+"sol": 73.6,
+"toit_min": 84.5,
+"toit_max": 86.1,
+"annee": null
+},
+"batiments": [
+{
+"x": -401.11,
+"y": -1303.69,
+"h": null,
+"principal": false
+},
+{
+"x": -413.1,
+"y": -1347.84,
+"h": 10.9,
+"principal": true
+},
+{
+"x": -355.74,
+"y": -1354.38,
+"h": 5.0,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Institut Universitaire de Technologie de Béziers",
+"famille": "savoir",
+"type_osm": "university",
+"secteur": true,
+"lat": 43.34666,
+"lon": 3.22233,
+"style": "moderne",
+"mur": "#E8E3D9",
+"toit": "#858885",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 16.5,
+"sol": 56.4,
+"toit_min": null,
+"toit_max": null,
+"annee": null
+},
+"batiments": [
+{
+"x": 37.07,
+"y": -923.09,
+"h": 16.5,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Médiathèque André Malraux",
+"famille": "savoir",
+"type_osm": "library",
+"secteur": true,
+"lat": 43.34796,
+"lon": 3.22352,
+"style": "verre",
+"mur": "#C9D3D6",
+"toit": "#9EA29E",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": "photo",
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Commercial et services",
+"hauteur": 19.3,
+"sol": 60.2,
+"toit_min": null,
+"toit_max": 79.9,
+"annee": 2008
+},
+"batiments": [
+{
+"x": 1.24,
+"y": -1086.02,
+"h": 19.3,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Université Paul Valéry Centre universitaire Du Guesclin",
+"famille": "savoir",
+"type_osm": "college",
+"secteur": true,
+"lat": 43.34847,
+"lon": 3.22461,
+"style": "ecole",
+"mur": "#EDDEC0",
+"toit": "#C4CDC9",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 13.2,
+"sol": 62.1,
+"toit_min": 75.3,
+"toit_max": 76.4,
+"annee": null
+},
+"batiments": [
+{
+"x": -4.19,
+"y": -1187.39,
+"h": null,
+"principal": false
+},
+{
+"x": 29.23,
+"y": -1223.93,
+"h": 13.2,
+"principal": true
+},
+{
+"x": 8.01,
+"y": -1232.9,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Collège Paul Riquet",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.3452,
+"lon": 3.21892,
+"style": "ecole",
+"mur": "#E3D4B8",
+"toit": "#BC7453",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 21.0,
+"sol": 53.3,
+"toit_min": 74.3,
+"toit_max": 75.8,
+"annee": null
+},
+"batiments": [
+{
+"x": -17.06,
+"y": -630.65,
+"h": 21.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École (sans nom dans OSM)",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": true,
+"lat": 43.33734,
+"lon": 3.22757,
+"style": "ecole",
+"mur": "#EBDCBE",
+"toit": "#898A8A",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 8.2,
+"sol": 24.0,
+"toit_min": 32.2,
+"toit_max": 32.4,
+"annee": null
+},
+"batiments": [
+{
+"x": 1087.09,
+"y": -490.67,
+"h": 8.2,
+"principal": true
+},
+{
+"x": 1036.51,
+"y": -480.91,
+"h": null,
+"principal": false
+},
+{
+"x": 1002.76,
+"y": -480.31,
+"h": null,
+"principal": false
+},
+{
+"x": 1009.14,
+"y": -509.99,
+"h": 4.9,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Campus du Port Neuf",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.33461,
+"lon": 3.21972,
+"style": "moderne",
+"mur": "#EFEAE0",
+"toit": "#ADAB9B",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": {
+"nature": "Indifférenciée",
+"usage": "Indifférencié",
+"hauteur": 11.5,
+"sol": 12.0,
+"toit_min": null,
+"toit_max": 39.1,
+"annee": null
+},
+"batiments": [
+{
+"x": 813.95,
+"y": 172.77,
+"h": 11.5,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École primaire Riquet-Renan",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34255,
+"lon": 3.22291,
+"style": "ecole",
+"mur": "#E4D5B9",
+"toit": "#BED5DB",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 412.78,
+"y": -622.95,
+"h": null,
+"principal": false
+},
+{
+"x": 376.2,
+"y": -623.12,
+"h": null,
+"principal": true
+},
+{
+"x": 383.17,
+"y": -632.75,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École élémentaire Gaveau-Macé",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.33876,
+"lon": 3.21351,
+"style": "ecole",
+"mur": "#E2D3B7",
+"toit": "#D07A36",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 183.33,
+"y": 205.42,
+"h": null,
+"principal": false
+},
+{
+"x": 179.92,
+"y": 225.72,
+"h": null,
+"principal": false
+},
+{
+"x": 111.77,
+"y": 185.97,
+"h": null,
+"principal": true
+},
+{
+"x": 163.05,
+"y": 187.55,
+"h": null,
+"principal": false
+},
+{
+"x": 138.92,
+"y": 173.04,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École maternelle Cordier",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34699,
+"lon": 3.22339,
+"style": "moderne",
+"mur": "#EEE9DF",
+"toit": "#868680",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 77.51,
+"y": -1012.95,
+"h": null,
+"principal": false
+},
+{
+"x": 71.82,
+"y": -989.9,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École élémentaire Cordier",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34732,
+"lon": 3.22384,
+"style": "ecole",
+"mur": "#E6D7BA",
+"toit": "#8A8580",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 62.69,
+"y": -1045.98,
+"h": null,
+"principal": true
+},
+{
+"x": 62.76,
+"y": -1073.73,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Collège Sainte-Madeleine",
+"famille": "savoir",
+"type_osm": "elementary_school",
+"secteur": true,
+"lat": 43.34474,
+"lon": 3.21177,
+"style": "ecole",
+"mur": "#DFD1B5",
+"toit": "#B07766",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -407.78,
+"y": -177.07,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École primaire Pintat Les Oiseaux",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.35099,
+"lon": 3.20963,
+"style": "ecole",
+"mur": "#E4D5B8",
+"toit": "#A18A7B",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -1030.46,
+"y": -526.57,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École primaire Notre-Dame - Saint-Pierre",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34106,
+"lon": 3.22564,
+"style": "ecole",
+"mur": "#E2D3B7",
+"toit": "#9C7463",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 681.08,
+"y": -689.21,
+"h": null,
+"principal": true
+},
+{
+"x": 652.83,
+"y": -648.76,
+"h": null,
+"principal": false
+},
+{
+"x": 632.33,
+"y": -684.72,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École (sans nom dans OSM)",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": true,
+"lat": 43.33956,
+"lon": 3.22991,
+"style": "ecole",
+"mur": "#EBDCBE",
+"toit": "#7C7E75",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 1002.2,
+"y": -784.06,
+"h": null,
+"principal": false
+},
+{
+"x": 995.32,
+"y": -807.2,
+"h": null,
+"principal": false
+},
+{
+"x": 1024.75,
+"y": -793.79,
+"h": 8.2,
+"principal": false
+},
+{
+"x": 1024.36,
+"y": -823.26,
+"h": null,
+"principal": true
+},
+{
+"x": 1002.7,
+"y": -820.99,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École élémentaire Casimir Péret",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34446,
+"lon": 3.23337,
+"style": "ecole",
+"mur": "#DFD1B5",
+"toit": "#D1773B",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 829.22,
+"y": -1388.57,
+"h": null,
+"principal": true
+},
+{
+"x": 870.77,
+"y": -1411.36,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École Maternelle Paul Balmigère",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.3505,
+"lon": 3.22418,
+"style": "moderne",
+"mur": "#F0EBE1",
+"toit": "#7E7B83",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -165.17,
+"y": -1320.55,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Ecloe élémentaire Pellisson A. Comte",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.35168,
+"lon": 3.21646,
+"style": "ecole",
+"mur": "#E8D9BC",
+"toit": "#D06438",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -699.71,
+"y": -967.4,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École élémentaire Pellisson Barbeyrac",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.35128,
+"lon": 3.21632,
+"style": "ecole",
+"mur": "#ECDCBF",
+"toit": "#A86850",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -652.77,
+"y": -933.97,
+"h": null,
+"principal": false
+},
+{
+"x": -680.99,
+"y": -922.01,
+"h": null,
+"principal": false
+},
+{
+"x": -664.76,
+"y": -953.41,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École (sans nom dans OSM)",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34408,
+"lon": 3.21001,
+"style": "ecole",
+"mur": "#EBDCBE",
+"toit": "#D16C3B",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -474.05,
+"y": -3.36,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École Lakanal",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34615,
+"lon": 3.21218,
+"style": "ecole",
+"mur": "#E5D6BA",
+"toit": "#CD6B30",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -513.08,
+"y": -290.84,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "School Sévigné",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34924,
+"lon": 3.21922,
+"style": "ecole",
+"mur": "#E5D6B9",
+"toit": "#CC5430",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -351.92,
+"y": -932.07,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École maternelle les Oiseaux",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.3511,
+"lon": 3.20896,
+"style": "moderne",
+"mur": "#EEE9DF",
+"toit": "#A78D79",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -1084.61,
+"y": -509.95,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Ecole Occitane Calandréta l'Ametlier",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34964,
+"lon": 3.21956,
+"style": "ecole",
+"mur": "#EEDEC1",
+"toit": "#D27540",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -358.7,
+"y": -995.98,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École maternelle Riquet-Renan",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34223,
+"lon": 3.22329,
+"style": "moderne",
+"mur": "#E7E2D8",
+"toit": "#D06D37",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 444.85,
+"y": -631.87,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École maternelle Pellisson",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.35113,
+"lon": 3.21677,
+"style": "moderne",
+"mur": "#EDE8DE",
+"toit": "#D57B4C",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -638.19,
+"y": -962.78,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École Calandréta Los Fabreguiers",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.33959,
+"lon": 3.21736,
+"style": "ecole",
+"mur": "#E8D9BC",
+"toit": "#D2663D",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 311.06,
+"y": -90.25,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École élémentaire Roland",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.3458,
+"lon": 3.21478,
+"style": "ecole",
+"mur": "#E1D2B6",
+"toit": "#D88D58",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -332.28,
+"y": -418.95,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Lo Cirdòc - Mediatèca occitana",
+"famille": "savoir",
+"type_osm": "library",
+"secteur": true,
+"lat": 43.34721,
+"lon": 3.22308,
+"style": "monument",
+"mur": "#E4D5B4",
+"toit": "#A2937E",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 32.32,
+"y": -1002.16,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École élémentaire Mairan",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.34412,
+"lon": 3.21498,
+"style": "ecole",
+"mur": "#E8D9BC",
+"toit": "#D77C53",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -179.68,
+"y": -312.27,
+"h": null,
+"principal": false
+},
+{
+"x": -194.79,
+"y": -293.26,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Nursery School Carpentier",
+"famille": "savoir",
+"type_osm": "kindergarten",
+"secteur": true,
+"lat": 43.34949,
+"lon": 3.21923,
+"style": "moderne",
+"mur": "#E6E2D8",
+"toit": "#D47446",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -360.12,
+"y": -966.26,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Nursery School Carnot",
+"famille": "savoir",
+"type_osm": "preschool",
+"secteur": true,
+"lat": 43.33853,
+"lon": 3.2142,
+"style": "moderne",
+"mur": "#F0EBE1",
+"toit": "#D27240",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 199.66,
+"y": 182.37,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École Maternelle Paul Bert",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": true,
+"lat": 43.3421,
+"lon": 3.22304,
+"style": "moderne",
+"mur": "#EAE5DB",
+"toit": "#D06C37",
+"releve": {
+"toit": "orthophoto IGN",
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 434.68,
+"y": -598.88,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Conservatoire de musique",
+"famille": "art",
+"type_osm": "education",
+"secteur": false,
+"lat": 43.33436,
+"lon": 3.2575,
+"style": "monument",
+"mur": "#E7D7B6",
+"toit": "#B6684C",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 3010.36,
+"y": -1969.53,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Sortie Ouest",
+"famille": "art",
+"type_osm": "music_venue",
+"secteur": false,
+"lat": 43.31136,
+"lon": 3.22616,
+"style": "monument",
+"mur": "#E3D4B3",
+"toit": "#BC6B4F",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 3014.6,
+"y": 1620.83,
+"h": 4.9,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Centre commercial Montimaran",
+"famille": "commerce",
+"type_osm": "retail",
+"secteur": false,
+"lat": 43.34156,
+"lon": 3.26134,
+"style": "moderne",
+"mur": "#E8E3D9",
+"toit": "#C7C2B7",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 2647.93,
+"y": -2755.83,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Halles de la Méditerranée",
+"famille": "commerce",
+"type_osm": "retail",
+"secteur": false,
+"lat": 43.33695,
+"lon": 3.2543,
+"style": "moderne",
+"mur": "#EEE9DF",
+"toit": "#C1BCB2",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 2624.48,
+"y": -1990.06,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Église Notre-Dame-de-la-Réconciliation",
+"famille": "culte",
+"type_osm": "church",
+"secteur": false,
+"lat": 43.33724,
+"lon": 3.2507,
+"style": "eglise",
+"mur": "#DDCCA7",
+"toit": "#B3654B",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2400.09,
+"y": -1808.21,
+"h": 5.9,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Église évangélique de Pentecôte",
+"famille": "culte",
+"type_osm": "church",
+"secteur": false,
+"lat": 43.3419,
+"lon": 3.25565,
+"style": "eglise",
+"mur": "#DCCCA7",
+"toit": "#B4654B",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2310.91,
+"y": -2449.61,
+"h": 4.8,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Église Sainte-Thérèse",
+"famille": "culte",
+"type_osm": "church",
+"secteur": false,
+"lat": 43.34785,
+"lon": 3.23894,
+"style": "eglise",
+"mur": "#D0C19E",
+"toit": "#B5664C",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 893.24,
+"y": -1965.04,
+"h": 5.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Mosquée Errahma",
+"famille": "culte",
+"type_osm": "mosque",
+"secteur": false,
+"lat": 43.34189,
+"lon": 3.25614,
+"style": "moderne",
+"mur": "#E6E1D7",
+"toit": "#C5C0B5",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 2341.89,
+"y": -2483.09,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Église du Curé d'Ars",
+"famille": "culte",
+"type_osm": "church",
+"secteur": false,
+"lat": 43.3565,
+"lon": 3.22856,
+"style": "eglise",
+"mur": "#CFBF9C",
+"toit": "#AE6249",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -380.19,
+"y": -2046.91,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Église Saint-Félix",
+"famille": "culte",
+"type_osm": "church",
+"secteur": false,
+"lat": 43.3076,
+"lon": 3.20809,
+"style": "eglise",
+"mur": "#DACAA5",
+"toit": "#AE6249",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2272.94,
+"y": 2949.84,
+"h": 6.3,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Saint-Jean des Anneaux",
+"famille": "culte",
+"type_osm": "chapel",
+"secteur": false,
+"lat": 43.34039,
+"lon": 3.2582,
+"style": "eglise",
+"mur": "#D8C8A4",
+"toit": "#BA684D",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2578.99,
+"y": -2482.66,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Château d'eau",
+"famille": "eau",
+"type_osm": "service",
+"secteur": false,
+"lat": 43.36316,
+"lon": 3.22922,
+"style": "monument",
+"mur": "#E1D2B2",
+"toit": "#BD6C4F",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -860.25,
+"y": -2603.46,
+"h": 34.0,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Stade Raoul Barrière",
+"famille": "fete",
+"type_osm": "stadium",
+"secteur": false,
+"lat": 43.33472,
+"lon": 3.26599,
+"style": "halle",
+"mur": "#DDDAD3",
+"toit": "#AEACA7",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 3531.47,
+"y": -2501.11,
+"h": null,
+"principal": false
+},
+{
+"x": 3402.16,
+"y": -2471.72,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Palais des Sports",
+"famille": "fete",
+"type_osm": null,
+"secteur": false,
+"lat": 43.36288,
+"lon": 3.24983,
+"style": "halle",
+"mur": "#DDDAD3",
+"toit": "#B4B2AD",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 357.95,
+"y": -3744.1,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Équipement sportif (sans nom dans OSM)",
+"famille": "fete",
+"type_osm": "entertainment",
+"secteur": false,
+"lat": 43.30681,
+"lon": 3.20612,
+"style": "halle",
+"mur": "#D6D3CD",
+"toit": "#ACAAA5",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 2219.16,
+"y": 3132.15,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Boulodrome Pierre de Coubertin",
+"famille": "fete",
+"type_osm": null,
+"secteur": false,
+"lat": 43.33852,
+"lon": 3.19067,
+"style": "halle",
+"mur": "#D4D1CA",
+"toit": "#B0AEA9",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -1141.96,
+"y": 1529.46,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Zinga Zanga",
+"famille": "fete",
+"type_osm": "entertainment",
+"secteur": false,
+"lat": 43.3292,
+"lon": 3.19054,
+"style": "halle",
+"mur": "#DEDBD4",
+"toit": "#B0AEA8",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -418.65,
+"y": 2265.6,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Amphithéatre Claude Nougaro",
+"famille": "fete",
+"type_osm": "entertainment",
+"secteur": false,
+"lat": 43.30616,
+"lon": 3.20678,
+"style": "halle",
+"mur": "#D5D2CB",
+"toit": "#B2B0AA",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 2313.33,
+"y": 3140.1,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Gymnase de La Présidente",
+"famille": "fete",
+"type_osm": null,
+"secteur": false,
+"lat": 43.33739,
+"lon": 3.19476,
+"style": "halle",
+"mur": "#DBD8D1",
+"toit": "#AEACA7",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -811.53,
+"y": 1370.88,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Stade de la Gayonne",
+"famille": "fete",
+"type_osm": null,
+"secteur": false,
+"lat": 43.33249,
+"lon": 3.25847,
+"style": "halle",
+"mur": "#D7D4CD",
+"toit": "#B3B1AC",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 3211.48,
+"y": -1879.94,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Centre hospitalier Montimaran",
+"famille": "repere",
+"type_osm": "hospital",
+"secteur": false,
+"lat": 43.34009,
+"lon": 3.25466,
+"style": "moderne",
+"mur": "#E7E2D9",
+"toit": "#C2BDB3",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 2562.21,
+"y": -2139.69,
+"h": null,
+"principal": false
+},
+{
+"x": 2562.71,
+"y": -2160.83,
+"h": null,
+"principal": false
+},
+{
+"x": 2563.19,
+"y": -2182.1,
+"h": null,
+"principal": false
+},
+{
+"x": 2396.23,
+"y": -2168.39,
+"h": null,
+"principal": false
+},
+{
+"x": 2383.26,
+"y": -2172.78,
+"h": null,
+"principal": false
+},
+{
+"x": 2381.94,
+"y": -2181.31,
+"h": null,
+"principal": false
+},
+{
+"x": 2372.75,
+"y": -2182.13,
+"h": null,
+"principal": false
+},
+{
+"x": 2437.32,
+"y": -2304.08,
+"h": null,
+"principal": false
+},
+{
+"x": 2367.39,
+"y": -2245.89,
+"h": null,
+"principal": false
+},
+{
+"x": 2377.98,
+"y": -2264.61,
+"h": 14.6,
+"principal": true
+},
+{
+"x": 2324.84,
+"y": -2275.73,
+"h": null,
+"principal": false
+},
+{
+"x": 2355.52,
+"y": -2358.18,
+"h": 7.7,
+"principal": false
+},
+{
+"x": 2361.1,
+"y": -2380.18,
+"h": null,
+"principal": false
+},
+{
+"x": 2269.58,
+"y": -2419.38,
+"h": null,
+"principal": false
+},
+{
+"x": 2220.62,
+"y": -2361.98,
+"h": 5.0,
+"principal": false
+},
+{
+"x": 2187.77,
+"y": -2364.48,
+"h": null,
+"principal": false
+},
+{
+"x": 2226.56,
+"y": -2415.46,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Centre psychothérapique Camille Claudel",
+"famille": "repere",
+"type_osm": "hospital",
+"secteur": false,
+"lat": 43.34398,
+"lon": 3.24082,
+"style": "moderne",
+"mur": "#ECE7DD",
+"toit": "#C6C1B7",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 1292.12,
+"y": -1775.0,
+"h": null,
+"principal": true
+},
+{
+"x": 1263.27,
+"y": -1792.75,
+"h": null,
+"principal": false
+},
+{
+"x": 1250.69,
+"y": -1786.43,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Bâtiment public (sans nom dans OSM)",
+"famille": "repere",
+"type_osm": "government",
+"secteur": false,
+"lat": 43.35439,
+"lon": 3.22142,
+"style": "moderne",
+"mur": "#EAE5DB",
+"toit": "#C1BCB2",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -628.06,
+"y": -1463.77,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Centre social de la CAF",
+"famille": "repere",
+"type_osm": null,
+"secteur": false,
+"lat": 43.34559,
+"lon": 3.23769,
+"style": "moderne",
+"mur": "#EEE9DF",
+"toit": "#C0BBB1",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 991.61,
+"y": -1710.16,
+"h": 5.5,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Bâtiment public (sans nom dans OSM)",
+"famille": "repere",
+"type_osm": "civic",
+"secteur": false,
+"lat": 43.3462,
+"lon": 3.23654,
+"style": "moderne",
+"mur": "#EAE5DB",
+"toit": "#C1BCB2",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 875.44,
+"y": -1688.13,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Centre des Finances Publiques",
+"famille": "repere",
+"type_osm": "civic",
+"secteur": false,
+"lat": 43.34654,
+"lon": 3.23626,
+"style": "moderne",
+"mur": "#E5E0D6",
+"toit": "#C0BBB1",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 841.81,
+"y": -1706.41,
+"h": 7.6,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Direction Territoriale Piémont Biterrois",
+"famille": "repere",
+"type_osm": "civic",
+"secteur": false,
+"lat": 43.35432,
+"lon": 3.22199,
+"style": "moderne",
+"mur": "#F2EDE3",
+"toit": "#C6C1B7",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -586.29,
+"y": -1498.82,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Conseil départemental de l'Hérault",
+"famille": "repere",
+"type_osm": "civic",
+"secteur": false,
+"lat": 43.35425,
+"lon": 3.2214,
+"style": "moderne",
+"mur": "#E8E3D9",
+"toit": "#C6C1B7",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": -612.63,
+"y": -1460.13,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Commissariat de Police de Béziers",
+"famille": "repere",
+"type_osm": "police_station",
+"secteur": false,
+"lat": 43.3353,
+"lon": 3.25247,
+"style": "moderne",
+"mur": "#F2ECE2",
+"toit": "#C4BFB5",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 2648.22,
+"y": -1756.57,
+"h": 7.6,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Espace Hervé Di Rosa",
+"famille": "repere",
+"type_osm": "civic",
+"secteur": false,
+"lat": 43.3072,
+"lon": 3.20787,
+"style": "moderne",
+"mur": "#E4DFD6",
+"toit": "#C7C2B8",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 2291.64,
+"y": 2993.84,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Lycée Jean Moulin",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": false,
+"lat": 43.34131,
+"lon": 3.2352,
+"style": "ecole",
+"mur": "#E3D4B8",
+"toit": "#BE6E4E",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 1316.16,
+"y": -1109.44,
+"h": 8.0,
+"principal": false
+},
+{
+"x": 1212.11,
+"y": -1131.74,
+"h": 4.8,
+"principal": false
+},
+{
+"x": 1336.4,
+"y": -1151.25,
+"h": null,
+"principal": false
+},
+{
+"x": 1281.7,
+"y": -1151.91,
+"h": 5.8,
+"principal": false
+},
+{
+"x": 1238.38,
+"y": -1187.56,
+"h": null,
+"principal": false
+},
+{
+"x": 1265.34,
+"y": -1258.15,
+"h": 7.4,
+"principal": false
+},
+{
+"x": 1206.47,
+"y": -1318.75,
+"h": null,
+"principal": false
+},
+{
+"x": 1276.13,
+"y": -1382.47,
+"h": 8.0,
+"principal": false
+},
+{
+"x": 1058.66,
+"y": -1110.58,
+"h": null,
+"principal": false
+},
+{
+"x": 1097.16,
+"y": -1153.14,
+"h": null,
+"principal": false
+},
+{
+"x": 1032.57,
+"y": -1118.58,
+"h": null,
+"principal": false
+},
+{
+"x": 1063.63,
+"y": -1151.98,
+"h": 8.7,
+"principal": false
+},
+{
+"x": 1054.08,
+"y": -1186.84,
+"h": null,
+"principal": false
+},
+{
+"x": 1009.17,
+"y": -1194.31,
+"h": 2.7,
+"principal": false
+},
+{
+"x": 1207.37,
+"y": -1171.4,
+"h": null,
+"principal": false
+},
+{
+"x": 1182.84,
+"y": -1187.69,
+"h": null,
+"principal": false
+},
+{
+"x": 1158.52,
+"y": -1232.96,
+"h": null,
+"principal": true
+},
+{
+"x": 1019.59,
+"y": -1211.94,
+"h": 6.0,
+"principal": false
+},
+{
+"x": 1031.81,
+"y": -1294.52,
+"h": null,
+"principal": false
+},
+{
+"x": 1045.68,
+"y": -1309.96,
+"h": null,
+"principal": false
+},
+{
+"x": 975.12,
+"y": -1319.61,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Collège Katia et Maurice Krafft",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": false,
+"lat": 43.33728,
+"lon": 3.24844,
+"style": "ecole",
+"mur": "#E9DABD",
+"toit": "#B5694A",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2379.52,
+"y": -1678.8,
+"h": 8.7,
+"principal": false
+},
+{
+"x": 2370.49,
+"y": -1729.51,
+"h": null,
+"principal": false
+},
+{
+"x": 2335.52,
+"y": -1694.85,
+"h": null,
+"principal": false
+},
+{
+"x": 2324.76,
+"y": -1684.09,
+"h": null,
+"principal": false
+},
+{
+"x": 2329.66,
+"y": -1729.34,
+"h": null,
+"principal": false
+},
+{
+"x": 2297.98,
+"y": -1714.08,
+"h": 5.9,
+"principal": false
+},
+{
+"x": 2269.48,
+"y": -1728.27,
+"h": 6.1,
+"principal": false
+},
+{
+"x": 2189.73,
+"y": -1635.7,
+"h": null,
+"principal": false
+},
+{
+"x": 2159.34,
+"y": -1625.79,
+"h": null,
+"principal": false
+},
+{
+"x": 2164.25,
+"y": -1631.64,
+"h": null,
+"principal": false
+},
+{
+"x": 2154.94,
+"y": -1658.92,
+"h": null,
+"principal": false
+},
+{
+"x": 2269.95,
+"y": -1644.45,
+"h": 6.1,
+"principal": false
+},
+{
+"x": 2209.59,
+"y": -1624.43,
+"h": null,
+"principal": false
+},
+{
+"x": 2184.34,
+"y": -1665.48,
+"h": null,
+"principal": true
+},
+{
+"x": 2134.24,
+"y": -1643.22,
+"h": null,
+"principal": false
+},
+{
+"x": 2379.52,
+"y": -1678.8,
+"h": 8.7,
+"principal": false
+},
+{
+"x": 2370.49,
+"y": -1729.51,
+"h": null,
+"principal": false
+},
+{
+"x": 2335.52,
+"y": -1694.85,
+"h": null,
+"principal": false
+},
+{
+"x": 2324.76,
+"y": -1684.09,
+"h": null,
+"principal": false
+},
+{
+"x": 2329.66,
+"y": -1729.34,
+"h": null,
+"principal": false
+},
+{
+"x": 2297.98,
+"y": -1714.08,
+"h": 5.9,
+"principal": false
+},
+{
+"x": 2269.48,
+"y": -1728.27,
+"h": 6.1,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École (sans nom dans OSM)",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": false,
+"lat": 43.34986,
+"lon": 3.23549,
+"style": "ecole",
+"mur": "#EBDCBE",
+"toit": "#BC6D4D",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 557.29,
+"y": -1844.26,
+"h": 6.2,
+"principal": false
+},
+{
+"x": 595.0,
+"y": -1975.32,
+"h": null,
+"principal": false
+},
+{
+"x": 584.88,
+"y": -1880.91,
+"h": null,
+"principal": false
+},
+{
+"x": 592.26,
+"y": -1916.92,
+"h": null,
+"principal": false
+},
+{
+"x": 566.42,
+"y": -1907.96,
+"h": null,
+"principal": false
+},
+{
+"x": 576.32,
+"y": -1967.9,
+"h": null,
+"principal": false
+},
+{
+"x": 571.97,
+"y": -1977.63,
+"h": 4.4,
+"principal": false
+},
+{
+"x": 496.68,
+"y": -1952.85,
+"h": null,
+"principal": true
+},
+{
+"x": 521.22,
+"y": -1863.85,
+"h": 5.8,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Collège Jean Perrin",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": false,
+"lat": 43.34299,
+"lon": 3.24013,
+"style": "ecole",
+"mur": "#E0D2B6",
+"toit": "#BC6C4D",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 1292.45,
+"y": -1577.05,
+"h": 3.6,
+"principal": false
+},
+{
+"x": 1299.33,
+"y": -1589.41,
+"h": 2.5,
+"principal": false
+},
+{
+"x": 1261.44,
+"y": -1580.13,
+"h": null,
+"principal": false
+},
+{
+"x": 1298.57,
+"y": -1622.58,
+"h": 4.5,
+"principal": false
+},
+{
+"x": 1318.21,
+"y": -1667.39,
+"h": 6.6,
+"principal": true
+},
+{
+"x": 1244.68,
+"y": -1603.41,
+"h": null,
+"principal": false
+},
+{
+"x": 1247.05,
+"y": -1631.73,
+"h": 11.7,
+"principal": false
+},
+{
+"x": 1219.0,
+"y": -1649.81,
+"h": 3.1,
+"principal": false
+},
+{
+"x": 1196.97,
+"y": -1636.7,
+"h": 8.6,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École (sans nom dans OSM)",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": false,
+"lat": 43.33619,
+"lon": 3.25098,
+"style": "ecole",
+"mur": "#EBDCBE",
+"toit": "#BC6D4D",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2519.48,
+"y": -1764.97,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École primaire les Romarins",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": false,
+"lat": 43.33567,
+"lon": 3.25757,
+"style": "ecole",
+"mur": "#E4D5B9",
+"toit": "#BE6E4E",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2933.76,
+"y": -2090.9,
+"h": null,
+"principal": false
+},
+{
+"x": 2893.59,
+"y": -2058.71,
+"h": null,
+"principal": true
+},
+{
+"x": 2934.57,
+"y": -2131.43,
+"h": null,
+"principal": false
+},
+{
+"x": 2913.88,
+"y": -2117.77,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "CCI Sud Formation Béziers - CFA Hôtellerie Restauration",
+"famille": "savoir",
+"type_osm": "college",
+"secteur": false,
+"lat": 43.33398,
+"lon": 3.27247,
+"style": "ecole",
+"mur": "#E8D9BC",
+"toit": "#BA6C4C",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 3887.66,
+"y": -2732.05,
+"h": null,
+"principal": false
+},
+{
+"x": 3896.01,
+"y": -2804.19,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École professionnelle privée Silvya Terrade Béziers",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": false,
+"lat": 43.36069,
+"lon": 3.24698,
+"style": "ecole",
+"mur": "#E2D3B7",
+"toit": "#BD6D4E",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 359.12,
+"y": -3413.76,
+"h": null,
+"principal": false
+},
+{
+"x": 385.6,
+"y": -3448.99,
+"h": null,
+"principal": false
+},
+{
+"x": 345.48,
+"y": -3446.4,
+"h": null,
+"principal": false
+},
+{
+"x": 325.74,
+"y": -3425.72,
+"h": null,
+"principal": true
+},
+{
+"x": 291.84,
+"y": -3425.28,
+"h": null,
+"principal": false
+},
+{
+"x": 291.24,
+"y": -3437.67,
+"h": null,
+"principal": false
+},
+{
+"x": 305.73,
+"y": -3456.85,
+"h": null,
+"principal": false
+},
+{
+"x": 300.57,
+"y": -3461.54,
+"h": null,
+"principal": false
+},
+{
+"x": 292.25,
+"y": -3463.23,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École (sans nom dans OSM)",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": false,
+"lat": 43.33809,
+"lon": 3.25891,
+"style": "ecole",
+"mur": "#EBDCBE",
+"toit": "#BC6D4D",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2812.71,
+"y": -2361.72,
+"h": null,
+"principal": false
+},
+{
+"x": 2830.87,
+"y": -2360.96,
+"h": null,
+"principal": false
+},
+{
+"x": 2813.29,
+"y": -2382.32,
+"h": null,
+"principal": false
+},
+{
+"x": 2773.86,
+"y": -2357.28,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École (sans nom dans OSM)",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": false,
+"lat": 43.33369,
+"lon": 3.24307,
+"style": "ecole",
+"mur": "#EBDCBE",
+"toit": "#BC6D4D",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2255.2,
+"y": -1126.33,
+"h": null,
+"principal": false
+},
+{
+"x": 2248.06,
+"y": -1135.3,
+"h": null,
+"principal": false
+},
+{
+"x": 2274.81,
+"y": -1102.94,
+"h": null,
+"principal": false
+},
+{
+"x": 2205.47,
+"y": -1078.16,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Groupe scolaire Nelson Mandela",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": false,
+"lat": 43.33111,
+"lon": 3.18788,
+"style": "ecole",
+"mur": "#E0D2B6",
+"toit": "#BC6D4D",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -706.41,
+"y": 2263.28,
+"h": null,
+"principal": false
+},
+{
+"x": -728.24,
+"y": 2267.44,
+"h": null,
+"principal": true
+},
+{
+"x": -719.87,
+"y": 2238.59,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École primaire Charles de Foucauld",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": false,
+"lat": 43.34238,
+"lon": 3.24954,
+"style": "ecole",
+"mur": "#E4D6B9",
+"toit": "#B86A4C",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 1932.79,
+"y": -2138.58,
+"h": null,
+"principal": false
+},
+{
+"x": 1936.22,
+"y": -2147.17,
+"h": null,
+"principal": false
+},
+{
+"x": 1911.66,
+"y": -2132.0,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École (sans nom dans OSM)",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": false,
+"lat": 43.35609,
+"lon": 3.23376,
+"style": "ecole",
+"mur": "#EBDCBE",
+"toit": "#BC6D4D",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": -40.57,
+"y": -2328.2,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "IFSI - Institut de Formation en Soins Infirmiers",
+"famille": "savoir",
+"type_osm": "college",
+"secteur": false,
+"lat": 43.35255,
+"lon": 3.23836,
+"style": "ecole",
+"mur": "#E6D7BA",
+"toit": "#B36749",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 512.53,
+"y": -2250.49,
+"h": null,
+"principal": false
+},
+{
+"x": 499.91,
+"y": -2288.53,
+"h": null,
+"principal": false
+},
+{
+"x": 470.96,
+"y": -2266.3,
+"h": 3.2,
+"principal": false
+},
+{
+"x": 501.7,
+"y": -2308.15,
+"h": null,
+"principal": true
+},
+{
+"x": 477.71,
+"y": -2289.78,
+"h": null,
+"principal": false
+},
+{
+"x": 455.01,
+"y": -2267.71,
+"h": null,
+"principal": false
+},
+{
+"x": 468.54,
+"y": -2316.58,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "École maternelle Jean Jaurès",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": false,
+"lat": 43.34948,
+"lon": 3.23575,
+"style": "moderne",
+"mur": "#ECE7DD",
+"toit": "#C9C3B9",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 584.88,
+"y": -1880.91,
+"h": null,
+"principal": false
+},
+{
+"x": 592.26,
+"y": -1916.92,
+"h": null,
+"principal": false
+},
+{
+"x": 566.42,
+"y": -1907.96,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Centre de Loisirs et Crèche Françoise Dolto",
+"famille": "savoir",
+"type_osm": "kindergarten",
+"secteur": false,
+"lat": 43.34524,
+"lon": 3.25283,
+"style": "moderne",
+"mur": "#E8E3D9",
+"toit": "#C0BBB1",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 1884.15,
+"y": -2528.88,
+"h": null,
+"principal": true
+},
+{
+"x": 1908.25,
+"y": -2572.22,
+"h": null,
+"principal": false
+},
+{
+"x": 1862.95,
+"y": -2556.94,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "Crèche de l'Orangeraie",
+"famille": "savoir",
+"type_osm": "kindergarten",
+"secteur": false,
+"lat": 43.35321,
+"lon": 3.238,
+"style": "moderne",
+"mur": "#E7E2D8",
+"toit": "#C6C1B7",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 388.64,
+"y": -2310.49,
+"h": null,
+"principal": false
+},
+{
+"x": 430.78,
+"y": -2314.95,
+"h": null,
+"principal": true
+},
+{
+"x": 436.69,
+"y": -2336.18,
+"h": null,
+"principal": false
+},
+{
+"x": 420.72,
+"y": -2344.13,
+"h": null,
+"principal": false
+},
+{
+"x": 389.91,
+"y": -2315.52,
+"h": null,
+"principal": false
+}
+],
+"clochers": []
+},
+{
+"nom": "AFPSS",
+"famille": "savoir",
+"type_osm": "elementary_school",
+"secteur": false,
+"lat": 43.32614,
+"lon": 3.25182,
+"style": "ecole",
+"mur": "#EEDFC1",
+"toit": "#BE6E4E",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 3331.37,
+"y": -1004.82,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Crèche La Farandole",
+"famille": "savoir",
+"type_osm": "education",
+"secteur": false,
+"lat": 43.33677,
+"lon": 3.25198,
+"style": "moderne",
+"mur": "#ECE7DD",
+"toit": "#C4BFB5",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "plat",
+"ign": null,
+"batiments": [
+{
+"x": 2504.66,
+"y": -1844.13,
+"h": 5.5,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "École (sans nom dans OSM)",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": false,
+"lat": 43.33609,
+"lon": 3.25166,
+"style": "ecole",
+"mur": "#EBDCBE",
+"toit": "#BC6D4D",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 2539.73,
+"y": -1771.62,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+},
+{
+"nom": "Calandreta Lo Garric",
+"famille": "savoir",
+"type_osm": "school",
+"secteur": false,
+"lat": 43.3496,
+"lon": 3.29727,
+"style": "ecole",
+"mur": "#E5D6B9",
+"toit": "#BA6C4C",
+"releve": {
+"toit": null,
+"mur": null,
+"clocher": null
+},
+"forme_toit": "pente",
+"ign": null,
+"batiments": [
+{
+"x": 4093.66,
+"y": -5441.46,
+"h": null,
+"principal": true
+}
+],
+"clochers": []
+}
+]
+}

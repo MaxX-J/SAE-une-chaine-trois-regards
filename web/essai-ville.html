@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F6F1E6" />
+    <title>balade béziers · essai de rendu de la ville</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231C2140' fill-rule='evenodd' d='M10 4h3v2.5h2V4h2v2.5h2V4h3v15H10zM14 11.5a2 2 0 0 1 4 0V16h-4z'/%3E%3Cpath fill='%231C2140' d='M4.5 19.5c2.6 6 21 7.2 24-1.5-3.2 4.6-18 5.6-24 1.5z'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --papier: #f6f1e6;
+        --papier-voile: rgb(246 241 230 / 0.95);
+        --encre: #1c2140;
+        --discret: #5c5a66;
+        --trait: rgb(28 33 64 / 0.16);
+        --focus: #f2b134;
+        --r1: 8px;
+        --r2: 14px;
+        --ombre: 0 1px 2px rgb(28 33 64 / 0.1), 0 10px 30px rgb(28 33 64 / 0.14);
+        --titre: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+        --texte: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+        --mono: 'JetBrains Mono', ui-monospace, monospace;
+        --marge: max(16px, env(safe-area-inset-left));
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font: 16px/1.4 var(--texte);
+        color: var(--encre);
+        background: #efe8d8;
+        -webkit-font-smoothing: antialiased;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+      }
+      #scene canvas {
+        display: block;
+        touch-action: none;
+        cursor: grab;
+        outline: none;
+      }
+      #scene canvas.saisi {
+        cursor: grabbing;
+      }
+      #scene canvas:focus-visible {
+        box-shadow: inset 0 0 0 3px var(--focus);
+      }
+      .ui {
+        background: var(--papier-voile);
+        border: 1px solid var(--trait);
+        border-radius: var(--r2);
+        box-shadow: var(--ombre);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+      .discret {
+        color: var(--discret);
+      }
+      .cache-texte {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      /* ---------- marque ---------- */
+      .marque {
+        position: fixed;
+        top: 16px;
+        left: var(--marge);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px 8px 10px;
+      }
+      .marque svg {
+        width: 36px;
+        height: 36px;
+        flex: none;
+      }
+      .marque .nom {
+        margin: 0;
+        font: 700 22px/1 var(--titre);
+        letter-spacing: -0.01em;
+      }
+      .marque .sous {
+        margin: 3px 0 0;
+        font-size: 15px;
+        line-height: 1.2;
+        color: var(--discret);
+      }
+      /* ---------- boutons et champs ---------- */
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      .bouton {
+        height: 48px;
+        padding: 0 20px;
+        border-radius: 12px;
+        border: 1.5px solid var(--encre);
+        background: var(--papier);
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          transform 0.12s ease,
+          background 0.12s ease;
+      }
+      .bouton:hover {
+        background: #fffaf0;
+      }
+      .bouton:active {
+        transform: translateY(1px);
+      }
+      .bouton.principal {
+        background: var(--encre);
+        color: var(--papier);
+      }
+      .bouton.principal:hover {
+        background: #2a3060;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible + span,
+      summary:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .champ {
+        height: 48px;
+        padding: 0 40px 0 14px;
+        border-radius: 12px;
+        border: 1px solid var(--trait);
+        background: var(--papier-voile)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231C2140' stroke-width='2'/%3E%3C/svg%3E")
+          no-repeat right 15px center;
+        box-shadow: var(--ombre);
+        appearance: none;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      /* ---------- en haut à droite ---------- */
+      .haut-droite .bouton svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+      }
+      .haut-droite {
+        position: fixed;
+        top: 16px;
+        right: var(--marge);
+        display: flex;
+        gap: 8px;
+      }
+      .haut-droite .bouton {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        border-color: var(--trait);
+        background: var(--papier-voile);
+        box-shadow: var(--ombre);
+      }
+      /* ---------- zoom : trois boutons de 48 px ---------- */
+      .zoom {
+        position: fixed;
+        right: var(--marge);
+        bottom: 104px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .zoom button {
+        width: 48px;
+        height: 48px;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+      .zoom button + button {
+        border-top: 1px solid var(--trait);
+      }
+      .zoom button:hover:not(:disabled) {
+        background: rgb(28 33 64 / 0.06);
+      }
+      .zoom svg {
+        width: 20px;
+        height: 20px;
+      }
+      /* ---------- carte de la dernière balade ---------- */
+      #carte {
+        position: fixed;
+        left: var(--marge);
+        bottom: 24px;
+        width: min(340px, calc(100vw - 32px));
+        padding: 14px 16px 12px;
+      }
+      #carte .surtitre {
+        margin: 0;
+        font-size: 15px;
+        color: var(--discret);
+      }
+      #carte h2 {
+        margin: 2px 0 6px;
+        font: 700 24px/1.1 var(--titre);
+      }
+      #carte p {
+        margin: 0 0 4px;
+      }
+      .emotion {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+      }
+      .emotion .discret {
+        font-weight: 400;
+      }
+      #carteDetail {
+        font-size: 15px;
+      }
+      #carte details {
+        margin-top: 8px;
+        border-top: 1px solid var(--trait);
+        padding-top: 6px;
+      }
+      #carte summary {
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 700;
+        min-height: 32px;
+        display: flex;
+        align-items: center;
+        border-radius: 6px;
+      }
+      #legende {
+        list-style: none;
+        margin: 4px 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 12px;
+        font-size: 15px;
+      }
+      #legende li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .motif {
+        flex: none;
+      }
+      /* ---------- barre d'actions ---------- */
+      .barre {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        padding: 8px;
+      }
+      /* ---------- réglages et mesures ---------- */
+      #reglages {
+        position: fixed;
+        top: 76px;
+        right: var(--marge);
+        width: min(380px, calc(100vw - 32px));
+        max-height: calc(100vh - 200px);
+        overflow: auto;
+        padding: 6px 16px 16px;
+        font-size: 15px;
+      }
+      #reglages h2 {
+        font: 700 20px/1.2 var(--titre);
+        margin: 10px 0 2px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      #reglages h3 {
+        font-size: 15px;
+        margin: 16px 0 6px;
+      }
+      #reglages p {
+        margin: 0 0 6px;
+      }
+      #fermerReglages {
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        cursor: pointer;
+        font-size: 22px;
+      }
+      .segments {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border: 1.5px solid var(--encre);
+        border-radius: 12px;
+        overflow: hidden;
+        padding: 0;
+        margin: 0;
+      }
+      .segments label {
+        position: relative;
+      }
+      .segments input {
+        position: absolute;
+        opacity: 0;
+      }
+      .segments span {
+        display: grid;
+        place-items: center;
+        height: 44px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .segments label + label span {
+        border-left: 1px solid var(--trait);
+      }
+      .segments input:checked + span {
+        background: var(--encre);
+        color: var(--papier);
+      }
+      .bascules {
+        display: grid;
+        gap: 2px;
+      }
+      .bascules label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 36px;
+        cursor: pointer;
+      }
+      .bascules input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--encre);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .actions .bouton {
+        height: 44px;
+        padding: 0 14px;
+        font-size: 15px;
+      }
+      #fps {
+        font: 13px/1.5 var(--mono);
+        background: rgb(28 33 64 / 0.06);
+        border-radius: var(--r1);
+        padding: 6px 8px;
+        margin: 0;
+      }
+      #rapport {
+        white-space: pre-wrap;
+        font: 12px/1.45 var(--mono);
+        margin: 8px 0 0;
+        max-height: 260px;
+        overflow: auto;
+        background: rgb(28 33 64 / 0.06);
+        border-radius: var(--r1);
+        padding: 8px;
+      }
+      #reglages[data-mesure] .actions {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+      /* ---------- bas de page, annonces ---------- */
+      #attribution {
+        position: fixed;
+        right: var(--marge);
+        bottom: 8px;
+        margin: 0;
+        font-size: 12px;
+        color: var(--discret);
+        background: rgb(246 241 230 / 0.8);
+        padding: 2px 8px;
+        border-radius: 6px;
+      }
+      #annonce {
+        position: fixed;
+        top: 84px;
+        left: 50%;
+        transform: translateX(-50%);
+        margin: 0;
+        padding: 10px 16px;
+        background: var(--encre);
+        color: var(--papier);
+        border-radius: 999px;
+        box-shadow: var(--ombre);
+        font-size: 15px;
+        max-width: calc(100vw - 32px);
+      }
+      #legendeCalage {
+        position: fixed;
+        left: 50%;
+        top: 84px;
+        transform: translateX(-50%);
+        width: min(560px, calc(100vw - 32px));
+        padding: 12px 16px;
+        font-size: 15px;
+      }
+      /* ---------- chargement ---------- */
+      #chargement {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: var(--papier);
+        transition: opacity 0.45s ease;
+        text-align: center;
+      }
+      #chargement .nom {
+        font: 700 36px/1 var(--titre);
+        margin: 12px 0 8px;
+      }
+      #chargement svg {
+        width: 64px;
+        height: 64px;
+      }
+      #chargementEtape {
+        color: var(--discret);
+        margin: 0;
+        min-height: 1.4em;
+      }
+      #chargement[data-etat='ville'],
+      #chargement[data-etat='fini'] {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #chargement[data-etat='erreur'] #chargementEtape {
+        color: #a5322c;
+        font-weight: 700;
+      }
+      .pastille {
+        position: fixed;
+        top: 84px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: 15px;
+      }
+      #chargement[data-etat='ville'] + .pastille {
+        display: flex;
+      }
+      .tourne {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2.5px solid var(--trait);
+        border-top-color: var(--encre);
+        animation: tourner 0.8s linear infinite;
+      }
+      @keyframes tourner {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tourne {
+          animation: none;
+        }
+        #chargement {
+          transition: none;
+        }
+      }
+      /* ---------- petits écrans ---------- */
+      @media (max-width: 860px) {
+        .barre {
+          left: var(--marge);
+          right: var(--marge);
+          transform: none;
+          bottom: 16px;
+        }
+        .barre .bouton {
+          flex: 1;
+          padding: 0 10px;
+        }
+        #suivre {
+          display: none;
+        }
+        #carte {
+          bottom: 116px;
+          padding: 10px 14px 8px;
+        }
+        #carte h2 {
+          font-size: 20px;
+        }
+        .haut-droite .bouton {
+          width: 48px;
+          padding: 0;
+          justify-content: center;
+        }
+        .etiquette,
+        #attribution .long {
+          display: none;
+        }
+        #carte details,
+        #carteDetail {
+          display: none;
+        }
+        .zoom {
+          bottom: auto;
+          top: 76px;
+        }
+        .marque .sous,
+        #allerA {
+          display: none;
+        }
+        #attribution {
+          bottom: 86px;
+          font-size: 11px;
+        }
+        .marque {
+          padding: 6px 12px 6px 8px;
+        }
+        .marque .nom {
+          font-size: 19px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scene"></div>
+
+    <header class="marque ui">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path
+          fill="#1C2140"
+          fill-rule="evenodd"
+          d="M10 4h3v2.5h2V4h2v2.5h2V4h3v15H10zM14 11.5a2 2 0 0 1 4 0V16h-4z"
+        />
+        <path fill="#1C2140" d="M4.5 19.5c2.6 6 21 7.2 24-1.5-3.2 4.6-18 5.6-24 1.5z" />
+      </svg>
+      <div>
+        <p class="nom">balade béziers</p>
+        <p class="sous">Essai de rendu : la ville en volumes</p>
+      </div>
+    </header>
+
+    <div class="haut-droite">
+      <label class="cache-texte" for="allerA">Aller à un repère</label>
+      <select id="allerA" class="champ"></select>
+      <button
+        id="ouvrirReglages"
+        class="bouton"
+        aria-expanded="false"
+        aria-controls="reglages"
+        type="button"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="M3 5h14M3 10h14M3 15h14"
+            stroke="#1C2140"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <circle cx="7" cy="5" r="2.2" fill="#F6F1E6" stroke="#1C2140" stroke-width="2" />
+          <circle cx="13" cy="10" r="2.2" fill="#F6F1E6" stroke="#1C2140" stroke-width="2" />
+          <circle cx="8" cy="15" r="2.2" fill="#F6F1E6" stroke="#1C2140" stroke-width="2" />
+        </svg>
+        <span class="etiquette">Réglages et mesures</span>
+      </button>
+    </div>
+
+    <nav class="zoom ui" aria-label="Zoom">
+      <button id="plus" type="button" aria-label="Zoomer">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M10 3v14M3 10h14" stroke="#1C2140" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <button id="moins" type="button" aria-label="Dézoomer">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M3 10h14" stroke="#1C2140" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <button id="ensemble" type="button" aria-label="Voir toute la ville">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"
+            fill="none"
+            stroke="#1C2140"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+    </nav>
+
+    <section id="carte" class="ui" aria-live="polite" aria-label="Dernière balade">
+      <p class="surtitre">Dernière balade</p>
+      <h2 id="carteTitre">…</h2>
+      <p id="carteEmotion" class="emotion"></p>
+      <p id="carteDetail" class="discret"></p>
+      <p id="carteQuartier"></p>
+      <details>
+        <summary>Légende des émotions</summary>
+        <ul id="legende"></ul>
+      </details>
+    </section>
+
+    <div class="barre ui">
+      <button id="message" class="bouton principal" type="button">Simuler un message</button>
+      <button id="dix" class="bouton" type="button">Dix messages</button>
+      <button id="suivre" class="bouton" type="button">Voir la balade</button>
+    </div>
+
+    <aside id="reglages" class="ui" hidden aria-label="Réglages et mesures">
+      <h2>
+        Réglages et mesures
+        <button id="fermerReglages" type="button" aria-label="Fermer les réglages">×</button>
+      </h2>
+      <p class="discret">
+        Prototype, pas la version finale. Clic sur un bâtiment : il gagne un étage. Double clic :
+        zoom.
+      </p>
+      <h3>Lumière, pour comparer (l'œuvre suit les messages)</h3>
+      <fieldset class="segments">
+        <legend class="cache-texte">Lumière</legend>
+        <label
+          ><input type="radio" name="lumiere" value="messages" checked /><span
+            >Messages</span
+          ></label
+        >
+        <label><input type="radio" name="lumiere" value="jour" /><span>Jour</span></label>
+        <label
+          ><input type="radio" name="lumiere" value="crepuscule" /><span>Crépuscule</span></label
+        >
+        <label><input type="radio" name="lumiere" value="nuit" /><span>Nuit</span></label>
+      </fieldset>
+      <h3>Afficher</h3>
+      <div class="bascules">
+        <label><input type="checkbox" id="voirFacades" checked /> Façades au zoom</label>
+        <label><input type="checkbox" id="voirOmbres" checked /> Ombres portées</label>
+        <label
+          ><input type="checkbox" id="voirDecor" checked /> Arbres, lampadaires, passants</label
+        >
+        <label><input type="checkbox" id="voirBalades" checked /> Balades et rues colorées</label>
+      </div>
+      <h3>Mesures</h3>
+      <p id="fps" aria-live="off">Chargement…</p>
+      <div class="actions" style="margin-top: 8px">
+        <button id="mesurer" class="bouton principal" type="button">Mesurer (20 s)</button>
+        <button id="copier" class="bouton" type="button">Copier le rapport</button>
+        <button id="calage" class="bouton" type="button">Vérifier le calage</button>
+        <button id="pousser" class="bouton" type="button">+1 étage à 300 bâtiments</button>
+        <button id="jeu" class="bouton" type="button">Toute la commune</button>
+      </div>
+      <pre id="rapport">Le rapport s'affiche quand tout est chargé.</pre>
+    </aside>
+
+    <p id="attribution">
+      © les contributeurs OpenStreetMap (ODbL)<span class="long"
+        >, via Overture Maps · dessins : withRen</span
+      >
+    </p>
+
+    <div id="legendeCalage" class="ui" hidden>
+      <b>Calage.</b> Le volume Three.js (aplats, arêtes en noir) et le SVG de withRen (à 55 %)
+      doivent se superposer : murs, angles au sol et hauteur de la corniche. Le toit du SVG dépasse,
+      normal : ici le volume a un toit plat.
+    </div>
+
+    <div id="chargement" data-etat="charge">
+      <div>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            fill="#1C2140"
+            fill-rule="evenodd"
+            d="M10 4h3v2.5h2V4h2v2.5h2V4h3v15H10zM14 11.5a2 2 0 0 1 4 0V16h-4z"
+          />
+          <path fill="#1C2140" d="M4.5 19.5c2.6 6 21 7.2 24-1.5-3.2 4.6-18 5.6-24 1.5z" />
+        </svg>
+        <p class="nom">balade béziers</p>
+        <p id="chargementEtape" role="status">Chargement…</p>
+      </div>
+    </div>
+    <div class="pastille ui" role="status"><span class="tourne"></span>Chargement des dessins…</div>
+
+    <p id="annonce" role="status" hidden></p>
+
+    <script type="module" src="/essai-ville/main.ts"></script>
+  </body>
+</html>
