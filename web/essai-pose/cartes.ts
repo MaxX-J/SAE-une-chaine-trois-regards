@@ -1,12 +1,22 @@
 // Cartes au sol, peintes dans des canevas puis lues par les shaders, en coordonnées des données :
 // - plan : chaussées (R), eau (V), végétation (B), 4096 px sur 4,4 km (≈ 1 m le pixel) ;
 // - lampadaires : la lumière des réverbères (halos au sol, bas des façades), fixe ;
-// - traces : la lumière laissée par les balades, qui s'accumule comme sur une pose longue.
+// - traces : la lumière des rues empruntées (LumiereRues). Chaque rue prend la couleur de son dernier
+//   passage et brille un peu plus à chaque balade, jusqu'à un plafond.
 import * as THREE from 'three';
 import type { Ville } from '../essai-ville/lire-ville';
 import { aleatoire, B } from './donnees';
 
-const DEMI: Record<number, number> = { 1: 5, 2: 3.75, 3: 2.75, 4: 1.75, 5: 2.5, 6: 0.8, 7: 1.5 };
+/** Demi-largeur (m) des chaussées, par classe de rue. */
+export const DEMI: Record<number, number> = {
+  1: 5,
+  2: 3.75,
+  3: 2.75,
+  4: 1.75,
+  5: 2.5,
+  6: 0.8,
+  7: 1.5,
+};
 /** Sols « verts » (couche parc) : 1 dense (parc, cimetière, bois, jardins, verger), 0,5 ras. */
 const VERT: Record<number, number> = {
   1: 1,
@@ -175,7 +185,8 @@ export function poserLampes(v: Ville, centre: [number, number]): Lampe[] {
   return out;
 }
 
-export const TEINTE_LAMPE = ['#FF9440', '#FFC98C', '#FFE1B8'];
+/** Lumières de la palette : fenêtre chaude, halo, fenêtre claire. */
+export const TEINTE_LAMPE = ['#FFA957', '#FFCF86', '#FFE7A8'];
 
 export function peindreLampes(lampes: Lampe[], halos: [number, number][] = []) {
   const { c, ctx, k } = canevas(2048);
@@ -204,7 +215,7 @@ export function peindreLampes(lampes: Lampe[], halos: [number, number][] = []) {
   // une grande flaque chaude au pied des repères
   const RR = 55 * k;
   for (const [x, y] of halos) {
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.22; // au-delà, une place sans monument devenait une tache blanche
     ctx.drawImage(taches[1]!, (x + B) * k - RR, (y + B) * k - RR, 2 * RR, 2 * RR);
   }
   ctx.globalAlpha = 1;
@@ -212,42 +223,56 @@ export function peindreLampes(lampes: Lampe[], halos: [number, number][] = []) {
   return t;
 }
 
-/** Lumière des balades : un canevas net où l'on ajoute les tronçons parcourus, flouté à l'envoi. */
-export class LumiereTraces {
+/**
+ * Les rues empruntées (bible, palette.md, « Beaucoup de balades ») : une rue prend la couleur de
+ * l'émotion de son DERNIER passage ; plus elle est empruntée, plus elle brille, en se tassant.
+ * Un canevas net où chaque tronçon est repeint, jamais additionné, puis flouté à l'envoi.
+ */
+export class LumiereRues {
   readonly texture: THREE.CanvasTexture;
-  private nette = canevas(1024);
+  private nette = canevas(2048);
   private flou = canevas(1024);
-  private sale = false;
+  private sale = true;
+  private passages = new Map<number, number>();
 
-  constructor() {
-    for (const c of [this.nette, this.flou]) {
-      c.ctx.fillStyle = '#000';
-      c.ctx.fillRect(0, 0, 1024, 1024);
-    }
-    this.nette.ctx.globalCompositeOperation = 'lighter';
+  constructor(
+    private readonly rues: { xs: number[]; ys: number[]; arete(a: number, b: number): number },
+  ) {
     this.nette.ctx.lineCap = 'round';
-    this.nette.ctx.lineJoin = 'round';
     this.texture = texture(this.flou.c, true);
     this.texture.generateMipmaps = true;
     this.texture.minFilter = THREE.LinearMipmapLinearFilter;
+    this.vider();
   }
 
-  /** Ajoute un tronçon (coordonnées des données) d'une couleur, d'une force 0-1. */
-  ajouter(pts: [number, number][], couleur: string, force: number) {
-    if (pts.length < 2) return;
+  vider() {
+    this.passages.clear();
+    for (const c of [this.nette, this.flou]) {
+      c.ctx.globalCompositeOperation = 'source-over';
+      c.ctx.globalAlpha = 1;
+      c.ctx.fillStyle = '#000';
+      c.ctx.fillRect(0, 0, c.c.width, c.c.height);
+    }
+    this.sale = true;
+  }
+
+  /** Un passage sur le tronçon a-b : sa couleur remplace la précédente. */
+  passer(a: number, b: number, couleur: string, intensite: number) {
+    if (a === b) return;
+    const cle = this.rues.arete(a, b);
+    const n = (this.passages.get(cle) ?? 0) + 1;
+    this.passages.set(cle, n);
+    // 1 passage : discret ; 20 : presque au maximum
+    const eclat = (0.2 + 0.36 * (1 - Math.exp(-(n - 1) / 7))) * (0.8 + 0.35 * intensite);
     const { ctx, k } = this.nette;
-    ctx.strokeStyle = couleur;
-    ctx.globalAlpha = 0.11 * force;
-    ctx.lineWidth = 3.2;
+    const c = new THREE.Color(couleur).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+    const v = (x: number) => Math.round(255 * Math.min(1, x * eclat));
+    ctx.strokeStyle = `rgb(${v(c.r)},${v(c.g)},${v(c.b)})`;
+    ctx.lineWidth = 6.5; // 14 m : la rue et le pied des façades
     ctx.beginPath();
-    pts.forEach(([x, y], i) => {
-      const X = (x + B) * k;
-      const Y = (y + B) * k;
-      if (i === 0) ctx.moveTo(X, Y);
-      else ctx.lineTo(X, Y);
-    });
+    ctx.moveTo((this.rues.xs[a]! + B) * k, (this.rues.ys[a]! + B) * k);
+    ctx.lineTo((this.rues.xs[b]! + B) * k, (this.rues.ys[b]! + B) * k);
     ctx.stroke();
-    ctx.globalAlpha = 1;
     this.sale = true;
   }
 
@@ -255,15 +280,14 @@ export class LumiereTraces {
   envoyer() {
     if (!this.sale) return;
     this.sale = false;
-    const { ctx } = this.flou;
-    ctx.filter = 'none';
+    const { ctx, c } = this.flou;
     ctx.globalCompositeOperation = 'copy';
-    ctx.filter = 'blur(3px)';
-    ctx.drawImage(this.nette.c, 0, 0);
+    ctx.filter = 'blur(2.5px)';
+    ctx.drawImage(this.nette.c, 0, 0, c.width, c.height);
     ctx.filter = 'none';
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.6;
-    ctx.drawImage(this.nette.c, 0, 0);
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(this.nette.c, 0, 0, c.width, c.height);
     ctx.globalAlpha = 1;
     this.texture.needsUpdate = true;
   }

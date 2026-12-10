@@ -1,76 +1,107 @@
-// Les balades en pose longue : une lumière portée à hauteur de main (1,3 m) parcourt les rues ;
-// l'appareil, posé, garde son sillage. Le rythme de son clignotement dit l'émotion, comme le motif
-// du tracé dans la bible (la couleur ne la dit jamais seule) :
-// joie plein épais · tristesse longs tirets · colère tirets courts · peur points ·
-// surprise tiret-point · dégoût double trait · neutre plein fin.
+// Le tracé d'une balade : un ruban à hauteur de main (1,3 m) le long des vraies rues.
+//
+// Règles de la bible (palette.md) :
+// - couleur de l'émotion, prise dans la palette fermée : cinq crans d'intensité le jour, une teinte
+//   par émotion la nuit, où l'intensité règle le halo ;
+// - un motif par émotion, la couleur ne la dit jamais seule : joie plein épais · tristesse longs
+//   tirets · colère tirets courts · peur points · surprise tiret et point · dégoût double trait ·
+//   neutre plein fin. En attente de l'IA : trait fin gris ;
+// - jamais plus large que la rue, zigzag compris (balades.ts, PART_TRAIT) ;
+// - une traînée : les TRAINEE dernières balades, de plus en plus effacées. Un seul tracé est fort
+//   à la fois : la dernière balade, ou celle qu'on a choisie.
+//
+// Deux choix de MaxX-J (10/12) : le motif est dessiné dans un trait plein, pour ne jamais couper le
+// chemin, et le liseré encre reste aussi la nuit (la bible le prévoit le jour et au crépuscule).
 import * as THREE from 'three';
-import { EMOTION, EMOTIONS, type Emotion } from '../essai-ville/couleurs';
+import { PART_TRAIT, type Balade, type Point } from './balades';
 import { GLSL_JOUR, U_JOUR } from './jour';
+import {
+  deJour,
+  EMOTION,
+  EMOTIONS,
+  GRIS_ATTENTE,
+  LISERE,
+  motifEncre,
+  PAPIER,
+  TRACE_NUIT,
+  versScene,
+} from './palette';
 import { altitude } from './relief';
 
-/** Les émotions de la bible, en lumière : même teinte, poussée vers la source lumineuse. */
-export const LUMIERE: Record<Emotion, string> = {
-  joie: '#FFC23A',
-  tristesse: '#4C7DFF',
-  colere: '#FF3A2E',
-  peur: '#A066FF',
-  surprise: '#21E6D2',
-  degout: '#B9DA35',
-  neutre: '#F1EAD8',
-};
+/** Nombre de balades nettes derrière la dernière. La bible laisse ce nombre à régler (12 : trop peu). */
+export const TRAINEE = 20;
+/** Motif des balades que l'IA n'a pas encore lues. */
+const EN_ATTENTE = 7;
 
 export interface Sillage {
+  balade: Balade;
   ordre: number;
-  emotion: Emotion;
   /** points rééchantillonnés tous les 3 m : x, y, z */
   pts: Float32Array;
+  /** demi-largeur (m) de la rue en chaque point */
+  demi: Float32Array;
   d: Float32Array;
   longueur: number;
   tDebut: number;
   vitesse: number;
-  force: number;
-  /** jusqu'où la lumière a déjà été versée dans la carte des traces (m) */
-  verse: number;
+  /** distance (m) de chaque étape le long du tracé */
+  arrets: number[];
 }
 
 const PAS = 3;
 
 export function sillage(
-  brut: [number, number][],
-  emotion: Emotion,
-  ordre: number,
+  balade: Balade,
+  points: readonly Point[],
   tDebut: number,
   duree: number,
-  force: number,
 ): Sillage | null {
   const xs: number[] = [];
   const ds: number[] = [];
+  const ls: number[] = [];
   let total = 0;
-  for (let i = 0; i < brut.length - 1; i++) {
-    const [ax, ay] = brut[i]!;
-    const [bx, by] = brut[i + 1]!;
-    const L = Math.hypot(bx - ax, by - ay);
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
     if (L < 0.01) continue;
     const n = Math.max(1, Math.ceil(L / PAS));
-    for (let k = i === 0 ? 0 : 1; k <= n; k++) {
-      const x = ax + ((bx - ax) * k) / n;
-      const y = ay + ((by - ay) * k) / n;
+    for (let k = ds.length === 0 ? 0 : 1; k <= n; k++) {
+      const x = a.x + ((b.x - a.x) * k) / n;
+      const y = a.y + ((b.y - a.y) * k) / n;
       xs.push(x, y, altitude(x, y) + 1.3);
       ds.push(total + (L * k) / n);
+      ls.push(Math.min(a.demi, b.demi));
     }
     total += L;
   }
   if (ds.length < 2) return null;
+  // distance de chaque étape le long du tracé, cherchée dans l'ordre
+  const arrets: number[] = [];
+  let i0 = 0;
+  for (const { px, py } of balade.etapes) {
+    let best = i0;
+    let bd = Infinity;
+    for (let i = i0; i < ds.length && bd > 0.01; i++) {
+      const d = (xs[3 * i]! - px) ** 2 + (xs[3 * i + 1]! - py) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    i0 = best;
+    arrets.push(ds[best]!);
+  }
   return {
-    ordre,
-    emotion,
+    balade,
+    ordre: balade.ordre,
     pts: Float32Array.from(xs),
+    demi: Float32Array.from(ls),
     d: Float32Array.from(ds),
     longueur: total,
     tDebut,
     vitesse: total / duree,
-    force,
-    verse: 0,
+    arrets,
   };
 }
 
@@ -98,65 +129,80 @@ export function point(s: Sillage, dh: number): [number, number, number] {
   ];
 }
 
-/** Morceau du sillage entre deux distances, en 2D (pour la carte de lumière). */
-export function morceau(s: Sillage, a: number, b: number): [number, number][] {
-  const out: [number, number][] = [point(s, a).slice(0, 2) as [number, number]];
-  for (let i = 0; i < s.d.length; i++) {
-    if (s.d[i]! <= a) continue;
-    if (s.d[i]! >= b) break;
-    out.push([s.pts[3 * i]!, s.pts[3 * i + 1]!]);
-  }
-  out.push(point(s, b).slice(0, 2) as [number, number]);
-  return out;
+/** Distance (m) d'un point au tracé : sert à choisir une balade sur la carte. */
+export function ecartAuTrace(s: Sillage, x: number, y: number): number {
+  let best = Infinity;
+  for (let i = 0; i < s.d.length; i++)
+    best = Math.min(best, (s.pts[3 * i]! - x) ** 2 + (s.pts[3 * i + 1]! - y) ** 2);
+  return Math.sqrt(best);
 }
 
+/** Les trois dessins d'un même ruban, dans l'ordre. */
+const PASSES = { cache: 0, lisere: 1, trait: 2 };
+
 export class Rubans {
-  readonly mesh: THREE.Mesh;
+  readonly objet = new THREE.Group();
   readonly uniforms: Record<string, THREE.IUniform>;
   private geo = new THREE.BufferGeometry();
+  private meshes: THREE.Mesh[] = [];
 
   constructor() {
     this.uniforms = {
       ...U_JOUR,
       uTemps: { value: 0 },
       uDernier: { value: 0 },
+      uChoisi: { value: 0 },
+      uAChoisi: { value: 0 },
       uPx: { value: 0.001 },
+      uPr: { value: 1 },
+      uEncre: { value: versScene(LISERE) },
+      uPapier: { value: versScene(PAPIER, 1.6) },
     };
-    // alpha prémultiplié : alpha 0 = lumière ajoutée (nuit), alpha 1 = peinture posée (jour)
-    const mat = new THREE.ShaderMaterial({
-      uniforms: this.uniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.ZeroFactor,
-      blendDstAlpha: THREE.OneFactor,
-      side: THREE.DoubleSide,
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-    });
-    this.mesh = new THREE.Mesh(this.geo, mat);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 10;
+    for (const [nom, passe] of Object.entries(PASSES)) {
+      // alpha prémultiplié : alpha 0 = lumière ajoutée (halo), alpha 1 = trait posé par-dessus
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { ...this.uniforms, uPasse: { value: passe } },
+        transparent: true,
+        depthWrite: false,
+        depthFunc: nom === 'cache' ? THREE.GreaterDepth : THREE.LessEqualDepth,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.ZeroFactor,
+        blendDstAlpha: THREE.OneFactor,
+        side: THREE.DoubleSide,
+        vertexShader: VERTEX,
+        fragmentShader: FRAGMENT,
+      });
+      const mesh = new THREE.Mesh(this.geo, mat);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 10 + passe;
+      this.meshes.push(mesh);
+      this.objet.add(mesh);
+    }
   }
 
-  construire(liste: Sillage[]) {
+  construire(liste: readonly Sillage[]) {
     let n = 0;
     for (const s of liste) n += s.d.length;
     const pos = new Float32Array(n * 6);
     const tan = new Float32Array(n * 6);
-    const cote = new Float32Array(n * 2);
-    const dd = new Float32Array(n * 2);
-    const coul = new Float32Array(n * 6);
+    const cote = new Float32Array(n * 4);
+    const nuit = new Float32Array(n * 6);
     const peint = new Float32Array(n * 6);
     const bal = new Float32Array(n * 8);
+    const info = new Float32Array(n * 8);
     const index: number[] = [];
     let v = 0;
     for (const s of liste) {
-      const c = new THREE.Color(LUMIERE[s.emotion]);
-      const cp = new THREE.Color(EMOTION[s.emotion]);
-      const motif = EMOTIONS.indexOf(s.emotion);
+      const { emotion, intensite } = s.balade.valeurs;
+      const attente = s.balade.message.etat === 'attente';
+      const jourHex = attente ? GRIS_ATTENTE : deJour(emotion, intensite);
+      const nuitHex = TRACE_NUIT[emotion];
+      const c = versScene(nuitHex, 2.3);
+      const cp = versScene(jourHex);
+      const motif = attente ? EN_ATTENTE : EMOTIONS.indexOf(emotion);
+      const encre = (motifEncre(jourHex) ? 1 : 0) + (motifEncre(nuitHex) ? 2 : 0);
       const m = s.d.length;
       for (let i = 0; i < m; i++) {
         const a = Math.max(0, i - 1);
@@ -171,11 +217,11 @@ export class Rubans {
         for (const k of [-1, 1]) {
           pos.set([s.pts[3 * i]!, s.pts[3 * i + 1]!, s.pts[3 * i + 2]!], 3 * v);
           tan.set([tx, ty, tz], 3 * v);
-          cote[v] = k;
-          dd[v] = s.d[i]!;
-          coul.set([c.r * s.force, c.g * s.force, c.b * s.force], 3 * v);
-          peint.set([cp.r, cp.g, cp.b], 3 * v);
+          cote.set([k, s.d[i]!], 2 * v);
+          nuit.set([c.x, c.y, c.z], 3 * v);
+          peint.set([cp.x, cp.y, cp.z], 3 * v);
           bal.set([s.tDebut, s.vitesse, s.ordre, motif], 4 * v);
+          info.set([s.demi[i]!, encre, intensite, 0], 4 * v);
           v++;
         }
         if (i < m - 1) {
@@ -188,25 +234,26 @@ export class Rubans {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('aTan', new THREE.BufferAttribute(tan, 3));
-    g.setAttribute('aCote', new THREE.BufferAttribute(cote, 1));
-    g.setAttribute('aD', new THREE.BufferAttribute(dd, 1));
-    g.setAttribute('aCoul', new THREE.BufferAttribute(coul, 3));
+    g.setAttribute('aCote', new THREE.BufferAttribute(cote, 2));
+    g.setAttribute('aNuit', new THREE.BufferAttribute(nuit, 3));
     g.setAttribute('aPeint', new THREE.BufferAttribute(peint, 3));
     g.setAttribute('aBal', new THREE.BufferAttribute(bal, 4));
+    g.setAttribute('aInfo', new THREE.BufferAttribute(info, 4));
     g.setIndex(v > 65535 ? new THREE.Uint32BufferAttribute(index, 1) : index);
     this.geo = g;
-    this.mesh.geometry = g;
+    for (const m of this.meshes) m.geometry = g;
   }
 }
 
 const VERTEX = /* glsl */ `
   attribute vec3 aTan;
-  attribute float aCote;
-  attribute float aD;
-  attribute vec3 aCoul;
+  attribute vec2 aCote;
+  attribute vec3 aNuit;
   attribute vec3 aPeint;
   attribute vec4 aBal;
+  attribute vec4 aInfo;
   uniform float uPx;
+  uniform float uPr;
   ${GLSL_JOUR}
   varying vec3 vPeint;
   varying float vNuit;
@@ -214,6 +261,7 @@ const VERTEX = /* glsl */ `
   varying float vD;
   varying vec3 vC;
   varying vec4 vBal;
+  varying vec4 vInfo;
   varying float vMpx;
   varying float vDemi;
   varying float vBrume;
@@ -229,12 +277,13 @@ const VERTEX = /* glsl */ `
     vec3 cote = normalize(mix(c2 / max(length(c2), 1e-4), c1 / max(l1, 1e-4), smoothstep(0.08, 0.3, l1)));
     float dist = distance(cameraPosition, w.xyz);
     float mpx = uPx * dist;            // mètres par pixel à cette distance
-    float demi = max(2.4, 9.0 * mpx);  // demi-largeur du ruban (m)
-    w.xyz += cote * aCote * demi;
-    vX = aCote * demi;
-    vD = aD;
-    vC = aCoul;
+    float demi = max(5.0, 12.0 * mpx * uPr);  // demi-largeur du ruban (m), halo compris
+    w.xyz += cote * aCote.x * demi;
+    vX = aCote.x * demi;
+    vD = aCote.y;
+    vC = aNuit;
     vBal = aBal;
+    vInfo = aInfo;
     vMpx = mpx;
     vDemi = demi;
     vBrume = exp(-dist * densite() * 0.5);
@@ -247,76 +296,110 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   uniform float uTemps;
   uniform float uDernier;
+  uniform float uChoisi;
+  uniform float uAChoisi;
+  uniform float uPr;
+  uniform float uPasse;
+  uniform vec3 uEncre;
+  uniform vec3 uPapier;
   varying float vX;
   varying float vD;
   varying vec3 vC;
   varying vec4 vBal;
+  varying vec4 vInfo;
   varying float vMpx;
   varying float vDemi;
   varying float vBrume;
   varying vec3 vPeint;
   varying float vNuit;
 
-  // part allumée sur une période (de 0 à 1), adoucie selon la taille d'un pixel
-  float creneau(float d, float periode, float a, float b, float lisse) {
-    float x = fract(d / periode) * periode;
-    float e = max(lisse, 0.05);
-    return smoothstep(a - e, a + e, x) * (1.0 - smoothstep(b - e, b + e, x));
+  // une marque aux bouts ronds, répétée le long du chemin : centre et demi-longueur en part de la
+  // période, r : demi-largeur (m), e : adouci (m). Demi-longueur 0 : un point.
+  float marque(float periode, float centre, float demi, float r, float e) {
+    float p = abs((fract(vD / periode - centre + 0.5) - 0.5) * periode);
+    float q = max(p - max(demi * periode - r, 0.0), 0.0);
+    return 1.0 - smoothstep(r - e, r + e, length(vec2(q, vX)));
+  }
+
+  // le motif de l'émotion, agrandi « ech » fois
+  float rythme(float motif, float ech, float r, float e) {
+    if (motif > 0.5 && motif < 1.5) return marque(20.0 * ech, 0.5, 0.31, r, e);       // longs tirets
+    if (motif > 1.5 && motif < 2.5) return marque(8.5 * ech, 0.5, 0.24, r, e);        // tirets courts
+    if (motif > 2.5 && motif < 3.5) return marque(6.5 * ech, 0.5, 0.0, r * 1.2, e);   // points
+    if (motif > 3.5 && motif < 4.5)                                                   // tiret et point
+      return max(marque(19.0 * ech, 0.3, 0.2, r, e), marque(19.0 * ech, 0.76, 0.0, r * 1.3, e));
+    return 0.0;
   }
 
   void main() {
     float tete = (uTemps - vBal.x) * vBal.y;
     if (vD > tete) discard;
-    float motif = vBal.w;
-    float px = max(vMpx, 1e-4);
-    float lisse = fwidth(vD) * 0.75;
+    float motif = floor(vBal.w + 0.5);
+    float px = max(vMpx, 1e-4);      // mètres par pixel physique
+    float css = px * uPr;            // mètres par pixel de l'écran
+    float lisse = max(fwidth(vD), px) * 0.75;
 
-    // profil en travers : un cœur net (au moins ~1 px) et un halo
-    float sc = max(0.2, 0.75 * px);
-    if (motif < 0.5) sc *= 1.5;          // joie : épais
-    if (motif > 5.5) sc *= 0.7;          // neutre : fin
-    float x = vX;
-    float coeur;
-    if (motif > 4.5 && motif < 5.5) {    // dégoût : double trait
-      float ec = max(0.65, 1.6 * px);
-      coeur = exp(-pow((abs(x) - ec) / sc, 2.0));
-    } else {
-      coeur = exp(-pow(x / sc, 2.0));
+    // un seul tracé fort : la balade choisie, sinon la dernière
+    float age = max(0.0, uDernier - vBal.z);
+    float choisie = (1.0 - step(0.5, abs(vBal.z - uChoisi))) * uAChoisi;
+    float neuf = max((1.0 - smoothstep(0.0, 1.2, age)) * (1.0 - uAChoisi), choisie);
+    // la traînée : nette sur un bon tiers, puis de plus en plus effacée
+    float vie = 1.0 - smoothstep(0.3, 1.0, age / ${TRAINEE.toFixed(1)});
+    vie = max(mix(0.9 * vie, vie, neuf) * mix(1.0, 0.4, uAChoisi), neuf);
+    if (vie < 0.004) discard;
+
+    float jour = 1.0 - smoothstep(0.45, 0.75, vNuit);
+    // demi-largeur : environ 1 m, jamais plus que la rue ; de loin, au moins 1,5 px (2 px au soleil)
+    float f = motif < 0.5 ? 1.35 : motif > 6.5 ? 0.6 : motif > 5.5 ? 0.95 : motif > 4.5 ? 1.9 : 1.25;
+    f *= mix(0.9, 1.4, neuf);
+    float w = max(min(1.0 * f, ${PART_TRAIT.toFixed(2)} * vInfo.x), mix(1.5, 2.0, jour) * css * f);
+    float x = abs(vX);
+    float aa = 0.75 * px;
+    float trait = 1.0 - smoothstep(w - aa, w + aa, x);
+    if (motif > 4.5 && motif < 5.5)   // dégoût : double trait, dans la même largeur
+      trait *= smoothstep(0.3 * w - aa, 0.3 * w + aa, x);
+
+    // le motif garde sa taille à l'écran : on passe d'un palier à l'autre (× 2) en fondu
+    float n = log2(max(1.0, 2.4 * css));
+    float n0 = floor(n);
+    float r = w * mix(0.42, 0.55, smoothstep(0.25, 1.0, css));
+    float e = 0.5 * (lisse + aa);
+    float marques = mix(
+      rythme(motif, exp2(n0), r, e),
+      rythme(motif, exp2(n0 + 1.0), r, e),
+      smoothstep(0.35, 0.65, n - n0)
+    );
+
+    if (uPasse > 0.5 && uPasse < 1.5) {
+      // liseré encre : il détache le chemin du sol clair, des toits et des réverbères
+      // (les deux gris, neutre et en attente, en ont plus besoin de jour : la rue est grise aussi)
+      float gris = step(5.5, motif) * jour * neuf;
+      float lis = w + max(0.3, mix(1.1, 2.4, gris) * css);
+      float a = (1.0 - smoothstep(lis - aa, lis + aa, x)) * mix(0.75, 0.95, jour) * vie;
+      gl_FragColor = vec4(uEncre * a, a);
+      return;
     }
-    float halo = exp(-pow(x / max(0.9, 2.2 * px), 2.0)) * 0.16 + exp(-pow(x / vDemi, 2.0) * 3.0) * 0.03;
-    // compense l'élargissement de loin : l'énergie reste à peu près la même
-    float k = inversesqrt(max(1.0, sc / 0.2));
 
-    // clignotement (le motif) ; de loin, la moyenne du créneau
-    float on = 1.0;
-    float duty = 1.0;
-    if (motif > 0.5 && motif < 1.5) { on = creneau(vD, 15.0, 0.0, 10.5, lisse); duty = 0.7; }
-    else if (motif > 1.5 && motif < 2.5) { on = creneau(vD, 5.0, 0.0, 2.4, lisse); duty = 0.48; }
-    else if (motif > 2.5 && motif < 3.5) {
-      float x2 = fract(vD / 4.0) * 4.0 - 2.0;
-      on = exp(-(x2 * x2) / max(0.12, lisse * lisse)); duty = 0.3;
+    float pres = exp(-max(0.0, tete - vD) / 14.0);   // près de la tête, la lumière est plus vive
+    vec3 plein = mix(vC, vPeint, jour);
+    plein = mix(plein, uPapier * 1.4, 0.5 * pres);
+    // le motif : encre ou papier, celui des deux qui se détache le mieux du trait
+    float encreNuit = step(1.5, vInfo.y);
+    float encreJour = step(0.5, vInfo.y - 2.0 * encreNuit);
+    vec3 craie = mix(uPapier, uEncre, mix(encreNuit, encreJour, jour));
+    vec3 c = mix(plein, craie, marques);
+
+    if (uPasse < 0.5) {
+      // derrière un bâtiment : le chemin se devine
+      float a = trait * mix(mix(0.2, 0.34, smoothstep(0.25, 1.0, css)), 0.6, neuf) * vie;
+      gl_FragColor = vec4(c * a, a);
+      return;
     }
-    else if (motif > 3.5 && motif < 4.5) { on = max(creneau(vD, 12.0, 0.0, 6.5, lisse), creneau(vD, 12.0, 8.6, 9.6, lisse)); duty = 0.62; }
-    float loin = smoothstep(0.35, 1.2, lisse);
-    on = mix(on, duty, loin);
-
-    // âge : les plus récentes brillent, les anciennes restent comme une trace
-    float age = uDernier - vBal.z;
-    float vie = mix(1.0, 0.2, smoothstep(0.0, 24.0, age));
-    // tête : la lumière qui avance, plus vive
-    float pres = exp(-(tete - vD) / 14.0);
-    float i = (coeur * 3.2 * k * on + halo * (0.5 + 0.5 * on)) * vie * (1.0 + 2.5 * pres);
-    vec3 c = mix(vC, vec3(1.0), coeur * 0.35 * k) * i;
-    // le jour, une lumière se voit à peine : le tracé devient une peinture de sa couleur (bible)
-    float jour = 1.0 - smoothstep(0.0, 0.5, vNuit);
-    // trait de peinture : au moins 1,1 m ou 2,2 px de large
-    float sp = max(0.55, 1.1 * px);
-    float trait;
-    if (motif > 4.5 && motif < 5.5) trait = exp(-pow((abs(x) - max(0.75, 1.8 * px)) / (sp * 0.6), 4.0));
-    else trait = exp(-pow(x / (sp * (motif < 0.5 ? 1.4 : motif > 5.5 ? 0.75 : 1.0)), 4.0));
-    float a = clamp(trait * on * mix(0.6, 1.0, vie), 0.0, 1.0) * jour;
-    vec3 lumiere = c * mix(1.0, 0.25, jour) * vBrume;
-    gl_FragColor = vec4(lumiere + vPeint * a, a);
+    float a = trait * vie;
+    // le halo : la nuit, autour du tracé fort ; sa force dit l'intensité
+    float halo = exp(-pow(x / (w * 2.6), 2.0)) * mix(0.03, 0.22, neuf) * mix(0.6, 1.4, vInfo.z) * vie;
+    halo *= smoothstep(vDemi, vDemi * 0.7, x) * (1.0 - step(6.5, motif));
+    gl_FragColor = vec4(c * a + vC * halo * (1.0 - jour) * vBrume, a);
   }
 `;
 
@@ -362,4 +445,85 @@ export function construireEtoiles(max = 16) {
   pts.frustumCulled = false;
   pts.renderOrder = 20;
   return { points: pts, uniforms, max };
+}
+
+/** Départ et étapes du tracé fort (dernière balade ou balade choisie) : de petits disques. */
+export class Etapes {
+  readonly points: THREE.Points;
+  readonly uniforms = {
+    uTemps: { value: 0 },
+    uPr: { value: 1 },
+    uEncre: { value: versScene(LISERE) },
+    uPapier: { value: versScene(PAPIER, 1.6) },
+  };
+  private geo = new THREE.BufferGeometry();
+
+  constructor() {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      vertexShader: /* glsl */ `
+        attribute vec3 aCoul;
+        attribute vec2 aQuand;
+        uniform float uTemps;
+        uniform float uPr;
+        varying vec3 vC;
+        varying float vDepart;
+        void main() {
+          vC = aCoul;
+          vDepart = aQuand.y;
+          gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+          // l'étape apparaît quand la lumière y arrive
+          float k = smoothstep(0.0, 0.35, uTemps - aQuand.x);
+          gl_PointSize = k * mix(17.0, 13.0, vDepart) * uPr;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uEncre;
+        uniform vec3 uPapier;
+        varying vec3 vC;
+        varying float vDepart;
+        void main() {
+          float r = length(gl_PointCoord - 0.5) * 2.0;
+          float e = fwidth(r);
+          float a = 1.0 - smoothstep(1.0 - e, 1.0, r);
+          if (a < 0.01) discard;
+          // bord sombre, anneau de l'émotion, cœur clair (étape) ou sombre (départ)
+          vec3 sombre = uEncre;
+          vec3 c = mix(mix(uPapier, sombre, vDepart), vC, smoothstep(0.42 - e, 0.42 + e, r));
+          c = mix(c, sombre, smoothstep(0.8 - e, 0.8 + e, r));
+          gl_FragColor = vec4(c, a);
+        }`,
+    });
+    this.points = new THREE.Points(this.geo, mat);
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 15;
+  }
+
+  montrer(s: Sillage | null) {
+    this.points.visible = s !== null;
+    if (!s) return;
+    const [dx, dy] = point(s, 0);
+    // x, y, distance le long du sillage ; le premier est le départ
+    const lieux: [number, number, number][] = [[dx, dy, 0]];
+    s.balade.etapes.forEach((e, i) => lieux.push([e.px, e.py, s.arrets[i]!]));
+    const c = versScene(EMOTION[s.balade.valeurs.emotion]);
+    const g = new THREE.BufferGeometry();
+    const n = lieux.length;
+    const pos = new Float32Array(n * 3);
+    const coul = new Float32Array(n * 3);
+    const quand = new Float32Array(n * 2);
+    lieux.forEach(([x, y, d], i) => {
+      pos.set([x, y, altitude(x, y) + 1.6], 3 * i);
+      coul.set([c.x, c.y, c.z], 3 * i);
+      quand.set([s.tDebut + d / s.vitesse, i === 0 ? 1 : 0], 2 * i);
+    });
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aCoul', new THREE.BufferAttribute(coul, 3));
+    g.setAttribute('aQuand', new THREE.BufferAttribute(quand, 2));
+    this.geo.dispose();
+    this.geo = g;
+    this.points.geometry = g;
+  }
 }

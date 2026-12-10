@@ -80,12 +80,22 @@ export function construireSol(plan: THREE.Texture, lampes: THREE.Texture, traces
         alb = mix(alb, dalle, pave);
         alb = mix(alb, enrobe, asphalte);
 
+        // l'émotion dominante du quartier, large et floue au sol, plus légère le jour
+        vec4 emo = emotionEn(vP.xy, false);
+        // la chaussée en prend moins : le tracé doit s'en détacher
+        float k = emo.a * (1.0 - eau) * mix(0.7, 0.62, e.x) * (1.0 - 0.6 * asphalte);
+        alb = teinter(alb, emo.rgb, k);
+        // rue empruntée : la couleur de son dernier passage, de jour aussi
+        vec4 rue = teinteRue(tr);
+        alb = teinter(alb, rue.rgb, rue.a * 0.6 * e.x * (1.0 - eau));
+
         float o = e.x > 0.01 ? ombreEn(vP + vec3(0.0, 0.0, 0.3)) : 1.0;
-        vec3 L = lumiereCiel(vec3(0.0, 0.0, 1.0), e, o);
+        vec3 L = durcir(lumiereCiel(vec3(0.0, 0.0, 1.0), e, o), vP.xy, o, e);
+        L = neutre(L, 0.8 * k * (1.0 - e.x));
         L += lamp * 20.0;
         vec3 lt = lueurTetes(vP, vec3(0.0, 0.0, 1.0)) * (1.0 - 0.85 * e.x);
         L += tr * 5.0 + lt * 9.0;
-        vec3 col = alb * L;
+        vec3 col = alb * L + lueur(emo.rgb) * k * (0.07 * e.y + 0.08 * e.z);
         // chaussée mouillée la nuit : un reflet des lumières, moucheté
         float moir = 0.55 + 0.45 * bruitF(vP.xy * 0.9);
         col += (lamp * 0.9 + tr * 0.5 + lt * 0.8) * asphalte * moir * (1.0 - e.x);

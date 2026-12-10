@@ -1,0 +1,696 @@
+/*
+ * Interface de l'essai « pose longue » : papier clair, encre, trois polices (bible DA, partie 8).
+ * Les valeurs sont celles du design system v1.1, recopiées de la PR 100 (web/src/ui/jetons.css) :
+ * quand elle sera fusionnée, ce fichier devra importer ces jetons au lieu de les recopier.
+ */
+:root {
+  color-scheme: light;
+  --encre: #1c2140;
+  --papier: #f6f1e6;
+  --doux: #e8dfcb;
+  --carte: #ffffff;
+  --discret: #5c5a66;
+  --erreur: #a5322c;
+  --masque: #d8d4cb;
+  --lumiere: #ffe7a8;
+  --bord: #8a8478;
+  --bord-leger: rgb(28 33 64 / 0.16);
+  --focus: #2e5bd0;
+  --petit: 6px;
+  --moyen: 10px;
+  --ombre: 0 1px 2px rgb(28 33 64 / 0.12), 0 12px 32px rgb(28 33 64 / 0.18);
+  --police-titre: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  --police-texte: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --police-code: 'JetBrains Mono', ui-monospace, monospace;
+  --marge: 16px;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--doux);
+  color: var(--encre);
+  font: 400 18px/1.5 var(--police-texte);
+}
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+blockquote {
+  margin: 0;
+  padding: 0;
+}
+ol,
+ul {
+  list-style: none;
+}
+small,
+dt,
+dd,
+.petit {
+  font: 400 15px/1.45 var(--police-texte);
+}
+small {
+  display: block;
+  color: var(--discret);
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+}
+#scene canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+#scene canvas:active {
+  cursor: grabbing;
+}
+#scene canvas:focus-visible {
+  outline-offset: -4px;
+}
+
+.boite {
+  background: var(--papier);
+  border: 1px solid var(--bord-leger);
+  border-radius: var(--moyen);
+  box-shadow: var(--ombre);
+}
+
+/* ---------- boutons ---------- */
+button,
+.bouton {
+  font: 700 17px/1.2 var(--police-texte);
+  color: inherit;
+  cursor: pointer;
+}
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 2px solid var(--encre);
+  border-radius: var(--petit);
+  background: var(--papier);
+  text-decoration: none;
+}
+.bouton:hover {
+  background: var(--doux);
+}
+.bouton-principal {
+  background: var(--encre);
+  color: #fff;
+}
+.bouton-principal:hover {
+  background: #2f3558;
+}
+.bouton[aria-pressed='true'],
+.bouton[aria-expanded='true'] {
+  background: var(--lumiere);
+}
+.bouton[aria-pressed='true']::before {
+  content: '✓';
+}
+
+/* ---------- panneau : écrire, statut, carte de la balade, liste ---------- */
+#panneau {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 0;
+  display: grid;
+  gap: 12px;
+  padding: 12px var(--marge) max(12px, env(safe-area-inset-bottom));
+  border-radius: var(--moyen) var(--moyen) 0 0;
+}
+.signature {
+  position: fixed;
+  z-index: 2;
+  top: 12px;
+  left: var(--marge);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 6px;
+  font: 700 18px/1 var(--police-titre);
+}
+.signature svg {
+  width: 36px;
+  height: 36px;
+}
+#ecrire {
+  display: grid;
+  gap: 8px;
+}
+#ecrire label {
+  font: 600 18px/1.25 var(--police-titre);
+}
+#texte {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 2px solid var(--bord);
+  border-radius: var(--petit);
+  background: var(--carte);
+  color: var(--encre);
+  font: 400 18px/1.4 var(--police-texte);
+  resize: none;
+}
+#texte[aria-invalid='true'] {
+  border-color: var(--erreur);
+}
+#texteErreur {
+  color: var(--erreur);
+  font: 700 15px/1.4 var(--police-texte);
+}
+.envoi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#compteur {
+  color: var(--discret);
+  font: 400 15px/1 var(--police-texte);
+  font-variant-numeric: tabular-nums;
+}
+#statut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font: 400 15px/1.4 var(--police-texte);
+}
+#statut:empty {
+  display: none;
+}
+.statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--doux);
+  font: 700 15px/1.4 var(--police-texte);
+}
+.statut-lu,
+.statut-confirme {
+  background: var(--lumiere);
+}
+.statut-masque {
+  background: var(--masque);
+}
+.onglets {
+  display: flex;
+  gap: 8px;
+}
+.onglets .bouton {
+  flex: 1;
+}
+
+/* Carte de la balade, liste et légende : des tiroirs sur la moitié basse de l'écran. */
+.tiroir {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 0;
+  max-height: 50dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px var(--marge) max(16px, env(safe-area-inset-bottom));
+  border-radius: var(--moyen) var(--moyen) 0 0;
+  visibility: hidden;
+  transform: translateY(102%);
+  transition:
+    transform 240ms ease,
+    visibility 0s 240ms;
+}
+body[data-tiroir='carte'] #carte,
+body[data-tiroir='liste'] #liste,
+body[data-tiroir='legende'] #legende {
+  visibility: visible;
+  transform: none;
+  transition: transform 240ms ease;
+}
+.fermer {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  float: right;
+  width: 48px;
+  height: 48px;
+  margin: -8px -8px 0 8px;
+  border: 0;
+  border-radius: var(--petit);
+  background: var(--papier);
+  font-size: 24px;
+  line-height: 1;
+}
+.fermer:hover {
+  background: var(--doux);
+}
+#carteCorps {
+  display: grid;
+  gap: 12px;
+}
+.tiroir h2 {
+  font: 600 24px/1.2 var(--police-titre);
+  text-wrap: balance;
+}
+.vide {
+  color: var(--discret);
+}
+.emotion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.motif {
+  flex: none;
+}
+blockquote {
+  padding: 8px 12px;
+  border-radius: var(--petit);
+  background: var(--carte);
+  overflow-wrap: anywhere;
+}
+.etapes {
+  font: 400 15px/1.45 var(--police-texte);
+}
+.etapes li {
+  position: relative;
+  padding: 2px 0 2px 24px;
+}
+.etapes li::first-letter {
+  text-transform: uppercase;
+}
+/* les épingles de la carte : un anneau, relié au suivant */
+.etapes li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--encre);
+  border-radius: 50%;
+}
+.etapes li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 20px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--bord);
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+}
+dt {
+  color: var(--discret);
+}
+code {
+  font: 400 15px/1.45 var(--police-code);
+}
+
+#listeCorps ol {
+  display: grid;
+  gap: 4px;
+}
+.ligne {
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--petit);
+  background: none;
+  text-align: left;
+}
+.ligne strong {
+  font: 700 16px/1.3 var(--police-texte);
+}
+.ligne span {
+  font: 400 15px/1.4 var(--police-texte);
+  color: var(--discret);
+}
+.ligne:hover {
+  background: var(--doux);
+}
+.ligne:focus-visible {
+  outline-offset: -4px;
+}
+.ligne[aria-pressed='true'] {
+  background: var(--lumiere);
+}
+.ligne[aria-pressed='true'] span {
+  color: var(--encre);
+}
+
+/* ---------- légende ---------- */
+#legende .effets {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#legende .effets li {
+  display: block;
+}
+#legende h3 {
+  margin: 12px 0 8px;
+  font: 400 15px/1.3 var(--police-texte);
+}
+#emotions,
+#quartiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 6px 16px;
+  font: 700 15px/1.25 var(--police-texte);
+}
+#emotions li,
+#quartiers li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#emotions small,
+#quartiers small {
+  line-height: 1.25;
+}
+.lumiere {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--encre);
+  border-radius: 50%;
+  background: var(--carte);
+}
+.lumiere-crepuscule {
+  background: linear-gradient(90deg, var(--carte) 50%, var(--encre) 50%);
+}
+.lumiere-nuit {
+  background: var(--encre);
+}
+
+/* ---------- zoom ---------- */
+#zoom {
+  position: fixed;
+  z-index: 1;
+  right: var(--marge);
+  top: 12px;
+  display: grid;
+  overflow: hidden;
+}
+#zoom button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  background: none;
+}
+#zoom button + button {
+  border-top: 1px solid var(--bord-leger);
+}
+#zoom button:hover {
+  background: var(--doux);
+}
+#zoom button:focus-visible {
+  outline-offset: -4px;
+}
+#zoom svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--encre);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- outils de l'essai (ils ne font pas partie de l'œuvre) ---------- */
+#outils summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  cursor: pointer;
+  font: 400 15px/1.2 var(--police-texte);
+}
+#outils summary::before {
+  content: '▸';
+}
+#outils[open] summary::before {
+  content: '▾';
+}
+#outils div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#outils .bouton {
+  border-width: 1px;
+  font-size: 16px;
+}
+
+#attribution {
+  position: fixed;
+  z-index: 1;
+  top: 68px;
+  left: var(--marge);
+  max-width: calc(100vw - 2 * var(--marge) - 64px);
+  padding: 2px 8px;
+  border-radius: var(--petit);
+  background: var(--papier);
+  font: 400 15px/1.45 var(--police-texte);
+}
+#attribution a {
+  color: inherit;
+}
+
+/* ---------- chargement ---------- */
+#chargement {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  background: var(--papier);
+  transition:
+    opacity 600ms ease,
+    visibility 0s 600ms;
+}
+#chargement[data-etat='fini'] {
+  opacity: 0;
+  visibility: hidden;
+}
+#chargement .embleme {
+  width: 88px;
+  height: 88px;
+}
+#chargement .nom {
+  font: 700 36px/1.15 var(--police-titre);
+}
+#chargement ol {
+  display: grid;
+  gap: 4px;
+}
+#chargement li {
+  display: flex;
+  gap: 12px;
+  color: var(--discret);
+}
+#chargement li::before {
+  content: '○';
+  width: 1.2em;
+  text-align: center;
+}
+#chargement li[data-etat='cours'] {
+  color: var(--encre);
+  font-weight: 700;
+}
+#chargement li[data-etat='cours']::before {
+  content: '●';
+}
+#chargement li[data-etat='fait'] {
+  color: var(--encre);
+}
+#chargement li[data-etat='fait']::before {
+  content: '✓';
+}
+#chargement[data-etat='erreur'] ol,
+#chargement:not([data-etat='erreur']) #chargementErreur {
+  display: none;
+}
+#chargementErreur {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+/* ---------- téléphone et tablette : une colonne en bas ---------- */
+@media (max-width: 1023px) {
+  .plier,
+  #outils,
+  #panneau > #carte:not(.tiroir) {
+    display: none;
+  }
+}
+
+/* ---------- tablette : 8 colonnes, panneau centré sur 6 ---------- */
+@media (min-width: 600px) and (max-width: 1023px) {
+  :root {
+    --marge: 24px;
+  }
+  #panneau,
+  .tiroir {
+    inset: auto 0 24px;
+    width: calc((100vw - 48px - 7 * 24px) / 8 * 6 + 5 * 24px);
+    margin: 0 auto;
+    padding: 16px 24px;
+    border-radius: var(--moyen);
+  }
+  .tiroir {
+    transform: translateY(calc(102% + 24px));
+  }
+}
+
+/* ---------- ordinateur : 12 colonnes, panneau à gauche sur 4, légende en bas à droite ---------- */
+@media (min-width: 1024px) {
+  :root {
+    --marge: 32px;
+    --panneau: min(calc((100vw - 64px - 11 * 24px) / 12 * 4 + 3 * 24px), 480px);
+  }
+  #panneau {
+    inset: 32px auto auto 32px;
+    width: var(--panneau);
+    max-height: calc(100dvh - 64px);
+    padding: 20px 24px;
+    gap: 16px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--moyen);
+  }
+  .signature {
+    position: static;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    font-size: 24px;
+  }
+  .signature svg {
+    width: 44px;
+    height: 44px;
+  }
+  #ecrire label {
+    font-size: 24px;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  #texte {
+    min-height: 92px;
+  }
+  /* la balade choisie et la liste restent dans le panneau */
+  #panneau .tiroir {
+    position: static;
+    max-height: none;
+    padding: 16px 0 0;
+    overflow: visible;
+    border: 0;
+    border-top: 1px solid var(--bord-leger);
+    border-radius: 0;
+    box-shadow: none;
+    visibility: visible;
+    transform: none;
+    transition: none;
+  }
+  #panneau .fermer {
+    position: static;
+  }
+  #liste .fermer,
+  #liste h2,
+  #ouvrirLegende,
+  #legende .fermer:not(.plier),
+  body:not([data-tiroir='liste']) #liste {
+    display: none;
+  }
+  #listeCorps {
+    max-height: 40dvh;
+    overflow: auto;
+  }
+  #legende.tiroir {
+    inset: auto 32px 32px auto;
+    width: min(440px, 34vw);
+    max-height: calc(100dvh - 240px);
+    padding: 12px 20px 16px;
+    border-radius: var(--moyen);
+    visibility: visible;
+    transform: none;
+    transition: none;
+  }
+  #legende .plier {
+    margin: 0 -12px 0 8px;
+  }
+  #legende h2 {
+    padding-top: 10px;
+  }
+  #legende[data-plie] {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    width: auto;
+    padding-block: 0;
+  }
+  #legende[data-plie] .plier {
+    margin-top: 0;
+  }
+  #legende[data-plie] .legende-corps {
+    display: none;
+  }
+  #legende[data-plie] h2 {
+    font-size: 18px;
+    padding: 13px 0 12px;
+  }
+  #zoom {
+    top: auto;
+    right: 32px;
+    /* --legende : hauteur de la légende, tenue à jour par main.ts */
+    bottom: calc(32px + var(--legende, 0px) + 16px);
+  }
+  #attribution {
+    inset: auto auto 8px calc(32px + var(--panneau) + 24px);
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

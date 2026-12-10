@@ -6,9 +6,8 @@
 // Ce module tient les uniformes partagés par tous les shaders (mêmes objets, un seul envoi) et les
 // fonctions GLSL communes : nuit en un point, poids des trois états, ombre du soleil.
 import * as THREE from 'three';
-import { glsl, versDonnees } from './donnees';
-
-export const MAX_Q = 16;
+import { B, glsl, lin, versDonnees } from './donnees';
+import { EMOTION } from './palette';
 
 /** Vers le soleil (repère des données) : sud-sud-ouest, 30° au-dessus de l'horizon. */
 export const SOLEIL = (() => {
@@ -24,10 +23,28 @@ export const COUCHANT = (() => {
   return new THREE.Vector3((x / l) * 0.95, (y / l) * 0.95, 0.31);
 })();
 
+// ---------- la carte des quartiers ----------
+// L'humeur des quartiers, fondue de l'un à l'autre, est calculée ici une fois par changement, dans
+// deux petites textures. La refaire pour chaque pixel coûtait la moitié des images par seconde.
+
+/** Une case tous les 34 m : assez pour un fondu de 110 à 170 m. */
+const CASES = 128;
+const octets = () => new Uint8Array(CASES * CASES * 4);
+function petite(donnees: Uint8Array, couleur: boolean) {
+  const t = new THREE.DataTexture(donnees, CASES, CASES, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.colorSpace = couleur ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+/** nuit, part de fenêtres allumées, force de l'émotion au sol, sur les toits */
+const etatsQ = octets();
+/** couleur de l'émotion, puis tension */
+const couleursQ = octets();
+
 export const U_JOUR = {
-  /** x, y, nuit (0 jour, 0,5 crépuscule, 1 nuit), part de fenêtres allumées (messages / 20) */
-  uQ: { value: Array.from({ length: MAX_Q }, () => new THREE.Vector4(0, 0, 0, 0)) },
-  uNbQ: { value: 0 },
+  uQEtat: { value: petite(etatsQ, false) },
+  uQCoul: { value: petite(couleursQ, true) },
   /** nuit là où l'on regarde : ciel, brume */
   uNuitG: { value: 1 },
   uOmbre: { value: null as THREE.Texture | null },
@@ -35,40 +52,134 @@ export const U_JOUR = {
   uTexel: { value: 1 / 4096 },
 };
 
-export function nuitEnJs(x: number, y: number): number {
-  const q = U_JOUR.uQ.value;
-  const n = U_JOUR.uNbQ.value;
-  let dmin = Infinity;
-  for (let i = 0; i < n; i++) dmin = Math.min(dmin, Math.hypot(q[i]!.x - x, q[i]!.y - y));
-  let s = 0;
-  let w = 0;
-  for (let i = 0; i < n; i++) {
-    const k = Math.exp(-(Math.hypot(q[i]!.x - x, q[i]!.y - y) - dmin) / 170);
-    s += k * q[i]!.z;
-    w += k;
-  }
-  return w > 0 ? s / w : 1;
+export interface QuartierVu {
+  x: number;
+  y: number;
+  /** 0 jour, 0,5 crépuscule, 1 nuit */
+  nuit: number;
+  /** part de fenêtres allumées : messages / 20 */
+  fenetres: number;
+  /** émotion dominante : force au sol, et sur les toits (0 pour la colère, la tuile est déjà rouge) */
+  force: number;
+  toit: number;
+  couleur: THREE.Vector3;
+  /** 0 lumière douce, 1 lumière dure */
+  tension: number;
 }
 
+/** Poids de chaque quartier en un point : le plus proche compte, les autres s'effacent sur « l » m. */
+function poids(qs: readonly { x: number; y: number }[], x: number, y: number, l: number) {
+  const d = qs.map((q) => Math.hypot(q.x - x, q.y - y));
+  const dmin = Math.min(...d);
+  const k = d.map((v) => Math.exp(-(v - dmin) / l));
+  const s = k.reduce((a, b) => a + b, 0);
+  return k.map((v, i) => [i, v / s] as const).filter(([, v]) => v > 0.004);
+}
+
+/** Poids de chaque case, calculés une fois : les quartiers ne bougent pas. */
+let cases: { lumiere: (readonly [number, number])[]; emotion: (readonly [number, number])[] }[] =
+  [];
+
+export function peindreQuartiers(qs: readonly QuartierVu[]) {
+  if (!cases.length)
+    cases = Array.from({ length: CASES * CASES }, (_, c) => {
+      const x = (((c % CASES) + 0.5) / CASES) * 2 * B - B;
+      const y = ((Math.floor(c / CASES) + 0.5) / CASES) * 2 * B - B;
+      return { lumiere: poids(qs, x, y, 170), emotion: poids(qs, x, y, 110) };
+    });
+  const srgb = (v: number) =>
+    255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.min(1, v) ** (1 / 2.4) - 0.055);
+  cases.forEach(({ lumiere, emotion }, c) => {
+    let nuit = 0;
+    let fenetres = 0;
+    for (const [i, k] of lumiere) {
+      nuit += k * qs[i]!.nuit;
+      fenetres += k * qs[i]!.fenetres;
+    }
+    let force = 0;
+    let toit = 0;
+    let tension = 0;
+    let [r, g, b] = [0, 0, 0];
+    for (const [i, k] of emotion) {
+      const q = qs[i]!;
+      const f = k * q.force;
+      force += f;
+      toit += k * q.toit;
+      tension += k * q.tension;
+      r += f * q.couleur.x;
+      g += f * q.couleur.y;
+      b += f * q.couleur.z;
+    }
+    etatsQ[4 * c] = 255 * nuit;
+    etatsQ[4 * c + 1] = 255 * fenetres;
+    etatsQ[4 * c + 2] = 255 * force;
+    etatsQ[4 * c + 3] = 255 * toit;
+    const n = Math.max(force, 1e-4);
+    couleursQ[4 * c] = srgb(r / n);
+    couleursQ[4 * c + 1] = srgb(g / n);
+    couleursQ[4 * c + 2] = srgb(b / n);
+    couleursQ[4 * c + 3] = 255 * tension;
+  });
+  U_JOUR.uQEtat.value.needsUpdate = true;
+  U_JOUR.uQCoul.value.needsUpdate = true;
+}
+
+/** La nuit en un point, côté page : pour le ciel et la brume. */
+export function nuitEnJs(qs: readonly QuartierVu[], x: number, y: number): number {
+  return poids(qs, x, y, 170).reduce((s, [i, k]) => s + k * qs[i]!.nuit, 0);
+}
+
+const vec3 = (v: THREE.Vector3) =>
+  `vec3(${v
+    .toArray()
+    .map((x) => x.toFixed(4))
+    .join(', ')})`;
+const COULEURS = Object.values(EMOTION).map((c) => lin(c));
+
 export const GLSL_JOUR = /* glsl */ `
-  uniform vec4 uQ[${MAX_Q}];
-  uniform int uNbQ;
+  uniform sampler2D uQEtat;
+  uniform sampler2D uQCoul;
   uniform float uNuitG;
   uniform sampler2D uOmbre;
   uniform mat4 uOmbreMat;
   uniform float uTexel;
 
+  vec2 uvQuartier(vec2 p) { return p / ${(2 * B).toFixed(1)} + 0.5; }
   /** x : nuit (0 jour, 0,5 crépuscule, 1 nuit), y : part de fenêtres allumées. */
-  vec2 quartierEn(vec2 p) {
-    float dmin = 1e9;
-    for (int i = 0; i < ${MAX_Q}; i++) { if (i >= uNbQ) break; dmin = min(dmin, distance(uQ[i].xy, p)); }
-    vec3 s = vec3(0.0);
-    for (int i = 0; i < ${MAX_Q}; i++) {
-      if (i >= uNbQ) break;
-      float k = exp(-(distance(uQ[i].xy, p) - dmin) / 170.0);
-      s += vec3(uQ[i].zw, 1.0) * k;
-    }
-    return s.z > 0.0 ? s.xy / s.z : vec2(1.0, 0.3);
+  vec2 quartierEn(vec2 p) { return texture2D(uQEtat, uvQuartier(p)).rg; }
+  /** émotion du quartier ici : couleur, force au sol (toit = false) ou sur les toits */
+  vec4 emotionEn(vec2 p, bool toit) {
+    vec2 f = texture2D(uQEtat, uvQuartier(p)).ba;
+    return vec4(texture2D(uQCoul, uvQuartier(p)).rgb, toit ? f.y : f.x);
+  }
+  /** La matière prend la teinte de l'émotion, et la moitié de sa clarté : avec la seule clarté de
+   *  la tuile, un toit de joie (jaune) restait marron. Les nuances de la matière restent visibles. */
+  vec3 teinter(vec3 alb, vec3 c, float k) {
+    vec3 y = vec3(0.2126, 0.7152, 0.0722);
+    float clair = max(dot(c, y), 0.02);
+    return mix(alb, c * (mix(dot(alb, y), clair, 0.55) / clair), k);
+  }
+  /** Sur une surface teintée, la lumière colorée du soir devient grise : le violet reste violet. */
+  vec3 neutre(vec3 L, float k) { return mix(L, vec3(dot(L, vec3(0.2126, 0.7152, 0.0722))), k); }
+  /** Couleur d'une rue empruntée : rgb l'émotion du dernier passage, a la force. La lumière lue est
+   *  floue et plus ou moins vive : on retrouve la couleur exacte de la palette par sa teinte. */
+  const vec3 EMOTIONS[${COULEURS.length}] = vec3[${COULEURS.length}](${COULEURS.map(vec3).join(', ')});
+  const vec3 TEINTES[${COULEURS.length}] = vec3[${COULEURS.length}](${COULEURS.map((c) => vec3(c.clone().normalize())).join(', ')});
+  vec4 teinteRue(vec3 trace) {
+    float s = max(trace.r, max(trace.g, trace.b));
+    if (s < 0.0006) return vec4(0.0);
+    vec3 d = normalize(trace);
+    vec4 c = vec4(0.0);
+    for (int i = 0; i < ${COULEURS.length}; i++)
+      c += vec4(EMOTIONS[i], 1.0) * pow(max(0.0, dot(d, TEINTES[i])), 50.0);
+    return vec4(c.rgb / max(c.a, 1e-5), smoothstep(0.0006, 0.006, s));
+  }
+  /** Ce qu'une surface teintée renvoie d'elle-même le soir : les couleurs sombres un peu plus. */
+  vec3 lueur(vec3 c) { return c / max(0.35, sqrt(max(c.r, max(c.g, c.b)))); }
+  /** Tension du quartier : la lumière se durcit, les ombres se creusent (o : 1 au soleil). */
+  vec3 durcir(vec3 L, vec2 p, float o, vec3 e) {
+    float t = texture2D(uQCoul, uvQuartier(p)).a;
+    return L * mix(1.0, mix(0.6, 1.12, o), t * e.x);
   }
   /** poids du jour, du crépuscule, de la nuit */
   vec3 etats(float n) {

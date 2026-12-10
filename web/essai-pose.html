@@ -3,439 +3,170 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#05060F" />
-    <title>balade béziers · pose longue</title>
+    <meta name="theme-color" content="#F6F1E6" />
+    <title>balade béziers, essai « pose longue »</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305060F'/%3E%3Cpath fill='%23FFC23A' fill-rule='evenodd' d='M10 4h3v2.5h2V4h2v2.5h2V4h3v15H10zM14 11.5a2 2 0 0 1 4 0V16h-4z'/%3E%3Cpath fill='%23FFC23A' d='M4.5 19.5c2.6 6 21 7.2 24-1.5-3.2 4.6-18 5.6-24 1.5z'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F6F1E6'/%3E%3Cpath fill='%231C2140' fill-rule='evenodd' d='M10 4h3v2.5h2V4h2v2.5h2V4h3v15H10zM14 11.5a2 2 0 0 1 4 0V16h-4z'/%3E%3Cpath fill='%231C2140' d='M4.5 19.5c2.6 6 21 7.2 24-1.5-3.2 4.6-18 5.6-24 1.5z'/%3E%3C/svg%3E"
     />
-    <style>
-      :root {
-        --nuit: #05060f;
-        --voile: rgb(10 12 28 / 0.62);
-        --trait: rgb(241 234 216 / 0.14);
-        --clair: #f1ead8;
-        --discret: #a7a3b8;
-        --or: #ffc23a;
-        --titre: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
-        --texte: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-        --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-        --marge: max(24px, env(safe-area-inset-left));
-      }
-      * {
-        box-sizing: border-box;
-      }
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        overflow: hidden;
-        background: var(--nuit);
-        color: var(--clair);
-        font: 16px/1.4 var(--texte);
-        -webkit-font-smoothing: antialiased;
-      }
-      #scene {
-        position: fixed;
-        inset: 0;
-      }
-      #scene canvas {
-        display: block;
-        cursor: grab;
-        touch-action: none;
-      }
-      #scene canvas:active {
-        cursor: grabbing;
-      }
-      .ui {
-        background: var(--voile);
-        border: 1px solid var(--trait);
-        border-radius: 16px;
-        backdrop-filter: blur(14px) saturate(1.2);
-        -webkit-backdrop-filter: blur(14px) saturate(1.2);
-      }
-      .discret {
-        color: var(--discret);
-      }
-      /* ---------- titre ---------- */
-      .marque {
-        position: fixed;
-        top: 28px;
-        left: var(--marge);
-        pointer-events: none;
-      }
-      .marque .nom {
-        margin: 0;
-        font: 700 30px/1 var(--titre);
-        letter-spacing: -0.02em;
-        text-shadow: 0 2px 24px rgb(0 0 0 / 0.6);
-      }
-      .marque .sous {
-        margin: 8px 0 0;
-        font: 500 12px/1 var(--mono);
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: var(--or);
-      }
-      /* ---------- carte de la pose en cours ---------- */
-      #carte {
-        position: fixed;
-        left: var(--marge);
-        bottom: 28px;
-        width: min(360px, calc(100vw - 48px));
-        padding: 16px 20px 14px;
-      }
-      #carteNumero {
-        margin: 0;
-        font: 500 12px/1 var(--mono);
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--discret);
-      }
-      #carteEmotion {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin: 10px 0 6px;
-        font: 700 24px/1.1 var(--titre);
-      }
-      #carteEmotion .discret {
-        font: 400 14px/1.2 var(--texte);
-      }
-      #carteDetail {
-        margin: 0;
-        font-size: 15px;
-      }
-      #carteQuartier {
-        margin: 6px 0 0;
-        font-size: 14px;
-        color: var(--clair);
-      }
-      #cartePose {
-        margin: 6px 0 0;
-        font: 12px/1.3 var(--mono);
-        color: var(--discret);
-      }
-      /* ---------- actions ---------- */
-      .barre {
-        position: fixed;
-        left: 50%;
-        bottom: 28px;
-        transform: translateX(-50%);
-        display: flex;
-        gap: 8px;
-        padding: 8px;
-      }
-      button {
-        font: inherit;
-        color: inherit;
-      }
-      .bouton {
-        height: 48px;
-        padding: 0 18px;
-        border-radius: 12px;
-        border: 1px solid var(--trait);
-        background: rgb(241 234 216 / 0.06);
-        font-weight: 700;
-        cursor: pointer;
-        white-space: nowrap;
-        transition:
-          background 0.15s ease,
-          border-color 0.15s ease;
-      }
-      .bouton:hover {
-        background: rgb(241 234 216 / 0.12);
-      }
-      .bouton.principal {
-        background: var(--or);
-        border-color: var(--or);
-        color: #1a1405;
-        box-shadow: 0 0 24px rgb(255 194 58 / 0.35);
-      }
-      .bouton.principal:hover {
-        background: #ffd065;
-      }
-      .bouton[aria-pressed='true'] {
-        border-color: var(--clair);
-        background: rgb(241 234 216 / 0.16);
-      }
-      button:focus-visible {
-        outline: 3px solid var(--or);
-        outline-offset: 2px;
-      }
-      /* ---------- légende ---------- */
-      #boiteLegende {
-        position: fixed;
-        right: var(--marge);
-        bottom: 28px;
-        padding: 14px 18px;
-      }
-      #boiteLegende h2 {
-        margin: 0 0 8px;
-        font: 500 12px/1 var(--mono);
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--discret);
-      }
-      #legende {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 2px;
-        font-size: 14px;
-      }
-      #legende li {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      /* ---------- noms des repères ---------- */
-      #noms {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        overflow: hidden;
-      }
-      .nom-lieu {
-        position: absolute;
-        left: 0;
-        top: 0;
-        opacity: 0;
-        will-change: transform;
-      }
-      .nom-lieu span {
-        position: absolute;
-        bottom: 34px;
-        left: 0;
-        transform: translateX(-50%);
-        white-space: nowrap;
-        padding: 4px 9px;
-        border-radius: 999px;
-        background: rgb(5 6 15 / 0.55);
-        border: 1px solid rgb(255 217 160 / 0.45);
-        font: 600 11px/1 var(--mono);
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: #ffe3b6;
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-      }
-      .nom-lieu::after {
-        content: '';
-        position: absolute;
-        left: -0.5px;
-        bottom: 0;
-        width: 1px;
-        height: 34px;
-        background: linear-gradient(rgb(255 217 160 / 0.7), rgb(255 217 160 / 0));
-      }
-      /* ---------- lumière ---------- */
-      .lumiere {
-        position: fixed;
-        top: 120px;
-        right: var(--marge);
-        display: grid;
-        grid-template-columns: repeat(4, auto);
-        margin: 0;
-        padding: 4px;
-        border-radius: 14px;
-      }
-      .lumiere legend {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-      }
-      .lumiere label {
-        position: relative;
-      }
-      .lumiere input {
-        position: absolute;
-        opacity: 0;
-      }
-      .lumiere span {
-        display: grid;
-        place-items: center;
-        height: 40px;
-        padding: 0 14px;
-        border-radius: 10px;
-        font-size: 14px;
-        font-weight: 700;
-        cursor: pointer;
-        color: var(--discret);
-      }
-      .lumiere input:checked + span {
-        background: rgb(241 234 216 / 0.16);
-        color: var(--clair);
-      }
-      .lumiere input:focus-visible + span {
-        outline: 3px solid var(--or);
-        outline-offset: 1px;
-      }
-      .aide {
-        position: fixed;
-        top: 32px;
-        right: var(--marge);
-        margin: 0;
-        max-width: 300px;
-        text-align: right;
-        font-size: 13px;
-        color: var(--discret);
-        pointer-events: none;
-      }
-      #attribution {
-        position: fixed;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: 6px;
-        margin: 0;
-        font-size: 11px;
-        color: rgb(167 163 184 / 0.7);
-        white-space: nowrap;
-      }
-      /* ---------- chargement ---------- */
-      #chargement {
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        background: var(--nuit);
-        transition: opacity 0.8s ease;
-        text-align: center;
-      }
-      #chargement .nom {
-        font: 700 34px/1 var(--titre);
-        margin: 14px 0 8px;
-      }
-      #chargement svg {
-        width: 56px;
-        height: 56px;
-      }
-      #chargementEtape {
-        margin: 0;
-        color: var(--discret);
-      }
-      #chargement[data-etat='fini'] {
-        opacity: 0;
-        pointer-events: none;
-      }
-      #chargement[data-etat='erreur'] #chargementEtape {
-        color: #ff7a6e;
-      }
-      @media (max-width: 1100px) {
-        #boiteLegende,
-        .aide {
-          display: none;
-        }
-        .lumiere {
-          top: 76px;
-        }
-      }
-      @media (max-width: 760px) {
-        .barre {
-          left: 16px;
-          right: 16px;
-          transform: none;
-          bottom: 16px;
-        }
-        .barre .bouton {
-          flex: 1;
-          padding: 0 8px;
-        }
-        #auto {
-          display: none;
-        }
-        #carte {
-          left: 16px;
-          bottom: 92px;
-          padding: 12px 14px;
-        }
-        #carteQuartier {
-        margin: 6px 0 0;
-        font-size: 14px;
-        color: var(--clair);
-      }
-      #cartePose {
-          display: none;
-        }
-        .marque {
-          top: 18px;
-          left: 16px;
-        }
-        .marque .nom {
-          font-size: 24px;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #chargement {
-          transition: none;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="/essai-pose/interface.css" />
   </head>
   <body>
     <div id="scene"></div>
-    <div id="noms" aria-hidden="true"></div>
 
-    <header class="marque">
-      <p class="nom">balade béziers</p>
-      <p class="sous">Pose longue · essai de style</p>
-    </header>
-    <p class="aide">
-      Chaque message est une lumière qui marche dans les rues. L'appareil garde son sillage. La
-      valence met chaque quartier au jour, au crépuscule ou à la nuit.
-    </p>
+    <main id="panneau" class="boite">
+      <p class="signature boite">
+        <svg viewBox="0 0 52 52" aria-hidden="true"><use href="#embleme" /></svg>
+        balade béziers
+      </p>
 
-    <fieldset class="lumiere ui">
-      <legend>Lumière des quartiers</legend>
-      <label
-        ><input type="radio" name="lumiere" value="messages" checked /><span>Messages</span></label
-      >
-      <label><input type="radio" name="lumiere" value="jour" /><span>Jour</span></label>
-      <label
-        ><input type="radio" name="lumiere" value="crepuscule" /><span>Crépuscule</span></label
-      >
-      <label><input type="radio" name="lumiere" value="nuit" /><span>Nuit</span></label>
-    </fieldset>
+      <form id="ecrire" novalidate hidden>
+        <label for="texte">Raconte un moment, une pensée ou une idée folle.</label>
+        <textarea
+          id="texte"
+          rows="2"
+          autocomplete="off"
+          aria-describedby="texteErreur texteAide"
+        ></textarea>
+        <p id="texteErreur" role="alert" hidden></p>
+        <p id="texteAide" class="petit">
+          Essai : ton message reste sur cet ordinateur. Les autres messages et toutes les valeurs
+          sont inventés.
+        </p>
+        <div class="envoi">
+          <span id="compteur">0 / 280</span>
+          <button id="envoyer" class="bouton bouton-principal" type="submit">
+            Partir en balade
+          </button>
+        </div>
+      </form>
+      <a id="versEcriture" class="bouton bouton-principal" href="/" hidden>Écrire un message</a>
 
-    <section id="carte" class="ui" aria-live="polite" aria-label="Dernière balade">
-      <p id="carteNumero">…</p>
-      <p id="carteEmotion"></p>
-      <p id="carteDetail"></p>
-      <p id="carteQuartier"></p>
-      <p id="cartePose"></p>
-    </section>
+      <p id="statut" role="status"></p>
 
-    <div class="barre ui">
-      <button id="message" class="bouton principal" type="button">Écrire un message</button>
-      <button id="dix" class="bouton" type="button">Dix messages</button>
-      <button id="suivre" class="bouton" type="button" aria-pressed="false">Suivre la lumière</button>
-      <button id="auto" class="bouton" type="button" aria-pressed="true">Messages seuls</button>
+      <section id="carte" class="tiroir boite" aria-label="La balade choisie" aria-live="polite">
+        <button id="carteFermer" class="fermer" type="button" aria-label="Fermer la balade" hidden>
+          ✕
+        </button>
+        <div id="carteCorps"></div>
+      </section>
+
+      <div class="onglets">
+        <button
+          id="ouvrirListe"
+          class="bouton"
+          type="button"
+          data-ouvre="liste"
+          aria-controls="liste"
+          aria-expanded="false"
+        >
+          <span>Balades (<span id="listeNombre">0</span>)</span>
+        </button>
+        <button
+          id="ouvrirLegende"
+          class="bouton"
+          type="button"
+          data-ouvre="legende"
+          aria-controls="legende"
+          aria-expanded="false"
+        >
+          Légende
+        </button>
+      </div>
+
+      <section id="liste" class="tiroir boite" aria-label="Toutes les balades, la dernière d’abord">
+        <button class="fermer" type="button" data-ferme aria-label="Fermer la liste">✕</button>
+        <h2>Toutes les balades</h2>
+        <div id="listeCorps"><p class="vide">Chargement des balades</p></div>
+      </section>
+
+      <details id="outils">
+        <summary>Outils de l’essai</summary>
+        <div>
+          <button id="dix" class="bouton" type="button" data-essai>Dix messages d’un coup</button>
+          <button id="auto" class="bouton" type="button" data-essai aria-pressed="true">
+            Messages automatiques
+          </button>
+          <button id="suivre" class="bouton" type="button" aria-pressed="false">
+            Suivre la balade en cours
+          </button>
+          <button id="tourner" class="bouton" type="button" aria-pressed="true">
+            La caméra tourne seule
+          </button>
+        </div>
+      </details>
+      <p id="source" class="petit"></p>
+    </main>
+
+    <div id="zoom" class="boite" role="group" aria-label="Zoom">
+      <button id="zoomPlus" type="button" aria-label="Zoomer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
+      <button id="zoomMoins" type="button" aria-label="Dézoomer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+      </button>
+      <button id="zoomTout" type="button" aria-label="Voir toute la ville">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+        </svg>
+      </button>
     </div>
 
-    <aside id="boiteLegende" class="ui" aria-label="Légende">
-      <h2>Le rythme dit l'émotion</h2>
-      <ul id="legende"></ul>
+    <aside id="legende" class="tiroir boite" aria-label="Légende">
+      <button class="fermer" type="button" data-ferme aria-label="Fermer la légende">✕</button>
+      <button
+        id="plier"
+        class="fermer plier"
+        type="button"
+        aria-label="Plier la légende"
+        aria-expanded="true"
+      >
+        −
+      </button>
+      <h2>Légende</h2>
+      <div class="legende-corps">
+        <h3>L’émotion d’un message, de jour puis de nuit</h3>
+        <ul id="emotions"></ul>
+        <h3>Ce que les messages changent</h3>
+        <ul class="effets">
+          <li>Maison au bord d’un chemin : la couleur du dernier passage</li>
+          <li>Toits et sol : l’émotion du quartier</li>
+          <li>De près, arbres et passants : sa saison, ses habits</li>
+        </ul>
+        <h3>L’humeur des quartiers, sur leurs 20 derniers messages</h3>
+        <ul id="quartiers"></ul>
+      </div>
     </aside>
 
     <p id="attribution">
-      © les contributeurs OpenStreetMap (ODbL), via Overture Maps · IGN (BD TOPO, RGE ALTI)
+      ©
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer"
+        >OpenStreetMap</a
+      >
+      (ODbL), Overture Maps, IGN
     </p>
 
     <div id="chargement" data-etat="charge">
-      <div>
-        <svg viewBox="0 0 32 32" aria-hidden="true">
+      <svg class="embleme" viewBox="0 0 52 52" aria-hidden="true">
+        <g id="embleme" fill="#1C2140" fill-rule="evenodd">
           <path
-            fill="#FFC23A"
-            fill-rule="evenodd"
-            d="M10 4h3v2.5h2V4h2v2.5h2V4h3v15H10zM14 11.5a2 2 0 0 1 4 0V16h-4z"
+            d="M12.12 33.22C13.47 26.94 17.06 23.8 21.1 22.45V7.63H19.31V4.49H21.55V6.29H23.35V4.49H25.59V6.29H27.39V4.49H29.63V7.63H27.84V14.37L33.22 11.22L39.51 15.26V22.9C42.2 24.69 44 27.39 44.45 30.08C39.51 34.12 32.33 37.26 25.14 38.16C19.31 38.61 14.82 37.26 12.12 33.22ZM22.9 17.96V13.47A1.57 1.57 0 0 1 26.04 13.47V17.96ZM30.08 22.45V18.41A1.12 1.12 0 0 1 32.33 18.41V22.45ZM34.57 22.45V18.41A1.12 1.12 0 0 1 36.82 18.41V22.45Z"
           />
-          <path fill="#FFC23A" d="M4.5 19.5c2.6 6 21 7.2 24-1.5-3.2 4.6-18 5.6-24 1.5z" />
-        </svg>
-        <p class="nom">balade béziers</p>
-        <p id="chargementEtape" role="status">Chargement…</p>
+          <path
+            d="M7.18 31.43C4.49 39.51 15.26 44.45 27.84 42.2C39.51 39.96 48.49 33.22 48.94 26.49C51.63 34.12 42.2 43.1 28.73 46.24C14.37 49.39 .9 43.1 7.18 31.43Z"
+          />
+        </g>
+      </svg>
+      <p class="nom">balade béziers</p>
+      <ol aria-label="La ville se construit">
+        <li id="charge-terrain" data-etat="cours">Le terrain</li>
+        <li id="charge-chantier">Le chantier</li>
+        <li id="charge-facades">Les façades</li>
+        <li id="charge-habitants">Les habitants</li>
+      </ol>
+      <div id="chargementErreur" role="alert">
+        <p>La ville n’a pas pu se charger.</p>
+        <button id="reessayer" class="bouton bouton-principal" type="button">Réessayer</button>
       </div>
     </div>
 
