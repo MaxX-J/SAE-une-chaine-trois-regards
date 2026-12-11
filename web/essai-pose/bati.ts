@@ -2,16 +2,21 @@
 // à pans précalculés, les clochers relevés par l'IGN. Le shader allume les fenêtres une à une :
 // la lumière des balades réveille les étages qu'elle frôle. Les monuments sont mis en lumière par
 // des projecteurs au pied des murs, comme la cathédrale au-dessus de l'Orb.
+//
+// La ville entière est une seule forme. Quand une maison joue une scène qui la déforme (scenes.ts),
+// elle en est retirée et redessinée à part, plus finement, par detailler() : des murs coupés en
+// rangs, qui peuvent onduler ou fondre, et des murs mitoyens complets, pour ne pas voir au travers.
 import * as THREE from 'three';
 import type { Couche, Toits } from '../essai-ville/lire-ville';
 import { LIEUX, type Clocher } from '../essai-ville/lieux';
 import { REPERES, position } from '../essai-ville/reperes';
 import { aleatoire, B, glsl } from './donnees';
 import { GLSL_JOUR, GLSL_TETES, U_JOUR, U_TETES } from './jour';
+import { GLSL_PARURES } from './effets/parures';
+import { ETAGE, ETAT, GLSL_JEU, JEU_S, U_JEU } from './joue';
 import { altitude } from './relief';
 
 export const REZ = 3.4;
-export const ETAGE = 3.0;
 const PENTE = 0.32;
 const T_MAX = 4.2;
 /** Familles de lieux mises en lumière. */
@@ -22,8 +27,15 @@ const H_REPERE = 18;
 
 /** Sommet qui ne bouge pas quand le bâtiment gagne des étages. */
 const FIXE = 1e6;
-/** Côté de la texture d'état des bâtiments (étages gagnés, visité). */
-const COTE_ETAT = 128;
+
+/** Comment redessiner une maison qui joue une scène. */
+export interface Detail {
+  b: number;
+  /** rangs de sommets dans la hauteur des murs */
+  rangs: number;
+  /** une motte de terre sous la maison arrachée */
+  motte: boolean;
+}
 
 class Tampon {
   pos: number[] = [];
@@ -55,6 +67,17 @@ class Tampon {
   }
   quad(a: number, b: number, c: number, d: number) {
     this.index.push(a, b, c, a, c, d);
+  }
+  geometrie() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('aN', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('aMur', new THREE.Float32BufferAttribute(this.mur, 4));
+    g.setAttribute('aInfo', new THREE.Float32BufferAttribute(this.info, 4));
+    g.setAttribute('aEtage', new THREE.Float32BufferAttribute(this.etage, 2));
+    g.setIndex(this.v > 65535 ? new THREE.Uint32BufferAttribute(this.index, 1) : this.index);
+    if (this.v) g.computeBoundingSphere();
+    return g;
   }
 }
 
@@ -173,12 +196,35 @@ export function fiches(c: Couche): Map<number, Fiche> {
   return out;
 }
 
+/** Un mur sur la rue (pas mitoyen), au repos. */
+export interface Mur {
+  a: [number, number];
+  b: [number, number];
+  /** vers la rue */
+  n: [number, number];
+}
+
 export interface Bati {
   mesh: THREE.Mesh;
   uniforms: Record<string, THREE.IUniform>;
   cx: Float32Array;
   cy: Float32Array;
+  /** altitude du haut des murs */
   haut: Float32Array;
+  /** altitude du pied */
+  sol: Float32Array;
+  /** emprise au sol (m²) */
+  aire: Float32Array;
+  /** la forme fine de ces maisons, au repos */
+  detailler(maisons: readonly Detail[]): THREE.BufferGeometry;
+  /** matériau des maisons détaillées, et celui de leur ombre */
+  matJeu: THREE.ShaderMaterial;
+  ombreJeu: THREE.ShaderMaterial;
+  /** les maisons qui ont un mur en commun avec celle-ci */
+  voisins(b: number): number[];
+  murs(b: number): Mur[];
+  /** les triangles du toit : neuf nombres chacun */
+  toit(b: number): number[];
   /** sommet des repères : id -> x, y, z */
   reperes: Map<string, [number, number, number]>;
   /** 1 : bâtiment remplacé par un monument modélisé */
@@ -315,7 +361,12 @@ export function construireBati(
     zSol[b] = Math.max(zMin, altitude(sx / k, sy / k) - 2);
     haut[b] = zSol[b]! + hauteurDe(b);
   }
-  for (let b = 0; b < c.n; b++) {
+  const aires = new Float32Array(c.n);
+
+  /** Ajoute un bâtiment à T. « det » : la version fine, celle d'une maison qui joue une scène. */
+  const batir = (T: Tampon, b: number, det: Detail | null) => {
+    // au repos, le toit monte d'un bloc avec les étages ; en détail, chaque rang en prend sa part
+    const TOIT = det ? 1 : -1000;
     T.bat = b + 1;
     const d0 = c.debut[b]!;
     const k = c.debut[b + 1]! - d0;
@@ -334,7 +385,8 @@ export function construireBati(
     }
     cx[b] = sx / k;
     cy[b] = sy / k;
-    if (exclu[b]) continue;
+    aires[b] = Math.abs(aire);
+    if (exclu[b]) return;
     const f = lieux.get(b);
     const h = hauteurDe(b);
     void zMin;
@@ -393,6 +445,27 @@ export function construireBati(
           za = zb = pied;
           gM = -1; // aveugle
         }
+        if (det) {
+          // en détail, le mur mitoyen est entier, du sol au toit : la maison peut s'écarter
+          if (cache && det.rangs === 1) continue;
+          za = altitude(px, py) - 1.5;
+          zb = altitude(qx, qy) - 1.5;
+          const infD = [h, cache ? gMur : gM, gB, 0];
+          let avant: number[] = [];
+          for (let r = 0; r <= det.rangs; r++) {
+            const t = r / det.rangs;
+            const ici = [
+              [px, py, za, t0],
+              [qx, qy, zb, t1],
+            ].map(([x, y, z, s]) => {
+              const zr = z! + (zh - z!) * t;
+              return T.sommet(x!, y!, zr, n, [s!, zr - z0, projecteur, L], infD, t);
+            });
+            if (r) T.quad(avant[0]!, avant[1]!, ici[1]!, ici[0]!);
+            avant = ici;
+          }
+          continue;
+        }
         const inf = [h, gM, gB, 0];
         // la coordonnée le long du mur reste celle du mur entier : les fenêtres restent alignées
         const s0 = T.sommet(px, py, za, n, [t0, za - z0, projecteur, L], inf);
@@ -449,7 +522,7 @@ export function construireBati(
               nn,
               [0, h + t * PENTE, projecteur, 0],
               [h, 0, gB, plat ? 2 : 1],
-              -1000,
+              TOIT,
             );
           }
           for (const tri of trianguler(partie))
@@ -462,14 +535,16 @@ export function construireBati(
       for (let i = 0; i < k; i++) {
         const [x, y] = pt(i);
         contour.push([x, y, 0]);
-        T.sommet(x, y, zh, [0, 0, 1], [0, h, projecteur, 0], [h, 0, gB, 2], -1000);
+        T.sommet(x, y, zh, [0, 0, 1], [0, h, projecteur, 0], [h, 0, gB, 2], TOIT);
       }
       for (const tri of trianguler(contour))
         T.index.push(base + tri[0]!, base + tri[1]!, base + tri[2]!);
     }
 
-    // --- clochers ---
-    if (f?.clochers.length) {
+    if (det?.motte) motte(T, pt, k, sens, z0, gB);
+
+    // --- clochers (les lieux de culte ne jouent jamais de scène) ---
+    if (f?.clochers.length && !det) {
       // orientés comme le plus long côté du bâtiment
       let best = 0;
       let ang = 0;
@@ -484,38 +559,28 @@ export function construireBati(
       }
       for (const cl of f.clochers) clocher(T, cl, ang, gB, z0);
     }
-  }
+  };
 
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3));
-  g.setAttribute('aN', new THREE.Float32BufferAttribute(T.nor, 3));
-  g.setAttribute('aMur', new THREE.Float32BufferAttribute(T.mur, 4));
-  g.setAttribute('aInfo', new THREE.Float32BufferAttribute(T.info, 4));
-  g.setAttribute('aEtage', new THREE.Float32BufferAttribute(T.etage, 2));
-  g.setIndex(T.v > 65535 ? new THREE.Uint32BufferAttribute(T.index, 1) : T.index);
-  g.computeBoundingSphere();
-  // par bâtiment : étages gagnés, visite, puis son centre (pour lire la couleur de sa rue)
-  const etat = new Float32Array(COTE_ETAT * COTE_ETAT * 4);
+  for (let b = 0; b < c.n; b++) batir(T, b, null);
+  const g = T.geometrie();
+  // par bâtiment : étages gagnés, visite, son centre (pour lire la couleur de sa rue), puis son
+  // pied, sa hauteur, son rayon et une graine (pour le déformer)
   for (let b = 0; b < cx.length; b++) {
-    etat[4 * (b + 1) + 2] = cx[b]!;
-    etat[4 * (b + 1) + 3] = cy[b]!;
+    ETAT.valeurs.set([0, 0, cx[b]!, cy[b]!], 4 * (b + 1));
+    const rayon = Math.sqrt(aires[b]! / Math.PI);
+    JEU_S.valeurs.set([zSol[b]!, haut[b]! - zSol[b]!, rayon, aleatoire(b * 17 + 3)], 4 * (b + 1));
   }
-  const texEtat = new THREE.DataTexture(
-    etat,
-    COTE_ETAT,
-    COTE_ETAT,
-    THREE.RGBAFormat,
-    THREE.FloatType,
-  );
-  texEtat.needsUpdate = true;
+  ETAT.t.needsUpdate = JEU_S.t.needsUpdate = true;
   const uniforms = {
     ...U_JOUR,
     ...U_TETES,
+    ...U_JEU,
     uLampes: { value: lampes },
     uTraces: { value: traces },
     uTemps: { value: 0 },
     uCentre: { value: new THREE.Vector2() },
-    uEtat: { value: texEtat },
+    /** la scène qui dessine : 0 pour la ville entière */
+    uScene: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -523,37 +588,175 @@ export function construireBati(
     fragmentShader: FRAGMENT,
     side: THREE.DoubleSide,
   });
+  const matJeu = new THREE.ShaderMaterial({
+    uniforms: { ...uniforms, uScene: { value: 0 } },
+    defines: { JEU: 1 },
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    side: THREE.DoubleSide,
+  });
   const mesh = new THREE.Mesh(g, mat);
   mesh.frustumCulled = false;
   // la même forme, étages compris, pour la carte d'ombre du soleil
-  const ombre = new THREE.ShaderMaterial({
-    uniforms: { uEtat: uniforms.uEtat },
-    side: THREE.DoubleSide,
-    colorWrite: false,
-    vertexShader: /* glsl */ `
-      ${GLSL_ETAGE}
-      void main() {
-        vec3 p = position;
-        etagesGagnes(p);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-      }`,
-    fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }',
-  });
+  const matOmbre = (defines: Record<string, number>) =>
+    new THREE.ShaderMaterial({
+      uniforms: { ...U_JEU, uScene: { value: 0 } },
+      defines,
+      side: THREE.DoubleSide,
+      colorWrite: false,
+      vertexShader: /* glsl */ `
+        ${GLSL_JEU}
+        ${GLSL_ETAGE}
+        void main() {
+          vec3 p = position;
+          etagesGagnes(p);
+          #ifdef JEU
+          p = deformer(corpsDe(aEtage.x), p);
+          #endif
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          if (ailleurs()) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        }`,
+      fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }',
+    });
+
   return {
     mesh,
-    ombre,
+    ombre: matOmbre({}),
+    matJeu,
+    ombreJeu: matOmbre({ JEU: 1, OMBRE: 1 }),
     uniforms,
     cx,
     cy,
     haut,
+    sol: zSol,
+    aire: aires,
     reperes,
     exclu,
+    detailler(maisons) {
+      const D = new Tampon();
+      for (const m of maisons) batir(D, m.b, m);
+      return D.geometrie();
+    },
+    voisins(b) {
+      const out = new Set<number>();
+      for (const [ax, ay, bx, by, sens] of aretesDe(b))
+        for (const [, , o] of aretes.recouvrements(ax, ay, bx, by, b, sens)) out.add(o);
+      return [...out];
+    },
+    murs(b) {
+      const out: Mur[] = [];
+      for (const [ax, ay, bx, by, sens] of aretesDe(b)) {
+        const L = Math.hypot(bx - ax, by - ay);
+        const pris = aretes
+          .recouvrements(ax, ay, bx, by, b, sens)
+          .reduce((s, [t0, t1]) => s + t1 - t0, 0);
+        if (pris < 0.3 * L)
+          out.push({
+            a: [ax, ay],
+            b: [bx, by],
+            n: [((by - ay) / L) * sens, (-(bx - ax) / L) * sens],
+          });
+      }
+      return out;
+    },
+    toit(b) {
+      const D = new Tampon();
+      batir(D, b, { b, rangs: 1, motte: false });
+      const out: number[] = [];
+      for (let i = 0; i < D.index.length; i += 3) {
+        const t = D.index.slice(i, i + 3);
+        if (D.info[4 * t[0]! + 3]! < 0.5) continue;
+        for (const v of t) out.push(D.pos[3 * v]!, D.pos[3 * v + 1]!, D.pos[3 * v + 2]!);
+      }
+      return out;
+    },
     poserEtages(b, etages, visite) {
-      etat[4 * (b + 1)] = etages;
-      etat[4 * (b + 1) + 1] = visite;
-      texEtat.needsUpdate = true;
+      ETAT.valeurs[4 * (b + 1)] = etages;
+      ETAT.valeurs[4 * (b + 1) + 1] = visite;
+      ETAT.t.needsUpdate = true;
     },
   };
+
+  /** Les côtés d'un bâtiment : deux bouts, et le sens qui met la normale dehors. */
+  function aretesDe(b: number): [number, number, number, number, number][] {
+    const d0 = c.debut[b]!;
+    const k = c.debut[b + 1]! - d0;
+    const p = (i: number) => [c.pts[2 * (d0 + (i % k))]!, c.pts[2 * (d0 + (i % k)) + 1]!] as const;
+    let aire = 0;
+    const out: [number, number, number, number, number][] = [];
+    for (let i = 0; i < k; i++) {
+      const [ax, ay] = p(i);
+      const [bx, by] = p(i + 1);
+      aire += ax * by - bx * ay;
+      if (Math.hypot(bx - ax, by - ay) > 0.05) out.push([ax, ay, bx, by, 1]);
+    }
+    if (aire < 0) for (const a of out) a[4] = -1;
+    return out;
+  }
+}
+
+/**
+ * La motte de terre sous une maison arrachée : l'emprise se resserre vers le bas, en anneaux
+ * irréguliers. Au repos elle est sous le sol, personne ne la voit.
+ */
+function motte(
+  T: Tampon,
+  pt: (i: number) => readonly [number, number],
+  k: number,
+  sens: number,
+  z0: number,
+  gB: number,
+) {
+  // le contour, un point tous les 2 m : assez pour des bosses
+  const bord: [number, number, number, number][] = [];
+  let [mx, my] = [0, 0];
+  for (let i = 0; i < k; i++) {
+    const [ax, ay] = pt(i);
+    const [bx, by] = pt(i + 1);
+    const L = Math.hypot(bx - ax, by - ay);
+    if (L < 0.05) continue;
+    const m = Math.max(1, Math.round(L / 2));
+    for (let j = 0; j < m; j++)
+      bord.push([
+        ax + ((bx - ax) * j) / m,
+        ay + ((by - ay) * j) / m,
+        ((by - ay) / L) * sens,
+        (-(bx - ax) / L) * sens,
+      ]);
+    mx += ax / k;
+    my += ay / k;
+  }
+  // profondeur (m), part de l'emprise, bosses
+  const ANNEAUX = [
+    [0.6, 1.03, 0.1],
+    [2.4, 1.0, 0.35],
+    [4.6, 0.78, 0.5],
+    [7, 0.5, 0.45],
+    [9.4, 0.2, 0.3],
+    [11, 0.03, 0],
+  ] as const;
+  let avant: number[] = [];
+  for (const [r, [prof, part, bosse]] of ANNEAUX.entries()) {
+    const ici = bord.map(([x, y, nx, ny], i) => {
+      const a = aleatoire(i * 31 + r * 977 + Math.round(mx * 10)) - 0.5;
+      const e = part + bosse * a * 0.5;
+      return T.sommet(
+        mx + (x - mx) * e,
+        my + (y - my) * e,
+        z0 - prof - a * bosse * 2,
+        [nx * 0.8, ny * 0.8, -0.6],
+        [i * 2, -prof, 0, 0],
+        [10, 0, gB, 4],
+        0,
+      );
+    });
+    if (r)
+      for (let i = 0; i < bord.length; i++) {
+        const j = (i + 1) % bord.length;
+        T.quad(avant[i]!, avant[j]!, ici[j]!, ici[i]!);
+      }
+    avant = ici;
+  }
 }
 
 /** Une tour carrée et sa couverture (pavillon, flèche, terrasse, cône, coupole). */
@@ -632,15 +835,22 @@ function clocher(T: Tampon, c: Clocher, ang: number, gB: number, zSol: number) {
 /** Étages gagnés : le haut du bâtiment monte, la façade se déplie avec ses fenêtres. */
 const GLSL_ETAGE = /* glsl */ `
   attribute vec2 aEtage;
-  uniform sampler2D uEtat;
+  uniform float uScene;
+  // vrai : une autre scène dessine ce bâtiment, celle-ci le laisse de côté
+  bool ailleurs() {
+    return abs(texelFetch(uJeuA, caseEtat(aEtage.x), 0).r - uScene) > 0.5;
+  }
   // renvoie : mètres gagnés par le bâtiment, montée de ce sommet, part de visite
   vec3 etagesGagnes(inout vec3 p) {
-    int i = int(aEtage.x + 0.5);
-    vec2 e = texelFetch(uEtat, ivec2(i % ${COTE_ETAT}, i / ${COTE_ETAT}), 0).rg;
+    vec2 e = texelFetch(uEtat, caseEtat(aEtage.x), 0).rg;
     float m = e.x * ${ETAGE.toFixed(1)};
     float z = p.z;
+    #ifdef JEU
+    p.z += m * aEtage.y;
+    #else
     // un mur plié derrière son voisin ne se déplie qu'une fois ce voisin dépassé
     if (aEtage.y < 5e5) p.z = max(p.z + m, aEtage.y);
+    #endif
     return vec3(m, p.z - z, e.y);
   }
 `;
@@ -657,14 +867,30 @@ const VERTEX = /* glsl */ `
   varying float vVisite;
   // couleur du dernier passage dans la rue du bâtiment : la même pour tout le bâtiment
   flat varying vec4 vRue;
+  // ce que joue la maison : peur, suie, feu, fleurs
+  flat varying vec4 vJeu;
+  // seules les maisons qui se déforment en ont besoin : la ville entière ne les transporte pas
+  #ifdef JEU
+  flat varying float vFonte;
+  // le point au repos : les motifs (fleurs, suie, coulées) restent accrochés à la maison
+  varying vec3 vRepos;
+  // la caméra, dans le repère des données
+  flat varying vec3 vCam;
+  #endif
   uniform sampler2D uTraces;
   ${GLSL_JOUR}
+  ${GLSL_JEU}
   ${GLSL_ETAGE}
   void main() {
-    int i = int(aEtage.x + 0.5);
-    vec2 c = texelFetch(uEtat, ivec2(i % ${COTE_ETAT}, i / ${COTE_ETAT}), 0).ba;
+    if (ailleurs()) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
+    vec2 c = texelFetch(uEtat, caseEtat(aEtage.x), 0).ba;
+    vJeu = texelFetch(uJeuA, caseEtat(aEtage.x), 0);
+    vJeu.x = 0.0;
     // niveau 2 de la texture : la rue se lit jusqu'à une vingtaine de mètres, soit une maison
-    vRue = i > 0
+    vRue = aEtage.x > 0.5
       ? teinteRue(textureLod(uTraces, (c + ${B.toFixed(1)}) / ${(2 * B).toFixed(1)}, 2.0).rgb)
       : vec4(0.0);
     vP = position;
@@ -675,6 +901,21 @@ const VERTEX = /* glsl */ `
     vInfo = aInfo;
     vInfo.x += g.x;
     vVisite = g.z;
+    #ifdef JEU
+    vRepos = vP;
+    // la ville est un miroir (donnees.ts) : sa matrice est sa propre inverse
+    vCam = (modelMatrix * vec4(cameraPosition, 1.0)).xyz;
+    Corps k = corpsDe(aEtage.x);
+    vJeu.x = k.b.x;
+    vFonte = k.b.y;
+    // la normale suit la déformation : on déplace aussi deux points voisins
+    vec3 t1 = normalize(abs(aN.z) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(-aN.y, aN.x, 0.0));
+    vec3 t2 = cross(aN, t1);
+    vec3 p0 = deformer(k, vP);
+    vec3 nd = cross(deformer(k, vP + 0.3 * t1) - p0, deformer(k, vP + 0.3 * t2) - p0);
+    vN = normalize(nd);
+    vP = p0;
+    #endif
     vec4 m = modelMatrix * vec4(vP, 1.0);
     vDist = distance(m.xyz, cameraPosition);
     gl_Position = projectionMatrix * viewMatrix * m;
@@ -693,8 +934,17 @@ const FRAGMENT = /* glsl */ `
   varying float vDist;
   varying float vVisite;
   flat varying vec4 vRue;
+  flat varying vec4 vJeu;
+  #ifdef JEU
+  flat varying float vFonte;
+  varying vec3 vRepos;
+  flat varying vec3 vCam;
+  #else
+  #define vRepos vP
+  #endif
   ${GLSL_JOUR}
   ${GLSL_TETES}
+  ${GLSL_PARURES}
 
   float h13(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -727,7 +977,13 @@ const FRAGMENT = /* glsl */ `
     if (type < 0.5) alb = mix(${glsl('#C9BEA6')}, ${glsl('#DCD0B8')}, gB);
     else if (type < 1.5) alb = mix(${glsl('#B8643F')}, ${glsl('#93503A')}, fract(gB * 7.3));
     else if (type < 2.5) alb = mix(${glsl('#9C978F')}, ${glsl('#7E7C7E')}, fract(gB * 3.1));
-    else alb = ${glsl('#D3CAB8')};
+    else if (type < 3.5) alb = ${glsl('#D3CAB8')};
+    else {
+      // la motte sous une maison arrachée : terre en couches, un reste d'herbe au bord
+      float tn = bruitJ(vec2(vMur.x * 0.7, v * 1.6)) * 0.6 + bruitJ(vec2(vMur.x * 2.3, v * 3.0)) * 0.4;
+      alb = mix(${glsl('#4A3323')}, ${glsl('#8A6644')}, tn) * mix(0.7, 1.0, smoothstep(-10.0, -1.0, v));
+      alb = mix(alb, ${glsl('#6E8A4E')}, smoothstep(-1.7, -1.1, v + 0.7 * tn));
+    }
     // l'émotion dominante du quartier teinte ses toits, plus légèrement le jour
     vec4 emo = emotionEn(vP.xy, true);
     float kt = type > 0.5 && type < 2.5 ? emo.a * mix(1.1, 0.88, e.x) : 0.0;
@@ -737,10 +993,68 @@ const FRAGMENT = /* glsl */ `
     // la maison au bord d'un chemin prend sa couleur, toit compris (demande de MaxX-J, 10/12) ;
     // sauf le rouge de la colère sur les toits : la tuile est déjà rouge
     float rouge = step(max(vRue.g, vRue.b), 0.3 * vRue.r);
-    float kr = type < 0.5 ? 0.3 * vRue.a * (1.0 - vVisite) : type < 2.5 ? 0.85 * vRue.a * (1.0 - rouge) : 0.0;
+    // la peur éteint aussi la façade chaude du bâtiment visité
+    float chaud = vVisite * (1.0 - vJeu.x);
+    float kr = type < 0.5 ? 0.3 * vRue.a * (1.0 - chaud) : type < 2.5 ? 0.85 * vRue.a * (1.0 - rouge) : 0.0;
     alb = teinter(alb, vRue.rgb, kr);
     // bâtiment visité : façade plus chaude (palette : fenêtre chaude)
-    if (type < 0.5) alb = mix(alb, ${glsl('#FFA957')} * 0.8, 0.5 * vVisite);
+    if (type < 0.5) alb = mix(alb, ${glsl('#FFA957')} * 0.8, 0.5 * chaud * (1.0 - vJeu.y));
+
+    // --- ce que la scène peint sur la maison ---
+    bool toit = type > 0.5 && type < 2.5;
+    vec4 amb = ambianceEn(vP.xy);
+    float hSol = v + vP.z - vRepos.z;   // hauteur vraie, une fois la maison déformée
+    float maille = max(fwidth(vRepos.x), fwidth(vRepos.y));
+    float brillant = 0.0;
+    float jardin = 0.0;
+    vec3 braise = vec3(0.0);
+    if (vJeu.w > 0.003 && toit) {
+      // joie : le toit est un jardin. Il pousse par plaques, pas d'un coup
+      float pousse = smoothstep(0.0, 0.25, vJeu.w * 1.25 - bruitJ(vRepos.xy * 0.35 + gB * 30.0));
+      alb = mix(alb, parterre(vRepos.xy, maille), pousse);
+      jardin = pousse;
+      kt *= 1.0 - pousse;
+      kr *= 1.0 - pousse;
+    }
+    if (vJeu.y > 0.003) {
+      float s = type < 0.5 ? suieEn(vMur.x, hv, vInfo.x, gB) : 0.7 + 0.3 * bruitJ(vRepos.xy * 0.8);
+      // la nuit, une cendre plus claire : le noir du jour y ferait des trous dans la ville
+      vec3 cendre = mix(${glsl('#1B1715')}, ${glsl('#5A5258')}, 0.85 * (1.0 - e.x));
+      alb = mix(alb, cendre, vJeu.y * s * (type < 0.5 ? 0.9 : 0.94));
+      kt *= 1.0 - vJeu.y;
+      kr *= 1.0 - vJeu.y;
+      // toit en feu : la charpente rougeoie entre les tuiles
+      float cr = bruitJ(vRepos.xy * 1.3) * 0.6 + bruitJ(vRepos.xy * 0.45 + uJeuT * 0.12) * 0.5;
+      if (toit) braise = vec3(1.0, 0.14, 0.012) * 2.2 * vJeu.z * smoothstep(0.55, 0.8, cr);
+      else if (type < 0.5) braise = vec3(1.0, 0.16, 0.015) * 0.9 * vJeu.z * smoothstep(vInfo.x - 3.5, vInfo.x, v) * cr;
+    }
+    #ifdef JEU
+    if (vFonte > 0.003 && type < 2.5) {
+      // dégoût : le toit est couvert, la coulée descend sur les murs
+      float ep;
+      vec2 pente = vec2(0.0);
+      if (type < 0.5) {
+        vec2 q = vec2(vMur.x, (vInfo.x - v) - 9.0 * (vFonte - 1.0));
+        ep = couleeEn(q, gB);
+        pente = vec2(couleeEn(q + vec2(0.12, 0.0), gB), couleeEn(q + vec2(0.0, 0.12), gB)) - ep;
+        pente *= (1.0 - smoothstep(0.0, 0.7, ep)) / 0.12;
+      } else {
+        float a = bruitJ(vRepos.xy * 0.5 + gB * 40.0);
+        ep = a + 1.75 * vFonte - 1.1;
+        pente = (vec2(bruitJ((vRepos.xy + vec2(0.3, 0.0)) * 0.5 + gB * 40.0), bruitJ((vRepos.xy + vec2(0.0, 0.3)) * 0.5 + gB * 40.0)) - a) * 3.0;
+      }
+      float la = max(0.04, fwidth(ep));
+      float k = smoothstep(-la, la, ep);
+      // l'ombre de la coulée sur le mur, puis la matière, bombée
+      alb *= 1.0 - 0.35 * smoothstep(-0.5, 0.0, ep) * (1.0 - k);
+      alb = mix(alb, matiereCoulee(ep), k);
+      kt *= 1.0 - k;
+      kr *= 1.0 - k;
+      if (type < 0.5) n = normalize(n + k * 0.8 * (-pente.x * vec3(-n.y, n.x, 0.0) + pente.y * vec3(0.0, 0.0, 1.0)));
+      else n = normalize(n - k * vec3(pente, 0.0));
+      brillant = k;
+    }
+    #endif
 
     float o = e.x > 0.01 ? ombreEn(vP + n * 0.8) : 1.0;
     vec3 L = durcir(lumiereCiel(n, e, o), vP.xy, o, e);
@@ -753,18 +1067,33 @@ const FRAGMENT = /* glsl */ `
     L += lamp * 7.0 * exp(-hv / 5.0) * mur;
     L += tr * 5.0 * exp(-hv / 14.0) * (type < 0.5 ? 1.0 : 0.6);
     L += lueurTetes(vP, n) * 6.0 * (1.0 - 0.85 * e.x) * (type < 0.5 ? 1.0 : 0.6);
+    // sous la pluie, le soleil se voile ; près d'un incendie, tout rougeoie
+    L *= 1.0 - 0.42 * amb.x * e.x;
+    L += lueurFeu(amb.z, hSol) * mix(1.5, 0.5, e.x) * (type < 0.5 ? 1.0 : 0.5) * (1.0 - 0.5 * vJeu.z);
     // les façades d'une rue empruntée en prennent la couleur, de jour aussi
     vec4 rue = teinteRue(tr);
     if (type < 0.5) alb = teinter(alb, rue.rgb, rue.a * 0.6 * e.x * exp(-hv / 9.0));
     L = neutre(L, 0.8 * max(kt, kr) * (1.0 - e.x));
     vec3 col = alb * L;
     // le soir, les lumières chaudes mangent les teintes froides : le toit en renvoie un peu lui-même
-    vec3 emis = (lueur(emo.rgb) * kt * (1.0 - kr) + lueur(vRue.rgb) * kr) * (0.2 * e.y + 0.17 * e.z);
+    vec3 emis = (lueur(emo.rgb) * kt * (1.0 - kr) + lueur(vRue.rgb) * kr) * (0.2 * e.y + 0.17 * e.z) + braise;
+    // le soir, les lampions éclairent les toits fleuris
+    emis += jardin * alb * (vec3(0.55, 0.42, 0.3) * e.y + vec3(0.34, 0.25, 0.2) * e.z);
+    #ifdef JEU
+    if (brillant > 0.01) {
+      // la coulée est mouillée : un reflet du soleil ou de la lune, et un peu du ciel
+      vec3 vers = normalize(vCam - vP);
+      float sp = pow(max(dot(n, normalize(vers + normalize(mix(LUNE, SOLEIL, e.x)))), 0.0), 48.0);
+      emis += brillant * (sp * mix(0.35, 1.5, e.x) + 0.05 * e.y + 0.03 * e.z) * vec3(0.95, 1.0, 0.8);
+      emis += brillant * ${glsl('#9AA53A')} * 0.1 * (1.0 - e.x);
+    }
+    #endif
 
     // pied des murs plus sombre (contact avec le sol)
     if (type < 0.5) col *= 0.55 + 0.45 * smoothstep(-0.5, 2.5, v);
 
     if (projecteur > 0.5) {
+      vec3 sans = emis;
       // mise en lumière : projecteurs au pied, cônes nets en bas, lumière fondue en haut
       float hTot = max(vInfo.x, 1.0);
       if (type < 0.5) {
@@ -797,6 +1126,8 @@ const FRAGMENT = /* glsl */ `
         bord *= step(0.0, v);
         emis += ${glsl('#FFE7A8')} * 1.8 * bord * mix(0.4, 1.0, allumage);
       }
+      // la peur éteint aussi les projecteurs
+      emis = mix(emis, sans, 0.94 * vJeu.x);
     } else if (type < 0.5 && vInfo.y >= 0.0) {
       // fenêtres
       float hTot = vInfo.x;
@@ -827,6 +1158,10 @@ const FRAGMENT = /* glsl */ `
       float p = (boutique ? 0.5 + 0.4 * w : mix(0.05, 0.3, qe.y) + 0.35 * w) * allumage;
       // un bâtiment visité garde ses fenêtres allumées, même le jour
       p = max(p, 0.85 * vVisite);
+      // peur : tout le monde a éteint, sauf une fenêtre de temps en temps
+      p = mix(p, 0.035, vJeu.x);
+      // colère : le feu est dans toutes les pièces
+      p = max(p, 0.96 * vJeu.z);
       float hw = h13(vec3(gM * 97.0, et, colonne));
       // s'allume en fondu (pas de saut quand la lumière d'une balade arrive)
       float allume = smoothstep(hw - 0.06, hw, p);
@@ -836,17 +1171,30 @@ const FRAGMENT = /* glsl */ `
       cf = mix(cf, emo.rgb * 1.4, 0.3 * emo.a);
       cf = mix(cf, ${glsl('#FFA957')}, 0.5 * vVisite);
       float intens = boutique ? 1.6 : 1.0 + 1.3 * h13(vec3(colonne, et, gM));
+      if (vJeu.z > 0.003) {
+        // fenêtre rouge, plus vive en bas ; elle respire lentement, chacune à son rythme
+        cf = mix(cf, mix(vec3(1.0, 0.004, 0.001), vec3(1.0, 0.035, 0.003), 1.0 - fv), vJeu.z);
+        intens = mix(intens, 0.95 + 0.15 * sin(uJeuT * 1.3 + hc2 * 40.0), vJeu.z);
+      }
       vec3 eF = cf * intens * allume * fen;
       // vitre éteinte : le jour, le reflet du ciel ; la nuit, plus sombre que le mur
       vec3 vitre = mix(col * 0.45 + ${glsl('#1A2140', 0.25)}, ${glsl('#5C6E86')} * (0.35 + 0.65 * o) * L * 0.9, e.x);
-      col = mix(col, vitre, fen * (1.0 - allume));
+      // peur, ou maison brûlée : des trous noirs
+      vitre = mix(vitre, ${glsl('#0C0D18')}, max(0.85 * vJeu.x, 0.8 * vJeu.y * (1.0 - vJeu.z)));
+      col = mix(col, vitre, fen * (1.0 - allume) * (1.0 - brillant));
+      eF *= 1.0 - brillant;
       // de loin, la moyenne : rien de plus fin que 3 px (pas de scintillement en tournant)
-      vec3 moyen = ${glsl('#FFCF86')} * p * 0.24 * 1.55 * valide;
+      vec3 moyen = mix(${glsl('#FFCF86')}, vec3(1.3, 0.03, 0.004), vJeu.z) * p * 0.24 * 1.55 * valide;
       float loin = smoothstep(0.12, 0.3, max(du, dv));
       emis += mix(eF, moyen, loin);
       col = mix(col, mix(col, vitre, 0.24 * valide * (1.0 - p)), loin);
     }
 
+    // peur : le brouillard cache le bas des maisons et leurs lumières
+    if (amb.y > 0.004) {
+      col = brouillard(col, amb.y, vP.xy, hSol, e);
+      emis *= 1.0 - 0.8 * amb.y * (1.0 - smoothstep(3.0, 22.0, hSol));
+    }
     // au-delà du cadre : la nuit s'éteint, le jour se perd dans la brume
     float bord = 1.0 - smoothstep(1350.0, 2000.0, distance(vP.xy, uCentre));
     col = mix(col * mix(0.15, 1.0, bord), mix(brume(), col, bord), e.x);

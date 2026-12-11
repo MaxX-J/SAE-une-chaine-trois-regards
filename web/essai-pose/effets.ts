@@ -3,7 +3,8 @@
 // - quartier : jour, crépuscule ou nuit, émotion au sol et sur les toits ;
 // - bâtiment où l'on s'arrête : des étages, une teinte chaude, des fenêtres allumées ;
 // - arbres, passants et mobilier : saison, habits, nombre et allure (vie.ts) ;
-// - message absurde : un objet incongru ; message masqué : un volet fermé.
+// - message absurde : un objet incongru ; message masqué : un volet fermé ;
+// - les maisons autour des étapes jouent l'émotion du message (scenes.ts, jeu.ts).
 // Les règles sont dans balades.ts ; ici, on les applique, en douceur.
 import type { Quartier } from '../essai-ville/quartiers';
 import { quartierDe } from '../essai-ville/quartiers';
@@ -16,6 +17,7 @@ import {
   type Rues,
 } from './balades';
 import type { LumiereRues } from './cartes';
+import type { Jeu } from './jeu';
 import { lin } from './donnees';
 import { peindreQuartiers, type QuartierVu } from './jour';
 import type { Objets } from './objets';
@@ -43,6 +45,7 @@ export class Effets {
   private route = new Map<string, EnRoute>();
   private balades: readonly Balade[] = [];
   private peint = false;
+  private choisie: string | null = null;
 
   constructor(
     private readonly quartiers: Quartier[],
@@ -50,6 +53,7 @@ export class Effets {
     private readonly lumiereRues: LumiereRues,
     private readonly objets: Objets,
     private readonly vie: Vie,
+    private readonly jeu: Jeu,
     private readonly poserEtages: (b: number, etages: number, visite: number) => void,
     /** Appelé quand des bâtiments ont fini de grandir : l'ombre du soleil est à refaire. */
     private readonly ombreChangee: () => void,
@@ -131,11 +135,27 @@ export class Effets {
     this.etats = etatDesQuartiers(vues, this.quartiers.length, (x, y) =>
       quartierDe(this.quartiers, x, y),
     );
-    this.objets.montrer(vues);
+    const fin = vues.filter((b) => compte(b) && b.etapes.length).at(-1)?.ordre ?? 0;
+    this.jeu.changer(vues, fin, this.choisie);
+    // un objet en volume est dans la ville : son petit dessin n'a plus lieu d'être
+    const geants = new Set(this.jeu.geants.map((g) => g.cle));
+    this.objets.montrer(
+      vues.map((b) => ({
+        ...b,
+        objets: b.objets.filter((o) => !geants.has(`${b.message.id}:${o.etape}`)),
+      })),
+    );
     this.vie.montrer(this.etats);
     const gagnes = etagesGagnes(vues);
     for (const [b, e] of this.etages) e.but = gagnes.get(b) ?? 0;
     for (const [b, but] of gagnes) if (!this.etages.has(b)) this.etages.set(b, { but, vu: 0 });
+  }
+
+  /** La balade que le visiteur regarde : la ville rejoue son émotion en entier. */
+  regarder(id: string | null) {
+    if (id === this.choisie) return;
+    this.choisie = id;
+    this.recompter();
   }
 
   nuitVoulue(i: number): number {
@@ -167,6 +187,8 @@ export class Effets {
       peindreQuartiers(this.vus);
       this.peint = true;
     }
+
+    this.jeu.animer(dt, vite);
 
     // un étage pousse en une seconde et demie environ
     let pousse = false;

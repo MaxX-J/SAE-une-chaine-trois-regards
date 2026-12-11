@@ -4,11 +4,10 @@
 import * as THREE from 'three';
 import { B, glsl } from './donnees';
 import { GLSL_JOUR, GLSL_TETES, U_JOUR, U_TETES } from './jour';
-import { altitude } from './relief';
+import { altitude, GRILLE_SOL } from './relief';
 
 export function construireSol(plan: THREE.Texture, lampes: THREE.Texture, traces: THREE.Texture) {
-  const E = B * 1.9;
-  const N = 300;
+  const { E, N } = GRILLE_SOL;
   const g = new THREE.PlaneGeometry(2 * E, 2 * E, N, N);
   const p = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) p.setZ(i, altitude(p.getX(i), p.getY(i)) - 0.05);
@@ -44,6 +43,19 @@ export function construireSol(plan: THREE.Texture, lampes: THREE.Texture, traces
       varying float vDist;
       ${GLSL_JOUR}
       ${GLSL_TETES}
+      // les ronds de la pluie : un par case, qui grandit et s'efface
+      float ronds(vec2 p, float px) {
+        float s = 0.0;
+        for (int k = 0; k < 2; k++) {
+          vec2 q = p * (k == 0 ? 0.42 : 0.61) + float(k) * 17.3;
+          vec2 c = floor(q);
+          float a = aleaJ(c);
+          float t = fract(uJeuT * 0.55 + a);
+          float r = length(fract(q) - 0.5 - 0.25 * (vec2(a, aleaJ(c + 5.0)) - 0.5));
+          s += (1.0 - smoothstep(0.02, 0.06 + px * 0.4, abs(r - 0.42 * t))) * (1.0 - t) * smoothstep(0.0, 0.1, t);
+        }
+        return s * (1.0 - smoothstep(0.35, 0.9, px));
+      }
       float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float bruit(vec2 p) {
         vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -89,8 +101,22 @@ export function construireSol(plan: THREE.Texture, lampes: THREE.Texture, traces
         vec4 rue = teinteRue(tr);
         alb = teinter(alb, rue.rgb, rue.a * 0.6 * e.x * (1.0 - eau));
 
+        vec4 amb = ambianceEn(vP.xy);
+        float mpx = max(fwidth(vP.x), fwidth(vP.y));
+        // dégoût : la coulée arrive dans la rue et s'étale en flaques
+        float flaque = 0.0;
+        if (amb.w > 0.01) {
+          float fn = bruitJ(vP.xy * 0.22) * 0.65 + bruitJ(vP.xy * 0.6 + 3.0) * 0.35;
+          flaque = smoothstep(0.0, 0.08 + mpx * 0.2, fn - 1.08 + 0.62 * amb.w) * (1.0 - eau);
+          alb = mix(alb, mix(${glsl('#5F7A1C')}, ${glsl('#9FB833')}, smoothstep(0.0, 0.25, fn - 1.0 + 0.62 * amb.w)), flaque);
+        }
+        // tristesse : le sol est trempé, plus sombre
+        alb *= 1.0 - 0.45 * amb.x * (1.0 - eau);
+
         float o = e.x > 0.01 ? ombreEn(vP + vec3(0.0, 0.0, 0.3)) : 1.0;
         vec3 L = durcir(lumiereCiel(vec3(0.0, 0.0, 1.0), e, o), vP.xy, o, e);
+        L *= 1.0 - 0.42 * amb.x * e.x;   // le nuage cache le soleil
+        L += lueurFeu(amb.z, 0.0) * mix(1.9, 0.8, e.x);
         L = neutre(L, 0.8 * k * (1.0 - e.x));
         L += lamp * 20.0;
         vec3 lt = lueurTetes(vP, vec3(0.0, 0.0, 1.0)) * (1.0 - 0.85 * e.x);
@@ -99,6 +125,13 @@ export function construireSol(plan: THREE.Texture, lampes: THREE.Texture, traces
         // chaussée mouillée la nuit : un reflet des lumières, moucheté
         float moir = 0.55 + 0.45 * bruitF(vP.xy * 0.9);
         col += (lamp * 0.9 + tr * 0.5 + lt * 0.8) * asphalte * moir * (1.0 - e.x);
+
+        col += brume() * flaque * 0.12;
+        // l'averse : un reflet du ciel et des ronds qui s'élargissent
+        if (amb.x > 0.01) {
+          vec3 ciel = ${glsl('#8FA3BC')} * 0.5 * e.x + ${glsl('#4458A8')} * 0.2 * e.y + ${glsl('#5A6EA8')} * 0.09 * e.z;
+          col += ciel * amb.x * (0.35 + 0.9 * ronds(vP.xy, mpx)) * (1.0 - eau);
+        }
 
         // eau : de jour le ciel et un peu de vert ; la nuit les reflets tremblés des berges
         if (eau > 0.01) {
@@ -111,6 +144,7 @@ export function construireSol(plan: THREE.Texture, lampes: THREE.Texture, traces
           vec3 ceau = jour * e.x + crep * e.y + nuit * e.z + refl * (0.35 + 0.9 * onde * onde);
           col = mix(col, ceau, eau);
         }
+        col = brouillard(col, amb.y, vP.xy, 0.0, e);
         float bord = 1.0 - smoothstep(1350.0, 2000.0, distance(vP.xy, uCentre));
         col = mix(col * mix(0.2, 1.0, bord), mix(brume(), col, bord), e.x);
         float f = 1.0 - exp(-vDist * densite());
@@ -119,6 +153,8 @@ export function construireSol(plan: THREE.Texture, lampes: THREE.Texture, traces
   });
   const mesh = new THREE.Mesh(g, mat);
   mesh.frustumCulled = false;
+  // après les bâtiments : le sol caché sous un toit n'est pas calculé pour rien
+  mesh.renderOrder = 5;
   return { mesh, uniforms };
 }
 

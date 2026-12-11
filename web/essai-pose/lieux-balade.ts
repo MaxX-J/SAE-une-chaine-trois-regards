@@ -88,7 +88,7 @@ export function lieuxDeBalade(
   quartiers: Quartier[],
   /** Bâtiment qui contient ce point, ou -1. */
   batimentEn: (x: number, y: number) => number,
-): { lieux: Record<Famille, Lieu[]>; pris: Set<number> } {
+): { lieux: Record<Famille, Lieu[]>; pris: Set<number>; recueillis: Set<number> } {
   const lieux: Record<Famille, Lieu[]> = {
     culte: [],
     cimetiere: [],
@@ -102,6 +102,8 @@ export function lieuxDeBalade(
     eau: [],
   };
   const pris = new Set<number>();
+  /** Bâtiments de culte et de mémoire : ils ne jouent jamais de scène. */
+  const recueillis = new Set<number>();
   const dedans = (x: number, y: number) => Math.hypot(x - centre[0], y - centre[1]) < RAYON;
   const deja = new Set<string>();
   const ajouter = (l: Lieu) => {
@@ -116,7 +118,9 @@ export function lieuxDeBalade(
     const ib = batimentEn(b.x, b.y);
     for (const p of l.batiments) {
       const i = batimentEn(p.x, p.y);
-      if (i >= 0) pris.add(i);
+      if (i < 0) continue;
+      pris.add(i);
+      if (l.famille === 'culte' || MEMOIRE.has(l.nom)) recueillis.add(i);
     }
     // sans nom dans OpenStreetMap : on ne l'invente pas, le lieu est laissé de côté
     if (/sans nom/.test(l.nom)) continue;
@@ -141,7 +145,7 @@ export function lieuxDeBalade(
     if (dedans(g.x, g.y))
       lieux.nature.push({ nom, famille: 'nature', x: g.x, y: g.y, batiment: -1 });
   }
-  return { lieux, pris };
+  return { lieux, pris, recueillis };
 }
 
 function grandsSols(c: Couche, codes: Set<number>, aireMin: number) {

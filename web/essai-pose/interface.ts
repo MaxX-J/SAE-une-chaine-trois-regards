@@ -12,6 +12,7 @@ import {
   TRACE_NUIT,
   type Emotion,
 } from './palette';
+import { enMots, joue } from './scenes';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -147,6 +148,7 @@ export function montrerCarte(
     ligne.append(mots);
   }
   boite.append(ligne);
+  if (m.etat === 'lu') boite.append(el('p', 'joue', enMots(b)));
   if (m.texte) boite.append(el('blockquote', '', m.texte));
   const liste = el('ol', 'etapes');
   liste.setAttribute('aria-label', 'Étapes');
@@ -218,7 +220,8 @@ export function majListe(
 
 export function ecrireLegende() {
   $('emotions').innerHTML = EMOTIONS.map(
-    (e) => `<li>${motifSvg(e)}<span>${NOM[e]}<small>${MOTIF[e]}</small></span></li>`,
+    (e) =>
+      `<li>${motifSvg(e)}<span>${NOM[e]}, <small>${MOTIF[e]}</small><small class="joue">${joue(e)}</small></span></li>`,
   ).join('');
 }
 

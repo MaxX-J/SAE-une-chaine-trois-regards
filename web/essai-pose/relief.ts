@@ -47,3 +47,22 @@ export function altitude(x: number, y: number): number {
     z[(j + 1) * n + i + 1]! * a * b;
   return (v - R.min) * EXAGERATION;
 }
+
+/** La grille du sol dessiné (sol.ts) : demi-côté (m) et nombre de cases. */
+export const GRILLE_SOL = { E: B * 1.9, N: 300 };
+
+/** Altitude du sol tel qu'il est dessiné : lue sur sa grille, plus grossière que le relief. Ce qu'on
+ *  pose au ras du sol (l'eau qui monte) doit la suivre, sinon le sol le traverse. */
+export function altitudeSol(x: number, y: number): number {
+  const { E, N } = GRILLE_SOL;
+  const pas = (2 * E) / N;
+  const i = Math.floor((x + E) / pas);
+  const j = Math.floor((y + E) / pas);
+  const a = (x + E) / pas - i;
+  const b = (y + E) / pas - j;
+  const z = (u: number, v: number) => altitude(u * pas - E, v * pas - E) - 0.05;
+  return (
+    (z(i, j) * (1 - a) + z(i + 1, j) * a) * (1 - b) +
+    (z(i, j + 1) * (1 - a) + z(i + 1, j + 1) * a) * b
+  );
+}

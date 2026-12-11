@@ -7,6 +7,7 @@
 //   tirets · colère tirets courts · peur points · surprise tiret et point · dégoût double trait ·
 //   neutre plein fin. En attente de l'IA : trait fin gris ;
 // - jamais plus large que la rue, zigzag compris (balades.ts, PART_TRAIT) ;
+// - des lumières parcourent le chemin : leur nombre et leur vitesse disent l'énergie (scenes.ts) ;
 // - une traînée : les TRAINEE dernières balades, de plus en plus effacées. Un seul tracé est fort
 //   à la fois : la dernière balade, ou celle qu'on a choisie.
 //
@@ -14,7 +15,7 @@
 // chemin, et le liseré encre reste aussi la nuit (la bible le prévoit le jour et au crépuscule).
 import * as THREE from 'three';
 import { PART_TRAIT, type Balade, type Point } from './balades';
-import { GLSL_JOUR, U_JOUR } from './jour';
+import { GLSL_JOUR, GLSL_TEMPS, U_JOUR } from './jour';
 import {
   deJour,
   EMOTION,
@@ -27,9 +28,8 @@ import {
   versScene,
 } from './palette';
 import { altitude } from './relief';
+import { ecartLumieres, TRAINEE, vitesseLumieres } from './scenes';
 
-/** Nombre de balades nettes derrière la dernière. La bible laisse ce nombre à régler (12 : trop peu). */
-export const TRAINEE = 20;
 /** Motif des balades que l'IA n'a pas encore lues. */
 const EN_ATTENTE = 7;
 
@@ -192,10 +192,12 @@ export class Rubans {
     const peint = new Float32Array(n * 6);
     const bal = new Float32Array(n * 8);
     const info = new Float32Array(n * 8);
+    const file = new Float32Array(n * 4);
     const index: number[] = [];
     let v = 0;
     for (const s of liste) {
-      const { emotion, intensite } = s.balade.valeurs;
+      const { emotion, intensite, energie } = s.balade.valeurs;
+      const [ecart, vitesse] = [ecartLumieres(energie), vitesseLumieres(energie)];
       const attente = s.balade.message.etat === 'attente';
       const jourHex = attente ? GRIS_ATTENTE : deJour(emotion, intensite);
       const nuitHex = TRACE_NUIT[emotion];
@@ -222,6 +224,7 @@ export class Rubans {
           peint.set([cp.x, cp.y, cp.z], 3 * v);
           bal.set([s.tDebut, s.vitesse, s.ordre, motif], 4 * v);
           info.set([s.demi[i]!, encre, intensite, 0], 4 * v);
+          file.set([ecart, vitesse], 2 * v);
           v++;
         }
         if (i < m - 1) {
@@ -239,6 +242,7 @@ export class Rubans {
     g.setAttribute('aPeint', new THREE.BufferAttribute(peint, 3));
     g.setAttribute('aBal', new THREE.BufferAttribute(bal, 4));
     g.setAttribute('aInfo', new THREE.BufferAttribute(info, 4));
+    g.setAttribute('aFile', new THREE.BufferAttribute(file, 2));
     g.setIndex(v > 65535 ? new THREE.Uint32BufferAttribute(index, 1) : index);
     this.geo = g;
     for (const m of this.meshes) m.geometry = g;
@@ -252,6 +256,7 @@ const VERTEX = /* glsl */ `
   attribute vec3 aPeint;
   attribute vec4 aBal;
   attribute vec4 aInfo;
+  attribute vec2 aFile;
   uniform float uPx;
   uniform float uPr;
   ${GLSL_JOUR}
@@ -262,6 +267,7 @@ const VERTEX = /* glsl */ `
   varying vec3 vC;
   varying vec4 vBal;
   varying vec4 vInfo;
+  varying vec2 vFile;
   varying float vMpx;
   varying float vDemi;
   varying float vBrume;
@@ -284,6 +290,7 @@ const VERTEX = /* glsl */ `
     vC = aNuit;
     vBal = aBal;
     vInfo = aInfo;
+    vFile = aFile;
     vMpx = mpx;
     vDemi = demi;
     vBrume = exp(-dist * densite() * 0.5);
@@ -294,6 +301,7 @@ const VERTEX = /* glsl */ `
 `;
 
 const FRAGMENT = /* glsl */ `
+  ${GLSL_TEMPS}
   uniform float uTemps;
   uniform float uDernier;
   uniform float uChoisi;
@@ -307,6 +315,7 @@ const FRAGMENT = /* glsl */ `
   varying vec3 vC;
   varying vec4 vBal;
   varying vec4 vInfo;
+  varying vec2 vFile;      // écart entre deux lumières (m), vitesse (m/s)
   varying float vMpx;
   varying float vDemi;
   varying float vBrume;
@@ -389,6 +398,21 @@ const FRAGMENT = /* glsl */ `
     vec3 craie = mix(uPapier, uEncre, mix(encreNuit, encreJour, jour));
     vec3 c = mix(plein, craie, marques);
 
+    // les lumières qui parcourent le chemin : une tête ronde, une traîne derrière elle
+    float lumiere = 0.0;
+    if (motif < 6.5) {
+      float u = fract((vD - vFile.y * uJeuT) / vFile.x);
+      float derriere = (1.0 - u) * vFile.x;
+      float R = max(1.25 * min(w, 1.6), 3.1 * css) * mix(0.75, 1.0, neuf);
+      float tete2 = 1.0 - smoothstep(0.55 * R, R, length(vec2(min(u * vFile.x, derriere), vX)));
+      // plus elle va vite, plus la traîne est longue, sans jamais couvrir la couleur du chemin
+      float lt = min(0.1 * vFile.y + 3.0 * R, 0.14 * vFile.x);
+      float traine = exp(-derriere / lt) * (1.0 - smoothstep(0.1 * w, 0.7 * w, x));
+      lumiere = max(tete2, 0.6 * traine) * mix(0.5, 1.0, neuf) * vie;
+      c = mix(c, uPapier * 1.35, min(1.0, lumiere));
+      trait = max(trait, tete2);
+    }
+
     if (uPasse < 0.5) {
       // derrière un bâtiment : le chemin se devine
       float a = trait * mix(mix(0.2, 0.34, smoothstep(0.25, 1.0, css)), 0.6, neuf) * vie;
@@ -399,6 +423,7 @@ const FRAGMENT = /* glsl */ `
     // le halo : la nuit, autour du tracé fort ; sa force dit l'intensité
     float halo = exp(-pow(x / (w * 2.6), 2.0)) * mix(0.03, 0.22, neuf) * mix(0.6, 1.4, vInfo.z) * vie;
     halo *= smoothstep(vDemi, vDemi * 0.7, x) * (1.0 - step(6.5, motif));
+    halo *= 1.0 + lumiere;
     gl_FragColor = vec4(c * a + vC * halo * (1.0 - jour) * vBrume, a);
   }
 `;
