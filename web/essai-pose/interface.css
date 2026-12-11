@@ -400,6 +400,29 @@ code {
 #quartiers small {
   line-height: 1.25;
 }
+/* une émotion par ligne : son trait, son nom, et ce que la ville joue */
+#emotions {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px 16px;
+}
+#emotions small:not(.joue) {
+  display: inline;
+}
+#emotions .joue,
+#carteCorps .joue {
+  color: var(--encre);
+}
+#carteCorps .joue {
+  margin-top: 8px;
+}
+#legende .valeurs {
+  gap: 4px 12px;
+  line-height: 1.3;
+}
+#legende .valeurs dt {
+  color: var(--encre);
+  font-weight: 700;
+}
 .lumiere {
   flex: none;
   width: 24px;

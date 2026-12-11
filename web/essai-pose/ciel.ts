@@ -19,7 +19,6 @@ export function construireCiel() {
     uniforms,
     side: THREE.BackSide,
     depthWrite: false,
-    depthTest: false,
     vertexShader: /* glsl */ `
       varying vec3 vDir;
       void main() {
@@ -64,7 +63,8 @@ export function construireCiel() {
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), mat);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -10;
+  // au plus loin (p.xyww), et dessiné en dernier : seulement là où rien ne le cache
+  mesh.renderOrder = 6;
   return { mesh, uniforms };
 }
 

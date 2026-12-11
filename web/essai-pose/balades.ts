@@ -157,10 +157,10 @@ export function calculerBalade(
   let distance = 0;
 
   /** Va jusqu'au lieu si l'étape et le trajet entier restent dans les limites. */
-  const aller = (lieu: Lieu | null, reserve: number): boolean => {
+  const aller = (lieu: Lieu | null, reserve: number, etapeMax = ETAPE_MAX): boolean => {
     if (!lieu || passes.has(cle(lieu))) return false;
     const vol = ecart(lieu, x, y);
-    if (vol > ETAPE_MAX || vol < ETAPE_MIN) return false;
+    if (vol > etapeMax || vol < ETAPE_MIN) return false;
     const chemin = rues.chemin(x, y, lieu.x, lieu.y);
     if (chemin.length < 2) return false;
     let d = 0;
@@ -204,14 +204,17 @@ export function calculerBalade(
     // 1. un lieu de la famille, dans l'ordre choisi par l'id ; trop loin : le suivant
     if (famille !== 'habitat')
       for (const l of melanger(carte.lieux[famille], alea)) if (aller(l, reserve)) return true;
-    // 2. la famille est trop loin (un seul cimetière…) : un repère proche qui s'en rapproche
+    // 2. aucun à 600 m (un seul cimetière, deux commerces…) : la première étape va quand même au
+    // plus proche, si le trajet entier reste sous 2,5 km. Sans cela, un deuil finissait à la gare
     const but = plusProche(carte.lieux[famille], x, y, passes);
+    if (etapes.length === 0 && aller(but, reserve, TRAJET_MAX)) return true;
+    // 3. encore trop loin : un repère proche qui s'en rapproche
     if (but) {
       const loin = ecart(but, x, y);
       const relais = carte.lieux.repere.filter((l) => ecart(l, but.x, but.y) < loin - 80);
       for (const l of melanger(relais, alea)) if (aller(l, reserve)) return true;
     }
-    // 3. un logement ; c'est aussi la famille « habitat ». Si l'on cherche autre chose, il est sur
+    // 4. un logement ; c'est aussi la famille « habitat ». Si l'on cherche autre chose, il est sur
     // le chemin de la famille : sans cela, la chaîne restait des heures dans un même faubourg
     const cap = but ? Math.atan2(but.y - y, but.x - x) : null;
     for (let essai = 0; essai < 24; essai++) {
@@ -219,6 +222,12 @@ export function calculerBalade(
       const a = versLeBut ? cap + (alea() - 0.5) * 1.2 : alea() * Math.PI * 2;
       const r = versLeBut ? 280 + alea() * 270 : 110 + alea() * (essai < 12 ? 320 : 120);
       if (aller(carte.logement(x + Math.cos(a) * r, y + Math.sin(a) * r), reserve)) return true;
+    }
+    // 5. dernier recours, pour qu'aucun message ne reste sans trajet : le lieu le plus proche
+    if (etapes.length < 2) {
+      const tous = Object.values(carte.lieux).flat();
+      tous.sort((a, b) => ecart(a, x, y) - ecart(b, x, y));
+      for (const l of tous) if (aller(l, 0)) return true;
     }
     return false;
   }

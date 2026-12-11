@@ -42,7 +42,26 @@ const etatsQ = octets();
 /** couleur de l'émotion, puis tension */
 const couleursQ = octets();
 
+/** Le temps des effets de la ville (s) : il s'arrête si le visiteur demande moins de mouvement. */
+export const TEMPS = { value: 0 };
+export const GLSL_TEMPS = /* glsl */ `
+  #ifndef TEMPS
+  #define TEMPS
+  uniform float uJeuT;
+  #endif
+`;
+
+// Ce qui flotte autour des scènes (scenes.ts), une case tous les 8,6 m :
+// pluie, brouillard, lueur du feu, coulée verte.
+export const AMBIANCE = 512;
+export const ambiance = new Uint8Array(AMBIANCE * AMBIANCE * 4);
+const texAmbiance = new THREE.DataTexture(ambiance, AMBIANCE, AMBIANCE, THREE.RGBAFormat);
+texAmbiance.minFilter = texAmbiance.magFilter = THREE.LinearFilter;
+texAmbiance.needsUpdate = true;
+
 export const U_JOUR = {
+  uJeuT: TEMPS,
+  uAmb: { value: texAmbiance },
   uQEtat: { value: petite(etatsQ, false) },
   uQCoul: { value: petite(couleursQ, true) },
   /** nuit là où l'on regarde : ciel, brume */
@@ -124,6 +143,9 @@ export function peindreQuartiers(qs: readonly QuartierVu[]) {
   U_JOUR.uQCoul.value.needsUpdate = true;
 }
 
+/** La carte des ambiances a changé (jeu.ts) : elle repart vers la carte graphique. */
+export const envoyerAmbiance = () => (texAmbiance.needsUpdate = true);
+
 /** La nuit en un point, côté page : pour le ciel et la brume. */
 export function nuitEnJs(qs: readonly QuartierVu[], x: number, y: number): number {
   return poids(qs, x, y, 170).reduce((s, [i, k]) => s + k * qs[i]!.nuit, 0);
@@ -137,6 +159,8 @@ const vec3 = (v: THREE.Vector3) =>
 const COULEURS = Object.values(EMOTION).map((c) => lin(c));
 
 export const GLSL_JOUR = /* glsl */ `
+  ${GLSL_TEMPS}
+  uniform sampler2D uAmb;
   uniform sampler2D uQEtat;
   uniform sampler2D uQCoul;
   uniform float uNuitG;
@@ -208,6 +232,26 @@ export const GLSL_JOUR = /* glsl */ `
   vec3 brume() {
     vec3 e = etats(uNuitG);
     return ${glsl('#B9C9DC')} * e.x + ${glsl('#4E3F72')} * e.y + ${glsl('#141631')} * e.z;
+  }
+  float aleaJ(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float bruitJ(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(aleaJ(i), aleaJ(i + vec2(1, 0)), f.x), mix(aleaJ(i + vec2(0, 1)), aleaJ(i + vec2(1, 1)), f.x), f.y);
+  }
+  /** autour des scènes : x pluie, y brouillard, z lueur du feu, w coulée verte */
+  vec4 ambianceEn(vec2 p) { return texture2D(uAmb, uvQuartier(p)); }
+  /** la lueur d'un incendie, sur les murs et le sol ; elle respire lentement, sans clignoter */
+  vec3 lueurFeu(float k, float h) {
+    return vec3(1.0, 0.33, 0.07) * k * exp(-max(h, 0.0) / 30.0) * (0.9 + 0.1 * sin(uJeuT * 1.7));
+  }
+  /** le brouillard de la peur : posé au sol (h : hauteur), il dérive ; les toits en sortent */
+  vec3 brouillard(vec3 col, float k, vec2 p, float h, vec3 e) {
+    if (k < 0.004) return col;
+    float n = bruitJ(p * 0.028 + uJeuT * vec2(0.035, 0.02)) * 0.65 + bruitJ(p * 0.07 - uJeuT * vec2(0.05, 0.03)) * 0.35;
+    float haut = mix(9.0, 24.0, n);
+    float a = k * (1.0 - smoothstep(haut * 0.15, haut, h)) * mix(0.78, 1.0, n);
+    vec3 c = ${glsl('#B7AFC6')} * e.x + ${glsl('#5B4C7E')} * e.y + ${glsl('#3B3563')} * e.z;
+    return mix(col, c * mix(0.82, 1.1, n), min(a, 0.94));
   }
   float densite() { return mix(1.0 / 32000.0, 1.0 / 9000.0, smoothstep(0.0, 0.6, uNuitG)); }
   /** lumière reçue (hors réverbères et balades) par une surface de normale n, avec l'ombre o */

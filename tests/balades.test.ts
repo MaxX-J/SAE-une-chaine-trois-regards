@@ -105,11 +105,32 @@ describe('une balade', () => {
     for (const b of trois_cents) {
       expect(b.distance).toBeLessThanOrEqual(TRAJET_MAX);
       let [x, y] = [rues.xs[b.noeuds[0]!]!, rues.ys[b.noeuds[0]!]!];
-      for (const e of b.etapes) {
-        expect(Math.hypot(e.x - x, e.y - y)).toBeLessThanOrEqual(ETAPE_MAX);
+      b.etapes.forEach((e, i) => {
+        // seule exception : la première étape, quand toute la famille voulue est plus loin
+        const famille = carte.lieux[b.valeurs.lieu];
+        const toutLoin = famille.every((l) => {
+          const d = Math.hypot(l.x - x, l.y - y);
+          return d > ETAPE_MAX || d < 60;
+        });
+        if (i > 0 || !toutLoin || e.famille !== b.valeurs.lieu)
+          expect(Math.hypot(e.x - x, e.y - y)).toBeLessThanOrEqual(ETAPE_MAX);
         [x, y] = [e.px, e.py];
-      }
+      });
     }
+  });
+
+  it('un deuil va au cimetière, même à plus de 600 m', () => {
+    const loin: Lieu = {
+      nom: 'Cimetière Vieux',
+      famille: 'cimetiere',
+      x: 1900,
+      y: 1000,
+      batiment: -1,
+    };
+    const c = new Chaine({ ...carte, lieux: { ...carte.lieux, cimetiere: [loin] } });
+    c.maj([message(0, { lieu: 'cimetiere', energie: 0 })]);
+    expect(c.balades[0]!.etapes[0]!.nom).toBe('Cimetière Vieux');
+    expect(c.balades[0]!.etapes).toHaveLength(2);
   });
 
   it('s’arrête dans la famille demandée quand un lieu est assez près', () => {

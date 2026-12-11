@@ -26,6 +26,16 @@ import { DEMI, LumiereRues, peindreLampes, peindrePlan, poserLampes, TEINTE_LAMP
 import { construireCiel, ETALON } from './ciel';
 import { B, chargerVille, lin, placerMonde, versDonnees, versEstNord } from './donnees';
 import { Effets, type Lumiere } from './effets';
+import { U_PX } from './effets/commun';
+import { Confettis } from './effets/confettis';
+import { Faisceaux } from './effets/faisceaux';
+import { Flammes } from './effets/flammes';
+import { Fleurs } from './effets/fleurs';
+import { Geants } from './effets/geants';
+import { Lampions } from './effets/lampions';
+import { Pluie } from './effets/pluie';
+import { Volutes } from './effets/volutes';
+import { Jeu, MAISON_MIN } from './jeu';
 import {
   $,
   ecrireLegende,
@@ -37,12 +47,13 @@ import {
   ouvrirTiroir,
   type Tiroir,
 } from './interface';
-import { MAX_TETES, nuitEnJs, SOLEIL, U_JOUR, U_TETES } from './jour';
+import { MAX_TETES, nuitEnJs, SOLEIL, TEMPS, U_JOUR, U_TETES } from './jour';
 import { lieuxDeBalade, nomQuartier } from './lieux-balade';
 import { construireCathedrale, couvreCathedrale } from './monuments/cathedrale';
 import { Objets } from './objets';
 import { EXPOSITION, TRACE_NUIT } from './palette';
 import { altitude, poserRelief } from './relief';
+import { ecartLumieres, etapePrincipale, TRAINEE, vie as vieDe, vitesseLumieres } from './scenes';
 import { construireSol, construireTetes } from './sol';
 import { enAttenteDUnBloc, lectureEssai, lireChaine, messageEcrit, messageInvente } from './source';
 import { Vie } from './vie';
@@ -50,10 +61,10 @@ import {
   construireEtoiles,
   ecartAuTrace,
   Etapes,
+  point,
   Rubans,
   sillage,
   tete,
-  TRAINEE,
   type Sillage,
 } from './traces';
 
@@ -178,11 +189,13 @@ let rues: Rues;
 let lumiere: LumiereRues;
 let effets: Effets;
 let bati: Bati;
+let jeu: Jeu;
 const objets = new Objets();
 const vie = new Vie();
 const rubans = new Rubans();
 const etoiles = construireEtoiles();
 const etapesVues = new Etapes();
+const faisceaux = new Faisceaux();
 
 let inventes = true;
 let messages: MessageOeuvre[] = [];
@@ -258,6 +271,7 @@ function appliquer(nouveaux: MessageOeuvre[], animer: boolean) {
   effets.changer(chaine.balades, depuis, partantes, anciennes.slice(depuis).some(compte));
   lumiere.envoyer();
   if (choisie && !baladeDe(choisie)) choisie = null;
+  effets.regarder(choisie);
   majTraces();
   majTextes();
 }
@@ -275,6 +289,26 @@ function majTraces() {
   rubans.construire(vus);
   etapesVues.montrer(sChoisi ?? fin);
   if (sChoisi) rubans.uniforms.uChoisi!.value = sChoisi.ordre;
+  // un faisceau sur le lieu de chaque balade visible ; un seul est fort
+  const fort = sChoisi ?? fin;
+  faisceaux.montrer(
+    vus
+      .filter((s) => s.balade.message.etat === 'lu')
+      .map((s) => {
+        const k = etapePrincipale(s.balade);
+        const e = s.balade.etapes[k]!;
+        const age = Math.max(0, (fin?.ordre ?? 0) - s.ordre);
+        return {
+          id: s.balade.message.id,
+          x: e.x,
+          y: e.y,
+          z: altitude(e.x, e.y),
+          couleur: COUL_TETE[s.balade.valeurs.emotion],
+          but: s === fort ? 1 : (sChoisi ? 0.08 : 0.2) * vieDe(age),
+          arrivee: s.tDebut + s.arrets[k]! / s.vitesse,
+        };
+      }),
+  );
 }
 
 function majTextes() {
@@ -292,6 +326,7 @@ function majTextes() {
 /** Choisit une balade : elle passe devant, épaisse, avec ses épingles ; les autres s'effacent. */
 function choisir(id: string | null, cadrer: boolean) {
   choisie = id;
+  effets.regarder(id);
   majTraces();
   majTextes();
   const b = baladeDe(id);
@@ -392,13 +427,15 @@ async function charger() {
   const cathedrale = construireCathedrale(texLampes, lumiere.texture);
   (cathedrale.uniforms.uCentre.value as THREE.Vector2).set(...centre);
   monde.add(cathedrale.mesh);
-  const noir = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false });
-  preparerOmbres([
-    [bati.mesh.geometry, bati.ombre],
-    [cathedrale.mesh.geometry, noir],
-  ]);
   await objets.charger();
-  monde.add(objets.groupe, vie.groupe, rubans.objet, etoiles.points, etapesVues.points);
+  monde.add(
+    objets.groupe,
+    vie.groupe,
+    rubans.objet,
+    etoiles.points,
+    etapesVues.points,
+    faisceaux.groupe,
+  );
 
   await etapeChargement('habitants');
   const pres = chercheurDeBatiments(bati);
@@ -408,23 +445,48 @@ async function charger() {
     chemin: (ax, ay, bx, by) => reseau.chemin(ax, ay, bx, by),
     demi: (a, b) => DEMI[reseau.classe.get(reseau.arete(a, b)) ?? 5] ?? 2.5,
   };
-  const { lieux, pris } = lieuxDeBalade(ville, centre, quartiers, (x, y) => pres(x, y, 30));
+  const { lieux, pris, recueillis } = lieuxDeBalade(ville, centre, quartiers, (x, y) =>
+    pres(x, y, 30),
+  );
+  // ni un lieu déjà nommé, ni un abri de jardin
+  const pasUnLogement = new Set(pris);
+  bati.aire.forEach((a, b) => {
+    if (a < MAISON_MIN) pasUnLogement.add(b);
+  });
   const [cx, cy] = posReperes['cathedrale-saint-nazaire']!;
   chaine = new Chaine({
     rues,
     lieux,
     depart: { nom: 'Cathédrale Saint-Nazaire', famille: 'culte', x: cx, y: cy, batiment: -1 },
     logement(x, y) {
-      const b = pres(x, y, 45, pris);
+      const b = pres(x, y, 45, pasUnLogement);
       if (b < 0 || Math.hypot(x - centre[0], y - centre[1]) > 1750) return null;
       const [bx, by] = [bati.cx[b]!, bati.cy[b]!];
       const nom = nomQuartier(quartiers[quartierDe(quartiers, bx, by)]!);
       return { nom, famille: 'habitat', x: bx, y: by, batiment: b };
     },
   });
-  effets = new Effets(quartiers, rues, lumiere, objets, vie, bati.poserEtages, () => {
+  const ombreChangee = () => {
     ombreAFaire = true;
-  });
+  };
+  const couches = [
+    new Flammes(),
+    new Volutes(),
+    new Pluie(),
+    new Confettis(),
+    new Fleurs(),
+    new Lampions(),
+    new Geants(),
+  ];
+  jeu = new Jeu(bati, ville, rues, recueillis, couches, ombreChangee);
+  monde.add(jeu.groupe);
+  const noir = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false });
+  preparerOmbres(
+    new THREE.Mesh(bati.mesh.geometry, bati.ombre),
+    new THREE.Mesh(cathedrale.mesh.geometry, noir),
+    jeu.ombres,
+  );
+  effets = new Effets(quartiers, rues, lumiere, objets, vie, jeu, bati.poserEtages, ombreChangee);
 
   // la vraie chaîne si un nœud répond, sinon des messages inventés (et la page le dit)
   const forces = demande.has('avant') || demande.get('source') === 'essai';
@@ -493,10 +555,11 @@ function chercheurDeBatiments({ cx, cy, exclu }: Bati) {
 
 // ---------- ombre du soleil (le jour) : une carte de profondeur vue du soleil ----------
 
-/** À refaire quand des bâtiments ont grandi. */
+/** À refaire quand des bâtiments ont grandi ou changé de forme, deux fois par seconde au plus. */
 let ombreAFaire = false;
+let derniereOmbre = 0;
 let rendreOmbres = () => {};
-function preparerOmbres(objets: [THREE.BufferGeometry, THREE.Material][]) {
+function preparerOmbres(...objets: THREE.Object3D[]) {
   const taille = Math.min(4096, renderer.capabilities.maxTextureSize);
   const rt = new THREE.WebGLRenderTarget(taille, taille);
   rt.depthTexture = new THREE.DepthTexture(taille, taille);
@@ -511,7 +574,7 @@ function preparerOmbres(objets: [THREE.BufferGeometry, THREE.Material][]) {
   cam.updateMatrixWorld();
   const g = new THREE.Group();
   placerMonde(g);
-  for (const [geo, mat] of objets) g.add(new THREE.Mesh(geo, mat));
+  g.add(...objets);
   const sc = new THREE.Scene();
   sc.add(g);
   sc.updateMatrixWorld(true);
@@ -624,10 +687,13 @@ function avancerBalades(dt: number) {
     n++;
     suivie = p;
   }
+  const vives = n;
+  n = Math.min(n, MAX_TETES);
+  n += eclairerChemin(n);
   for (let i = n; i < MAX_TETES; i++) U_TETES.uTeteP.value[i]!.w = 0;
   pos.needsUpdate = true;
   coul.needsUpdate = true;
-  etoiles.points.geometry.setDrawRange(0, n);
+  etoiles.points.geometry.setDrawRange(0, vives);
 
   if (suivre && suivie) {
     tmp.copy(versMonde(...suivie));
@@ -642,6 +708,34 @@ function avancerBalades(dt: number) {
         .addScaledVector(dir, d + (760 - d) * (1 - Math.exp(-dt)));
     }
   }
+}
+
+/** Les lumières du chemin fort éclairent aussi les façades : celles qu'on regarde, autant que les
+ *  places libres le permettent. Même position que dans le ruban (traces.ts). */
+function eclairerChemin(prises: number): number {
+  // quatre suffisent, et chacune coûte : en plein jour, elles ne se verraient pas
+  const places = U_JOUR.uNuitG.value > 0.12 ? Math.min(4, MAX_TETES - prises) : 0;
+  const s = sillages[(baladeDe(choisie)?.ordre ?? 0) - 1] ?? derniere();
+  if (places < 2 || !s || s.balade.message.etat !== 'lu') return 0;
+  const { emotion, energie, intensite } = s.balade.valeurs;
+  const ecart = ecartLumieres(energie);
+  const faite = Math.min(s.longueur, (t - s.tDebut) * s.vitesse);
+  const [cx, cy] = versDonnees(controles.target.x, controles.target.y);
+  const l: { p: [number, number, number]; d: number; bout: number }[] = [];
+  for (let d = (vitesseLumieres(energie) * TEMPS.value) % ecart; d < faite; d += ecart) {
+    const p = point(s, d);
+    l.push({ p, d: Math.hypot(p[0] - cx, p[1] - cy), bout: Math.min(1, d / 30, (faite - d) / 30) });
+  }
+  l.sort((a, b) => a.d - b.d);
+  // celle qui va perdre sa place s'est déjà éteinte : rien ne saute
+  const limite = l[places]?.d ?? Infinity;
+  const c = COUL_TETE[emotion];
+  l.slice(0, places).forEach(({ p, d, bout }, i) => {
+    const f = limite === Infinity ? 1 : 1 - THREE.MathUtils.smoothstep(d / limite, 0.7, 1);
+    U_TETES.uTeteP.value[prises + i]!.set(...p, 0.24 * f * bout * (0.6 + 0.4 * intensite));
+    U_TETES.uTeteC.value[prises + i]!.set(c.x, c.y, c.z);
+  });
+  return Math.min(places, l.length);
 }
 
 function image() {
@@ -666,9 +760,15 @@ function image() {
     lumiere.envoyer();
     dernierEnvoi = t;
   }
+  // moins de mouvement demandé : la pluie, les flammes et les sauts sont une image arrêtée
+  if (!reduit) TEMPS.value += dt;
   effets.animer(dt, reduit);
   vie.animer(dt, reduit);
-  if (ombreAFaire) rendreOmbres();
+  faisceaux.animer(t, dt, reduit);
+  if (ombreAFaire && t - derniereOmbre > 0.5) {
+    derniereOmbre = t;
+    rendreOmbres();
+  }
 
   const [tx, ty] = versDonnees(controles.target.x, controles.target.y);
   U_JOUR.uNuitG.value +=
@@ -707,6 +807,7 @@ function image() {
   ru.uPr!.value = pr;
   ru.uPx!.value = parPx;
   objets.uPx.value = parPx * pr;
+  U_PX.value = parPx;
   etapesVues.uniforms.uTemps.value = t;
   etapesVues.uniforms.uPr.value = pr;
   etoiles.uniforms.uTemps.value = t;
@@ -875,7 +976,7 @@ Object.assign(window, {
         ...versDonnees(controles.target.x, controles.target.y),
       );
     },
-    messages: (m?: MessageOeuvre[]) => (m ? appliquer(m, true) : messages),
+    messages: (m?: MessageOeuvre[], animer = true) => (m ? appliquer(m, animer) : messages),
     balades: () => chaine.balades,
     sillages: () => sillages,
     versMonde,
@@ -884,6 +985,8 @@ Object.assign(window, {
     tourner: (v: boolean) => (tourner = v),
     figer: (v: boolean) => (fige = v),
     reperes: posReperes,
+    jeu: () => jeu,
+    temps: TEMPS,
     camera,
     controles,
     renderer,

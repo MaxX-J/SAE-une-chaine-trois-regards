@@ -762,12 +762,17 @@ const FRAGMENT = /* glsl */ `
     // les dessus (terrasses, glacis) ne prennent qu'un peu de la lumière renvoyée
     proj += 0.05 * max(n.z, 0.0);
     L += ${glsl('#FFC48A')} * 1.3 * proj * allumage * step(mat, 1.5);
+    // les scènes d'à côté : pluie, lueur d'un incendie, brouillard (le monument, lui, ne joue pas)
+    vec4 amb = ambianceEn(vP.xy);
+    L *= 1.0 - 0.42 * amb.x * e.x;
+    L += lueurFeu(amb.z, h) * mix(1.4, 0.6, e.x);
     vec3 col = alb * L * rugueux;
 
     // verre : le jour un reflet du ciel, la nuit la lumière de l'intérieur (vitraux)
     col = mix(col, col + ${glsl('#7F9CC4')} * 0.18 * e.x * (0.5 + 0.5 * n.z), vitre);
     emis += dedans * vitre * mix(0.015, 1.0, allumage);
 
+    col = brouillard(col, amb.y, vP.xy, h, e);
     float bord = 1.0 - smoothstep(1350.0, 2000.0, distance(vP.xy, uCentre));
     col = mix(col * mix(0.15, 1.0, bord), mix(brume(), col, bord), e.x);
     emis *= bord * bord;
