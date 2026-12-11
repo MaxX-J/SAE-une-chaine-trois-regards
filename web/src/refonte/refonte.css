@@ -1,0 +1,2061 @@
+/*
+ * ESSAI REFONTE (refonte.html) · v7, réécrite d'un seul tenant.
+ *
+ * Direction : Béziers la nuit. Un fond bleu encre (jamais noir pur), la ville en monochrome, et une
+ * seule couleur d'accent, le halo, réservée à ce qui est vivant (action, progression, lumières).
+ * Surfaces : des cartes « verre sombre » à bord intérieur de 1 px, ombres teintées de nuit.
+ * Mouvement : entrées en cascade, ressort sur les interactions, transformations seulement
+ * (transform et opacity), et deux effets signature : le composeur qui devient le reçu, la grue.
+ *
+ * Bible DA respectée : Bricolage Grotesque titres 64/36/24, Atkinson Hyperlegible Next textes 18/15,
+ * JetBrains Mono pour les empreintes en 15, jamais moins de 15 px, palette v3.2 seulement.
+ * Tout le mouvement s'arrête avec prefers-reduced-motion (en bas du fichier).
+ */
+
+/* ---------- Jetons de l'essai ---------- */
+.refonte {
+  /* Palette v3.2 */
+  --nuit: #1c2140;
+  --crepuscule: #8a5672;
+  --halo: #ffcf86;
+  --lampadaire: #d69520;
+  --toit: #c46a43;
+  --facade: #e2d2b2;
+  --eau: #7fb1bd;
+
+  /* Dérivés de la nuit (un seul gris, teinté bleu) */
+  --fond: color-mix(in srgb, var(--nuit) 45%, #05060d);
+  --surface: color-mix(in srgb, var(--nuit) 70%, #0b0d1c);
+  --texte: #f6f1e6;
+  --texte-2: color-mix(in srgb, #f6f1e6 72%, var(--nuit));
+  --texte-3: color-mix(in srgb, #f6f1e6 56%, var(--nuit));
+  --trait: color-mix(in srgb, var(--facade) 14%, transparent);
+  --trait-fort: color-mix(in srgb, var(--facade) 26%, transparent);
+  --ombre:
+    0 1px 0 rgb(255 255 255 / 0.06) inset, 0 40px 80px -32px rgb(5 6 18 / 0.9),
+    0 12px 24px -12px rgb(5 6 18 / 0.6);
+
+  /* Mouvement */
+  --doux: cubic-bezier(0.22, 1, 0.36, 1);
+  --ressort: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141,
+    0.281 6.7%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1
+  );
+
+  color: var(--texte);
+  background: var(--fond);
+  -webkit-font-smoothing: antialiased;
+}
+
+.refonte ::selection {
+  color: var(--nuit);
+  background: var(--halo);
+}
+
+/* ---------- La scène ---------- */
+.refonte .ecran__carte {
+  background: var(--nuit) url('/images/ville-jour.jpg') 66% 42% / cover no-repeat;
+  background-blend-mode: luminosity;
+  filter: brightness(0.6) contrast(1.15);
+  transform: scale(1.03);
+}
+
+.refonte .ecran__carte::after {
+  background:
+    radial-gradient(48% 46% at 74% 50%, rgb(255 207 134 / 0.13), transparent 72%),
+    linear-gradient(
+      90deg,
+      var(--fond) 0%,
+      color-mix(in srgb, var(--fond) 94%, transparent) 34%,
+      color-mix(in srgb, var(--fond) 55%, transparent) 54%,
+      color-mix(in srgb, var(--fond) 10%, transparent) 78%,
+      color-mix(in srgb, var(--fond) 35%, transparent) 100%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--fond) 55%, transparent),
+      transparent 20%,
+      transparent 72%,
+      var(--fond)
+    );
+}
+
+/* Grain : un calque simple, sans mélange (rien à recalculer quand la grue bouge). */
+.refonte::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- En-tête ---------- */
+.refonte .ecran__entete {
+  position: sticky;
+  top: 0;
+  min-height: 76px;
+  padding: 20px clamp(20px, 5vw, 80px);
+  background: transparent;
+  border: 0;
+  transition:
+    min-height 300ms var(--doux),
+    background-color 300ms ease;
+}
+
+.refonte .ecran__accueil {
+  transform-origin: left center;
+  transition: transform 300ms var(--doux);
+}
+
+.refonte .ecran__entete[data-replie] {
+  min-height: 56px;
+  background: color-mix(in srgb, var(--fond) 88%, transparent);
+}
+
+.refonte .ecran__entete[data-replie] .ecran__accueil {
+  transform: scale(0.86);
+}
+
+/* ---------- La colonne ---------- */
+.refonte .ecran__contenu {
+  align-items: flex-start;
+  padding: clamp(12px, 4vh, 56px) clamp(20px, 5vw, 80px) 72px;
+}
+
+.refonte .ecran__contenu > .panneau {
+  display: grid;
+  gap: 24px;
+  width: min(100%, 640px);
+  margin: 0;
+  padding: 0;
+  color: var(--texte);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.refonte .surtitre {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 -4px;
+  font: var(--texte-petit);
+  font-weight: 700;
+  color: var(--texte-2);
+}
+
+/* Un point vivant : la chaîne tourne. */
+.surtitre__point {
+  width: 8px;
+  height: 8px;
+  background: var(--halo);
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgb(255 207 134 / 0.6);
+  animation: refonte-vivant 2.4s ease-out infinite;
+}
+
+.refonte .panneau__titre {
+  font: var(--titre-1);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.refonte .panneau__titre em {
+  font-style: normal;
+  color: var(--halo);
+}
+
+.refonte .panneau--suivi .panneau__titre {
+  font: var(--titre-2);
+}
+
+.refonte .panneau__titre:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--halo) 50%, transparent);
+  outline-offset: 8px;
+  border-radius: 6px;
+}
+
+.refonte .panneau__intro {
+  max-width: 46ch;
+  margin-top: -6px;
+  font: var(--texte-courant);
+  color: var(--texte-2);
+  text-wrap: pretty;
+}
+
+/* ---------- Le composeur : une carte de verre sombre ---------- */
+.composeur {
+  --mx: 50%;
+  --my: 0%;
+  position: relative;
+  isolation: isolate;
+  margin-top: 8px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.02)),
+    color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid var(--trait);
+  border-radius: 22px;
+  box-shadow: var(--ombre);
+  view-transition-name: carte;
+  transition:
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+/* Lumière qui suit le curseur, sur le fond et sur le bord. */
+.composeur::before,
+.composeur::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+
+.composeur::before {
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    rgb(255 207 134 / 0.07),
+    transparent 60%
+  );
+}
+
+.composeur::after {
+  padding: 1px;
+  background: radial-gradient(
+    260px circle at var(--mx) var(--my),
+    rgb(255 207 134 / 0.55),
+    transparent 70%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.composeur:hover::before,
+.composeur:hover::after {
+  opacity: 1;
+}
+
+.composeur:focus-within {
+  border-color: color-mix(in srgb, var(--halo) 38%, transparent);
+  box-shadow:
+    var(--ombre),
+    0 0 0 4px rgb(255 207 134 / 0.08);
+}
+
+/* Le champ, sans cadre : on écrit dans la carte. */
+.composeur .champ {
+  position: relative;
+  gap: 0;
+  padding: 18px 22px 4px;
+}
+
+.composeur .champ__libelle {
+  font: var(--texte-petit);
+  font-weight: 700;
+  color: var(--texte-3);
+  transition: color 250ms ease;
+}
+
+.composeur:focus-within .champ__libelle {
+  color: var(--halo);
+}
+
+.composeur .champ__zone {
+  min-height: 0;
+  padding: 10px 0 6px;
+  font: var(--texte-courant);
+  color: var(--texte);
+  caret-color: var(--halo);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  resize: none;
+  field-sizing: content;
+  min-block-size: 3lh;
+}
+
+.composeur .champ__zone::placeholder {
+  color: var(--texte-3);
+}
+
+.composeur .champ__zone:focus-visible {
+  border: 0;
+  box-shadow: none;
+}
+
+.composeur .champ__aide {
+  font: var(--texte-petit);
+  color: var(--texte-3);
+}
+
+/* Compteur en haut à droite, avec un anneau qui se remplit. */
+.composeur .champ__compteur {
+  position: absolute;
+  top: 16px;
+  right: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: var(--texte-petit);
+  font-variant-numeric: tabular-nums;
+  color: var(--texte-3);
+}
+
+.composeur .champ__compteur::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(var(--halo) calc(var(--rempli, 0) * 1turn), var(--trait-fort) 0);
+  mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+}
+
+.composeur .champ__compteur--trop {
+  color: #f0a39c;
+}
+
+.refonte .champ__erreur {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font: var(--texte-petit);
+  color: #f0a39c;
+  animation: refonte-secousse 380ms var(--doux);
+}
+
+.composeur .champ__erreur {
+  padding: 6px 0 2px;
+}
+
+/* Pied du composeur : l'accord à gauche, l'action à droite. */
+.composeur__pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 12px 12px 22px;
+  border-top: 1px solid var(--trait);
+}
+
+/* ---------- Interrupteur (case « J'ai compris ») ---------- */
+.interrupteur {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: var(--texte-petit);
+  color: var(--texte-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.interrupteur strong {
+  color: var(--texte);
+}
+
+.interrupteur__case {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 26px;
+  margin: 0;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid var(--trait-fort);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 250ms ease,
+    border-color 250ms ease;
+}
+
+.interrupteur__case::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background: var(--texte-2);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgb(5 6 18 / 0.5);
+  transition:
+    translate 450ms var(--ressort),
+    background-color 250ms ease;
+}
+
+.interrupteur__case:checked {
+  background: var(--halo);
+  border-color: var(--halo);
+}
+
+.interrupteur__case:checked::after {
+  translate: 16px 0;
+  background: var(--nuit);
+}
+
+.interrupteur__case:focus-visible {
+  outline: 2px solid var(--halo);
+  outline-offset: 3px;
+}
+
+.interrupteur__case[aria-invalid='true'] {
+  border-color: #f0a39c;
+  animation: refonte-secousse 380ms var(--doux);
+}
+
+/* ---------- Boutons ---------- */
+.refonte .bouton {
+  min-height: 48px;
+  padding: 0 10px 0 22px;
+  font: var(--texte-bouton);
+  color: var(--nuit);
+  background: var(--halo);
+  border: 0;
+  border-radius: 14px;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5) inset,
+    0 10px 30px -10px rgb(255 207 134 / 0.55);
+  transition:
+    transform 450ms var(--ressort),
+    box-shadow 300ms ease,
+    background-color 200ms ease;
+}
+
+.refonte .bouton:hover {
+  background: color-mix(in srgb, var(--halo) 88%, #fff);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5) inset,
+    0 14px 36px -10px rgb(255 207 134 / 0.75);
+  transform: translateY(-1px);
+}
+
+.refonte .bouton:active {
+  transform: scale(0.97);
+  transition-duration: 120ms;
+}
+
+.refonte .bouton:focus-visible {
+  outline: 2px solid var(--halo);
+  outline-offset: 3px;
+}
+
+.refonte .bouton[aria-busy='true'] {
+  color: var(--nuit);
+  background: var(--halo);
+}
+
+.refonte .bouton.bouton--secondaire {
+  padding: 0 22px;
+  color: var(--texte);
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+}
+
+.refonte .bouton.bouton--secondaire:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* Contenu du bouton : texte → chargement → coche, en fondu flou. */
+.bascule {
+  display: inline-grid;
+  place-items: center;
+}
+
+.bascule > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 200ms ease,
+    filter 200ms ease,
+    transform 300ms var(--doux);
+}
+
+.bascule__texte {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bascule__touche {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  font: 700 15px / 1 var(--police-texte);
+  color: var(--nuit);
+  background: rgb(28 33 64 / 0.12);
+  border-radius: 8px;
+}
+
+.bascule__charge,
+.bascule__coche {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.6);
+}
+
+.bascule__charge {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: refonte-tour 700ms linear infinite;
+}
+
+.bascule__coche {
+  width: 22px;
+  height: 22px;
+}
+
+.bascule[data-phase='charge'] .bascule__texte,
+.bascule[data-phase='coche'] .bascule__texte,
+.bascule[data-phase='coche'] .bascule__charge {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.92);
+}
+
+.bascule[data-phase='charge'] .bascule__charge,
+.bascule[data-phase='coche'] .bascule__coche {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+.bascule[data-phase='coche'] .bascule__coche {
+  animation: refonte-pop 500ms var(--ressort);
+}
+
+/* Lien d'action tertiaire. */
+.lien-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  font: var(--texte-bouton);
+  color: var(--texte);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.lien-action span {
+  transition: translate 450ms var(--ressort);
+}
+
+.lien-action:hover span {
+  translate: 4px 0;
+}
+
+.lien-action:focus-visible {
+  outline: 2px solid var(--halo);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ---------- Avertissement et messages ---------- */
+.avertissement {
+  display: flex;
+  gap: 10px;
+  max-width: 60ch;
+  margin: -4px 0 0;
+  padding-left: 2px;
+  font: var(--texte-petit);
+  color: var(--texte-3);
+  text-wrap: pretty;
+}
+
+.avertissement__icone {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--texte-2);
+}
+
+.refonte .message-etat {
+  color: var(--texte);
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid var(--trait);
+  border-radius: 14px;
+}
+
+/* Aide 3114 et dernière vérification : même verre que le composeur. */
+.refonte .carte-info--aide {
+  padding: 22px;
+  color: var(--texte);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--halo) 35%, transparent);
+  border-radius: 22px;
+  box-shadow: var(--ombre);
+}
+
+.refonte .numero {
+  color: var(--halo);
+}
+
+.refonte .panneau__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ---------- Suivi ---------- */
+.refonte .suivi {
+  display: grid;
+  gap: 20px;
+}
+
+.refonte .suivi__etat {
+  max-width: 40ch;
+  margin: -8px 0 0;
+  font: var(--texte-courant);
+  color: var(--texte-2);
+}
+
+/* Le reçu : le composeur devenu carte (même nom de transition de vue). */
+.recu {
+  display: grid;
+  gap: 22px;
+  padding: 22px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.02)),
+    color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid var(--trait);
+  border-radius: 22px;
+  box-shadow: var(--ombre);
+  view-transition-name: carte;
+}
+
+.recu__message {
+  margin: 0;
+  padding-left: 16px;
+  font: var(--texte-courant);
+  color: var(--texte);
+  border-left: 2px solid var(--halo);
+  text-wrap: pretty;
+}
+
+.recu__note {
+  margin: -6px 0 0;
+  font: var(--texte-petit);
+  color: var(--texte-3);
+}
+
+.recu__pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -22px -22px;
+  padding: 10px 14px 10px 22px;
+  border-top: 1px solid var(--trait);
+}
+
+.empreinte {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font: var(--texte-petit);
+  color: var(--texte-3);
+}
+
+.empreinte code {
+  font: var(--code-empreinte);
+  color: var(--halo);
+}
+
+/* La frise : quatre points reliés, l'or avance. */
+.frise {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.frise__etape {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.frise__etape:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 36px;
+  right: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--halo), var(--halo)) no-repeat 0 0 / 0% 100%,
+    var(--trait);
+  transition: background-size 1s var(--doux);
+}
+
+.frise__etape--fait:has(+ .frise__etape--fait)::after {
+  background-size:
+    100% 100%,
+    auto;
+}
+
+.frise__etape--fait:has(+ .frise__etape--en_cours)::after {
+  background-size:
+    55% 100%,
+    auto;
+}
+
+.frise__point {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font: 700 15px / 1 var(--police-texte);
+  color: transparent;
+  border: 1.5px solid var(--trait-fort);
+  border-radius: 50%;
+  transition:
+    background-color 400ms ease,
+    border-color 400ms ease,
+    color 400ms ease;
+}
+
+.frise__etape--fait .frise__point {
+  color: var(--nuit);
+  background: var(--halo);
+  border-color: var(--halo);
+  animation: refonte-pop 520ms var(--ressort);
+}
+
+.frise__etape--en_cours .frise__point {
+  border-color: var(--halo);
+  background: radial-gradient(circle, var(--halo) 0 4px, transparent 4.5px);
+  animation: refonte-vivant 2.4s ease-out infinite;
+}
+
+.frise__nom {
+  font: var(--texte-petit);
+  font-weight: 700;
+  color: var(--texte);
+}
+
+.frise__etape--a_venir .frise__nom {
+  color: var(--texte-3);
+}
+
+/* ---------- Crédit ---------- */
+.refonte .ecran__credit {
+  top: auto;
+  bottom: 16px;
+  right: 20px;
+  padding: 0;
+  font: var(--texte-petit);
+  color: var(--texte-3);
+  background: none;
+}
+
+.refonte .ecran__credit a {
+  color: inherit;
+}
+
+/* =====================================================================
+ * Le chantier
+ * ===================================================================== */
+.chantier {
+  margin: 0;
+  view-transition-name: chantier;
+  animation: refonte-chantier 1200ms var(--doux) both;
+}
+
+.chantier__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+@media (min-width: 1024px) {
+  .chantier {
+    position: fixed;
+    top: 52%;
+    left: calc(700px + (100vw - 700px) / 2);
+    z-index: 0;
+    width: min(calc(100vw - 800px), 760px, 92vh);
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+}
+
+.chantier__sol {
+  fill: var(--nuit);
+}
+
+.chantier__socle-g {
+  fill: color-mix(in srgb, var(--nuit) 80%, #000);
+}
+
+.chantier__socle-d {
+  fill: color-mix(in srgb, var(--nuit) 62%, #000);
+}
+
+.chantier__trame polyline {
+  fill: none;
+  stroke: rgb(246 241 230 / 0.06);
+  stroke-width: 1;
+}
+
+.chantier__trace {
+  fill: rgb(255 207 134 / 0.04);
+  stroke: rgb(255 207 134 / 0.4);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chantier__palette {
+  fill: color-mix(in srgb, var(--toit) 50%, var(--nuit));
+}
+
+.chantier__face-g {
+  fill: var(--facade);
+  stroke: rgb(28 33 64 / 0.2);
+  stroke-width: 0.6;
+}
+
+.chantier__face-d {
+  fill: color-mix(in srgb, var(--facade) 76%, var(--nuit));
+  stroke: rgb(28 33 64 / 0.2);
+  stroke-width: 0.6;
+}
+
+/* Un peu de variété, toujours dans la palette : façades rosées (crépuscule) ou ocrées (toit). */
+.chantier__bloc--b1 .chantier__face-g {
+  fill: color-mix(in srgb, var(--facade) 82%, var(--toit));
+}
+.chantier__bloc--b1 .chantier__face-d {
+  fill: color-mix(in srgb, color-mix(in srgb, var(--facade) 82%, var(--toit)) 76%, var(--nuit));
+}
+.chantier__bloc--b3 .chantier__face-g {
+  fill: color-mix(in srgb, var(--facade) 85%, var(--crepuscule));
+}
+.chantier__bloc--b3 .chantier__face-d {
+  fill: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--facade) 85%, var(--crepuscule)) 76%,
+    var(--nuit)
+  );
+}
+
+.chantier__dessus {
+  fill: color-mix(in srgb, var(--facade) 70%, #fff);
+}
+
+.chantier__toit {
+  fill: var(--toit);
+  stroke: rgb(28 33 64 / 0.2);
+  stroke-width: 0.6;
+}
+
+.chantier__fenetre {
+  fill: var(--nuit);
+  opacity: 0.8;
+}
+
+.chantier__fenetre--allumee {
+  fill: var(--halo);
+  opacity: 1;
+}
+
+.chantier__grue line,
+.chantier__grue path {
+  fill: none;
+  stroke: var(--lampadaire);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.chantier__treillis {
+  stroke-width: 1.2 !important;
+}
+
+.chantier__fleche {
+  stroke-width: 3.2 !important;
+}
+
+.chantier__tirant {
+  fill: none;
+  stroke: color-mix(in srgb, var(--facade) 60%, transparent);
+  stroke-width: 1;
+}
+
+.chantier__cable,
+.chantier__crochet {
+  stroke: var(--facade) !important;
+  stroke-width: 1.2 !important;
+}
+
+.chantier__contrepoids {
+  fill: color-mix(in srgb, var(--nuit) 60%, var(--facade));
+}
+
+.chantier__cabine {
+  fill: var(--lampadaire);
+}
+
+.chantier__chariot {
+  fill: var(--nuit);
+  stroke: var(--lampadaire);
+  stroke-width: 1;
+}
+
+.chantier__balise {
+  fill: var(--toit);
+  animation: refonte-balise 1.4s ease-in-out infinite;
+}
+
+.chantier__compte {
+  margin-top: -6px;
+  text-align: center;
+  font: var(--texte-petit);
+  font-variant-numeric: tabular-nums;
+  color: var(--texte-3);
+}
+
+/* Pendant le chantier, la ville recule. */
+:root[data-focal='ville'] .refonte .ecran__carte {
+  filter: brightness(0.48) contrast(1.15);
+}
+
+/* =====================================================================
+ * Entrées et transitions
+ * ===================================================================== */
+.refonte .panneau > * {
+  animation: refonte-entree 800ms var(--doux) both;
+}
+
+.refonte .panneau > :nth-child(1) {
+  animation-delay: 40ms;
+}
+.refonte .panneau > :nth-child(2) {
+  animation-delay: 110ms;
+}
+.refonte .panneau > :nth-child(3) {
+  animation-delay: 190ms;
+}
+.refonte .panneau > :nth-child(4) {
+  animation-delay: 270ms;
+}
+.refonte .panneau > :nth-child(5) {
+  animation-delay: 340ms;
+}
+.refonte .panneau > :nth-child(6) {
+  animation-delay: 400ms;
+}
+
+/* Le suivi ne s'anime pas lui-même : un filtre ou une transformation sur un parent casserait la
+ * position fixe du chantier pendant l'entrée. Ce sont ses enfants qui entrent. */
+.refonte .panneau > .suivi {
+  animation: none;
+}
+
+.suivi > :not(.chantier) {
+  animation: refonte-entree 800ms var(--doux) both;
+}
+
+.suivi > .recu {
+  animation-delay: 220ms;
+}
+
+.frise__etape {
+  animation: refonte-entree 700ms var(--doux) both;
+}
+.frise__etape:nth-child(2) {
+  animation-delay: 80ms;
+}
+.frise__etape:nth-child(3) {
+  animation-delay: 160ms;
+}
+.frise__etape:nth-child(4) {
+  animation-delay: 240ms;
+}
+
+/* Le composeur devient le reçu ; le chantier entre à part. */
+::view-transition-group(carte) {
+  animation-duration: 650ms;
+  animation-timing-function: var(--doux, ease);
+}
+
+::view-transition-old(carte),
+::view-transition-new(carte) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+::view-transition-old(carte) {
+  animation: 220ms ease-out both refonte-sortie;
+}
+
+::view-transition-new(carte) {
+  animation: 420ms 120ms ease-out both refonte-arrivee;
+}
+
+::view-transition-group(chantier) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 300ms;
+}
+
+@keyframes refonte-entree {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+
+@keyframes refonte-sortie {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+@keyframes refonte-arrivee {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+@keyframes refonte-pop {
+  0% {
+    transform: scale(0.5);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes refonte-vivant {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 207 134 / 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgb(255 207 134 / 0);
+  }
+}
+
+@keyframes refonte-secousse {
+  20% {
+    transform: translateX(-5px);
+  }
+  45% {
+    transform: translateX(4px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes refonte-tour {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes refonte-balise {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes refonte-chantier {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+    filter: blur(8px);
+  }
+}
+
+/* =====================================================================
+ * Téléphone et tablette
+ * ===================================================================== */
+@media (max-width: 1023px) {
+  .chantier {
+    width: min(100%, 520px);
+    justify-self: center;
+    margin: -8px 0 -12px;
+  }
+}
+
+@media (max-width: 599px) {
+  .refonte .panneau__titre {
+    font: var(--titre-2);
+  }
+
+  .refonte .panneau--suivi .panneau__titre {
+    font: var(--titre-3);
+  }
+
+  .refonte .ecran__carte {
+    background-position: 60% 0;
+  }
+
+  .refonte .ecran__carte::after {
+    background:
+      radial-gradient(70% 30% at 70% 10%, rgb(255 207 134 / 0.14), transparent 70%),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--fond) 30%, transparent) 0%,
+        color-mix(in srgb, var(--fond) 88%, transparent) 26%,
+        var(--fond) 42%
+      );
+  }
+
+  .refonte .ecran__contenu {
+    padding-top: 18vh;
+  }
+
+  .composeur__pied {
+    padding: 12px;
+  }
+
+  .composeur__pied .bouton {
+    flex: 1 1 100%;
+    min-height: 52px;
+  }
+
+  .frise__nom {
+    font-size: 15px;
+  }
+
+  .refonte .ecran__credit {
+    top: 64px;
+    bottom: auto;
+  }
+}
+
+/* =====================================================================
+ * Mouvement réduit
+ * ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .refonte *,
+  .refonte *::before,
+  .refonte *::after,
+  .chantier {
+    animation: none !important;
+    transition-duration: 1ms !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Le titre reçoit le focus par programme au changement d'écran (lecteurs d'écran) : pas d'anneau. */
+.refonte .panneau__titre:focus,
+.refonte .panneau__titre:focus-visible {
+  outline: none;
+}
+
+.refonte .suivi__etat {
+  max-width: 52ch;
+}
+
+/* Massif de la grue et ombre du socle. */
+.chantier__massif {
+  fill: color-mix(in srgb, var(--facade) 45%, var(--nuit));
+  stroke: rgb(255 207 134 / 0.25);
+  stroke-width: 0.8;
+}
+
+/* =====================================================================
+ * Intro : l'anneau se trace, le château monte, le nom s'écrit, l'emblème s'envole dans l'en-tête
+ * ===================================================================== */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* Le fond se retire pendant que l'emblème s'envole (l'emblème, lui, reste net). */
+.intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    60% 50% at 50% 48%,
+    color-mix(in srgb, var(--nuit) 80%, #000),
+    var(--fond) 70%
+  );
+  transition: opacity 650ms var(--doux) 100ms;
+}
+
+.intro[data-envol] {
+  pointer-events: none;
+}
+
+.intro[data-envol]::before {
+  opacity: 0;
+}
+
+.intro__marque {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.intro__embleme {
+  width: 168px;
+  height: 168px;
+  overflow: visible;
+  color: var(--embleme);
+  transform-origin: center;
+  transition: transform 800ms var(--doux);
+}
+
+/* 1 · L'anneau se trace en or, puis se remplit. */
+.intro__anneau-trait {
+  fill: none;
+  stroke: var(--halo);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    intro-trace 1100ms cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards,
+    intro-efface 400ms ease 1250ms forwards;
+}
+
+.intro__anneau-plein {
+  fill: currentColor;
+  opacity: 0;
+  animation: intro-apparait 450ms ease 1000ms forwards;
+}
+
+/* 2 · Le château monte derrière un masque, comme un bâtiment qu'on construit. */
+.intro__chateau {
+  fill: currentColor;
+  transform-box: fill-box;
+  clip-path: inset(100% 0 0 0);
+  animation: intro-monte 900ms var(--doux) 650ms forwards;
+}
+
+/* 3 · Une lueur s'allume derrière, une fois. */
+.intro__lueur {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-lueur 1400ms ease-out 1200ms forwards;
+}
+
+/* 4 · Le nom s'écrit lettre par lettre. */
+.intro__nom {
+  margin: 0;
+  font: var(--titre-2);
+  letter-spacing: -0.01em;
+  color: var(--embleme);
+  white-space: nowrap;
+}
+
+.intro__nom span {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.4em);
+  filter: blur(6px);
+  animation: intro-lettre 600ms var(--doux) forwards;
+}
+
+.intro[data-envol] .intro__nom {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 250ms ease,
+    transform 250ms ease;
+}
+
+/* L'en-tête attend que l'emblème arrive ; la page attend que l'intro s'en aille. */
+.refonte[data-intro] .ecran__entete .signature {
+  opacity: 0;
+}
+
+.refonte[data-intro='trace'] .panneau > *,
+.refonte[data-intro='trace'] .suivi > * {
+  animation-play-state: paused;
+}
+
+@keyframes intro-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes intro-efface {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-apparait {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-monte {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes intro-lueur {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes intro-lettre {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Un long mot sans espace ne fait plus déborder les cartes (ni le champ, ni le reçu). */
+.refonte .panneau > *,
+.suivi > *,
+.recu > * {
+  min-width: 0;
+}
+
+.recu__message,
+.composeur .champ__zone,
+.refonte .champ__erreur {
+  overflow-wrap: anywhere;
+}
+
+.recu__message {
+  max-height: 9lh;
+  overflow: auto;
+}
+
+/* L'ombre du socle : flou SVG (filter="url(#chantier-flou)"), plus de filtre CSS. */
+.chantier__ombre {
+  filter: url(#chantier-flou);
+  fill: #05060d;
+  opacity: 0.6;
+}
+
+/* =====================================================================
+ * Bibliothèque : une pilule flottante qui ouvre un panneau (dialog natif : focus piégé, Échap)
+ * ===================================================================== */
+.pilule {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 8px 0 18px;
+  font: var(--texte-bouton);
+  color: var(--texte);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--trait-fort);
+  border-radius: 999px;
+  box-shadow: var(--ombre);
+  cursor: pointer;
+  translate: -50% 0;
+  animation: pilule-arrive 700ms var(--doux) 900ms both;
+  transition:
+    transform 450ms var(--ressort),
+    border-color 250ms ease,
+    background-color 250ms ease;
+}
+
+.pilule:hover {
+  border-color: color-mix(in srgb, var(--halo) 45%, transparent);
+  transform: translateY(-2px);
+}
+
+.pilule:active {
+  transform: scale(0.97);
+}
+
+.pilule:focus-visible {
+  outline: 2px solid var(--halo);
+  outline-offset: 3px;
+}
+
+/* Trois blocs empilés : la chaîne. Ils se décalent au survol. */
+.pilule__pile {
+  display: grid;
+  gap: 2px;
+}
+
+.pilule__pile span {
+  width: 14px;
+  height: 4px;
+  background: var(--halo);
+  border-radius: 1px;
+  transition: translate 450ms var(--ressort);
+}
+
+.pilule__pile span:nth-child(2) {
+  opacity: 0.7;
+}
+
+.pilule__pile span:nth-child(3) {
+  opacity: 0.45;
+}
+
+.pilule:hover .pilule__pile span:nth-child(1) {
+  translate: -2px 0;
+}
+
+.pilule:hover .pilule__pile span:nth-child(3) {
+  translate: 2px 0;
+}
+
+.pilule__compte {
+  font: var(--texte-petit);
+  font-variant-numeric: tabular-nums;
+  color: var(--texte-3);
+}
+
+.pilule__touche {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  font: 700 15px / 1 var(--police-texte);
+  color: var(--texte-2);
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid var(--trait);
+  border-radius: 999px;
+}
+
+.refonte[data-intro] .pilule {
+  animation-play-state: paused;
+}
+
+@keyframes pilule-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* ---------- Le panneau ---------- */
+.biblio {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(560px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: var(--texte);
+  background: none;
+  border: 0;
+  overflow: visible;
+  translate: 104% 0;
+  transition:
+    translate 600ms var(--doux),
+    overlay 600ms allow-discrete,
+    display 600ms allow-discrete;
+}
+
+.biblio[open] {
+  translate: 0 0;
+}
+
+@starting-style {
+  .biblio[open] {
+    translate: 104% 0;
+  }
+}
+
+.biblio::backdrop {
+  background: rgb(5 6 13 / 0);
+  transition:
+    background-color 500ms ease,
+    overlay 500ms allow-discrete,
+    display 500ms allow-discrete;
+}
+
+.biblio[open]::backdrop {
+  background: rgb(5 6 13 / 0.6);
+}
+
+@starting-style {
+  .biblio[open]::backdrop {
+    background: rgb(5 6 13 / 0);
+  }
+}
+
+.biblio__feuille {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  margin-left: 12px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent 30%),
+    color-mix(in srgb, var(--surface) 96%, #000);
+  border-left: 1px solid var(--trait);
+  box-shadow: -40px 0 80px -20px rgb(5 6 18 / 0.8);
+}
+
+.biblio__tete {
+  display: grid;
+  gap: 16px;
+  padding: 24px 24px 14px;
+  border-bottom: 1px solid var(--trait);
+}
+
+.biblio__titre-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.biblio__titre {
+  margin: 0;
+  font: var(--titre-3);
+}
+
+.biblio__fermer {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--texte-2);
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    transform 450ms var(--ressort);
+}
+
+.biblio__fermer:hover {
+  background: rgb(255 255 255 / 0.1);
+  transform: rotate(90deg);
+}
+
+.biblio__fermer svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.biblio__intro {
+  margin: -8px 0 0;
+  font: var(--texte-petit);
+  color: var(--texte-3);
+}
+
+.biblio__essai {
+  color: var(--halo);
+}
+
+/* Recherche */
+.biblio__recherche {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid var(--trait);
+  border-radius: 14px;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.biblio__recherche:focus-within {
+  border-color: color-mix(in srgb, var(--halo) 45%, transparent);
+  box-shadow: 0 0 0 4px rgb(255 207 134 / 0.08);
+}
+
+.biblio__recherche svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--texte-3);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.biblio__recherche input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  font: var(--texte-courant);
+  color: var(--texte);
+  caret-color: var(--halo);
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.biblio__recherche input::placeholder {
+  color: var(--texte-3);
+}
+
+/* Filtres : contrôles segmentés et puces d'émotion */
+.biblio__filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.segment {
+  display: inline-flex;
+  padding: 3px;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+}
+
+.segment__choix {
+  min-height: 36px;
+  padding: 0 12px;
+  font: var(--texte-petit);
+  font-weight: 700;
+  color: var(--texte-3);
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  transition:
+    background-color 250ms ease,
+    color 250ms ease;
+}
+
+.segment__choix:hover {
+  color: var(--texte);
+}
+
+.segment__choix[aria-checked='true'] {
+  color: var(--nuit);
+  background: var(--halo);
+}
+
+.segment__choix:focus-visible,
+.puce:focus-visible,
+.biblio__tri:focus-visible,
+.biblio__effacer:focus-visible,
+.biblio__fermer:focus-visible {
+  outline: 2px solid var(--halo);
+  outline-offset: 2px;
+}
+
+.segment__nous {
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.biblio__emotions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px 0 10px;
+  font: var(--texte-petit);
+  color: var(--texte-2);
+  background: rgb(255 255 255 / 0.03);
+  border: 1px solid var(--trait);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    transform 450ms var(--ressort);
+}
+
+.puce:hover {
+  color: var(--texte);
+  border-color: var(--trait-fort);
+}
+
+.puce:active {
+  transform: scale(0.95);
+}
+
+.puce__point {
+  width: 10px;
+  height: 10px;
+  background: var(--teinte);
+  border-radius: 50%;
+  transition: box-shadow 250ms ease;
+}
+
+.puce[aria-pressed='true'] {
+  color: var(--texte);
+  background: color-mix(in srgb, var(--teinte) 18%, transparent);
+  border-color: color-mix(in srgb, var(--teinte) 70%, transparent);
+}
+
+.puce[aria-pressed='true'] .puce__point {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--teinte) 35%, transparent);
+}
+
+.biblio__barre {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.biblio__compte {
+  margin: 0 auto 0 0;
+  font: var(--texte-petit);
+  font-variant-numeric: tabular-nums;
+  color: var(--texte-3);
+}
+
+.biblio__effacer,
+.biblio__tri {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 6px;
+  font: var(--texte-petit);
+  font-weight: 700;
+  color: var(--texte-2);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.biblio__effacer {
+  color: var(--halo);
+}
+
+.biblio__effacer:hover,
+.biblio__tri:hover {
+  color: var(--texte);
+}
+
+/* La liste */
+.biblio__liste {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px 40px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.balade {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 14px;
+  padding: 12px 14px 12px 10px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.biblio[open] .balade {
+  animation: refonte-entree 500ms var(--doux) both;
+  animation-delay: calc(var(--i) * 35ms + 150ms);
+}
+
+.balade:hover {
+  background: rgb(255 255 255 / 0.04);
+  border-color: var(--trait);
+}
+
+.biblio__miniature {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.balade__corps {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.balade__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  font: var(--texte-petit);
+  color: var(--texte-3);
+}
+
+.balade__numero {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--texte-2);
+}
+
+.balade__noeud--nous {
+  color: var(--halo);
+}
+
+.balade__texte {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font: var(--texte-courant);
+  color: var(--texte);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.balade__texte--masque {
+  font: var(--texte-petit);
+  font-style: normal;
+  color: var(--texte-3);
+}
+
+.balade__etat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  font: var(--texte-petit);
+  color: var(--texte-3);
+}
+
+.balade__point {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--trait-fort);
+}
+
+.balade__point--confirme {
+  background: var(--facade);
+}
+
+.balade__point--lu {
+  background: var(--teinte, var(--halo));
+}
+
+.balade__point--en_attente,
+.balade__point--dans_un_bloc {
+  background: var(--halo);
+  animation: refonte-vivant 2.4s ease-out infinite;
+}
+
+.biblio__vide {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  padding: 40px 24px;
+  font: var(--texte-petit);
+  color: var(--texte-3);
+}
+
+.biblio__vide p {
+  margin: 0;
+}
+
+.biblio__vide-titre {
+  font: var(--texte-fort);
+  color: var(--texte);
+}
+
+@media (max-width: 599px) {
+  .biblio {
+    inset: auto 0 0 0;
+    width: 100vw;
+    height: 88dvh;
+    translate: 0 104%;
+  }
+
+  .biblio[open] {
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .biblio[open] {
+      translate: 0 104%;
+    }
+  }
+
+  .biblio__feuille {
+    margin: 0;
+    border-left: 0;
+    border-top: 1px solid var(--trait);
+    border-radius: 22px 22px 0 0;
+  }
+
+  .pilule {
+    bottom: 14px;
+  }
+
+  .pilule__touche {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pilule,
+  .biblio,
+  .biblio::backdrop,
+  .balade {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Fermeture de la bibliothèque ---------- */
+.biblio[data-fermeture] {
+  animation: biblio-sortie 420ms cubic-bezier(0.55, 0, 0.75, 0.2) forwards;
+}
+
+.biblio[data-fermeture]::backdrop {
+  animation: biblio-voile-sortie 420ms ease forwards;
+}
+
+/* Le contenu s'efface un peu avant le panneau, du bas vers le haut. */
+.biblio[data-fermeture] .biblio__liste {
+  animation: biblio-contenu-sortie 220ms ease forwards;
+}
+
+@keyframes biblio-sortie {
+  0% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 104% 0;
+  }
+}
+
+@keyframes biblio-voile-sortie {
+  from {
+    background: rgb(5 6 13 / 0.6);
+  }
+  to {
+    background: rgb(5 6 13 / 0);
+  }
+}
+
+@keyframes biblio-contenu-sortie {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+    filter: blur(4px);
+  }
+}
+
+@media (max-width: 599px) {
+  @keyframes biblio-sortie {
+    0% {
+      translate: 0 0;
+    }
+    100% {
+      translate: 0 104%;
+    }
+  }
+}
+
+/* La pilule « reçoit » le panneau qui se range. */
+.refonte:has(.biblio[data-fermeture]) .pilule {
+  /* Même liste que l'arrivée, pour ne pas la rejouer. */
+  animation:
+    pilule-arrive 700ms var(--doux) 900ms both,
+    pilule-recoit 700ms var(--ressort) 260ms;
+}
+
+@keyframes pilule-recoit {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
