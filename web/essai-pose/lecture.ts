@@ -40,40 +40,82 @@ const MOTS_EMOTION: [Exclude<Emotion, 'neutre'>, string][] = [
   ],
 ];
 const MOTS_LIEU: [Famille, string][] = [
-  ['culte', 'eglise* cathedrale* priere* prier dieu foi messe* cloche* mosquee* temple* mariage*'],
-  ['cimetiere', 'mort morte* deces decede* tombe tombes deuil enterre* cimetiere*'],
+  [
+    'culte',
+    'marier marie maries mariage* noces bapteme* communion* eglise* cathedrale* chapelle* ' +
+      'priere* prie pries prient prier dieu foi messe* cloche* cierge* mosquee* temple* ' +
+      'pretre* imam* ramadan benediction*',
+  ],
+  [
+    'cimetiere',
+    'mort morte* deces decede* tombe tombes deuil enterre* obseques funerail* cimetiere* ' +
+      'veuf veuve orphelin*',
+  ],
   [
     'nature',
-    'arbre* fleur* chien* chat chats chaton* oiseau* pigeon* foret* parc parcs jardin* printemps ' +
-      'automne hiver soleil animal animaux montagne* taureau*',
+    'arbre* fleur* plante* potager* chien* chat chats chaton* lapin* oiseau* pigeon* cheval ' +
+      'chevaux abeille* moustique* foret* campagne parc parcs jardin* printemps automne hiver ' +
+      'soleil neige* nuage* vent ciel lune etoile* animal animaux montagne* taureau*',
   ],
-  ['art', 'film* musee* theatre* peint* dessin* reve* cinema* photo* spectacle* poeme* tableau*'],
+  [
+    'art',
+    'film* serie series musee* theatre* peint* peins peindre dessin* sculpt* expo* artiste* ' +
+      'imagin* reve* cinema* photo* spectacle* poeme* tableau*',
+  ],
   [
     'commerce',
-    'halles achet* achat* courses magasin* argent euro* prix travail* boulot bureau* patron* ' +
-      'reunion* restaurant* resto* mange* repas cafe* pizza* boulanger* client* payer paye* ' +
-      'caissier* caissiere*',
+    'halles course courses achet* achat* magasin* boutique* supermarche* solde soldes vend ' +
+      'vends vendre vendu* argent euro* prix salaire* banque* facture* colis travail* taf ' +
+      'boulot job stage* chomage vire viree bureau* patron* collegue* reunion* restaurant* ' +
+      'resto* faim mange* repas pain kebab* burger* pizza* cafe* boulanger* client* payer ' +
+      'paye* caissier* caissiere*',
   ],
   [
     'savoir',
-    'ecole* cours prof profs professeur* examen* bac devoirs etudi* universite* lycee* college* iut ' +
-      'code* ordinateur* ia blockchain livre* appren* compris maths projet* soutenance* mediatheque*',
+    'ecole* classe* eleve* etudiant* cours prof profs professeur* exam exams examen* ' +
+      'partiel* oral bac devoirs revis* etudi* universite* lycee* college* iut ' +
+      'code* ordi ordis ordinateur* internet robot* ia blockchain lis lire livre* ' +
+      'bibliotheque* appren* compris maths science* projet* soutenance* mediatheque*',
   ],
   [
     'fete',
-    'marier marie maries mariage* noces fete* danse* soiree* concert* musique* chante* chanson* ' +
-      'match* foot* rugby sport* anniversaire* bar bars biere* vacances joue* jeu jeux feria*',
+    'marier marie maries mariage* noces fete* danse* soiree* concert* festival* musique* ' +
+      'guitare* piano rap chante* chanson* karaoke* match* foot* rugby basket tennis boxe ' +
+      'muscu courir footing sport* anniversaire* noel reveillon carnaval* bar bars biere* ' +
+      'apero* verre verres terrasse* vacances joue* jeu jeux feria*',
   ],
-  ['repere', 'ville* rue rues train* bus route* voiture* permis gare* mairie maire voyage* velo*'],
+  [
+    'repere',
+    'ville* rue rues train* bus route* bouchon* voiture* permis gare* mairie maire election* ' +
+      'vote* politique* president* manif* voyage* velo*',
+  ],
   [
     'habitat',
-    'maison* appart* famille* mere pere frere* soeur* maman papa voisin* loyer* cuisine* lit ' +
-      'chambre* enfant* bebe* escalier*',
+    'maison* appart* famille* mere pere frere* soeur* maman papa mamie mamy papi papy oncle ' +
+      'tante cousin* voisin* loyer* demenag* menage vaisselle lessive cuisine* lit canape* ' +
+      'dodo dors dormir dormi chambre* enceinte enfant* bebe* escalier*',
   ],
   [
     'eau',
-    'eau eaux pluie* pleut pleuv* riviere* mer plage* canal orb bateau* piscine* nage* inond*',
+    'eau eaux pluie* pleut pleuv* averse* orage* larme* riviere* fleuve* mer plage* vague vagues ' +
+      'canal ecluse* orb bateau* peche* poisson* piscine* baign* nage* inond*',
   ],
+];
+/** « le marché », lu avec son accent : sans lui, « je marche » irait aux Halles. */
+const MARCHE = /\b(le|un|du|au|les|des|ce|aux) marchés?(?!\p{L})/gu;
+/** Les mots à double sens, réécrits avant de chercher : [tournure sans accent, son sens]. */
+const TOURNURES: [RegExp, string][] = [
+  [/\bmorte?s? de rire\b/g, 'rire'],
+  [/\bmorte?s? de (faim|froid|soif|fatigue|peur|honte)\b/g, '$1'],
+  [/\b(telephone|ordi|ordinateur|batterie|voiture|portable) est morte?\b/g, '$1'],
+  [
+    /\bperdu (mon|ma|mes|notre|nos) (grands?[- ])?(pere|mere|parents?|frere|soeur|mari|femme|fils|fille|oncle|tante|papi|papy|mamie|mamy|bebe|amie?)\b/g,
+    'perdu deuil',
+  ],
+  [/\bil fait (tres |trop |si |super )?(beau|chaud|froid|moche|gris)\b/g, '$2 ciel'],
+  [/\b(le|un|du|mon|notre) rendus?\b/g, 'devoirs'],
+  [/\ben boite\b/g, 'soiree'],
+  [/\b(course a pied|faire la course)\b/g, 'sport'],
 ];
 const EMOJIS: [Exclude<Emotion, 'neutre'>, RegExp][] = [
   ['joie', /[😀😁😂🤣😊😍🥰😄😆🥳🎉💍👰🤵❤💕💖👏]/u],
@@ -94,12 +136,13 @@ const dans = (liste: string, mot: string) =>
 const borne = (v: number) => Math.min(1, Math.max(0, v));
 
 export function lireSansIA(texte: string): Valeurs {
-  const propre = texte
+  let propre = texte
     .toLowerCase()
+    .replace(MARCHE, '$1 halles')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .replace(/œ/g, 'oe')
-    .replace(/\bmorte?s? de rire\b/g, 'rire');
+    .replace(/œ/g, 'oe');
+  for (const [tournure, sens] of TOURNURES) propre = propre.replace(tournure, sens);
   const mots = propre.match(/[a-z]+/g) ?? [];
 
   // l'émotion qui a le plus d'indices ; à égalité, la première rencontrée
