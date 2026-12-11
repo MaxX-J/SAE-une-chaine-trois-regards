@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { Limiteur } from '../noeud/limites.js';
 import type { Noeud } from '../noeud/noeud.js';
 import { creerFiltre, TEXTES_REFUS, type Filtre } from './filtre.js';
+import { lireOeuvre } from './oeuvre.js';
 
 export const COOKIE_VISITEUR = 'visiteur';
 const ENCODAGE_INVALIDE = 'encodage.invalide';
@@ -106,6 +107,15 @@ export function creerApiApplication(noeud: Noeud, o: OptionsApplication = {}): e
       blocs_au_dessus: au_dessus,
     });
   });
+
+  // L'œuvre : les messages de la chaîne et leurs valeurs, jamais le texte d'un message masqué.
+  // Rien de nouveau : Express répond 304 (ETag), la page peut redemander toutes les 5 s.
+  app.get('/api/balades', (_req, res) =>
+    res.json({
+      hauteur: noeud.stockage.hauteur(),
+      messages: lireOeuvre(noeud.stockage.db, filtre, (b) => noeud.estConfirme(b)),
+    }),
+  );
 
   // L'écart d'horloge est affiché au binôme (6.4.3) ; il n'est pas dans GET /status entre nœuds.
   app.get('/api/etat', (_req, res) =>

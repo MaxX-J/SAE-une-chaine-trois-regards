@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F6F1E6" />
+    <title>balade béziers, essai « pose longue »</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F6F1E6'/%3E%3Cpath fill='%231C2140' fill-rule='evenodd' d='M10 4h3v2.5h2V4h2v2.5h2V4h3v15H10zM14 11.5a2 2 0 0 1 4 0V16h-4z'/%3E%3Cpath fill='%231C2140' d='M4.5 19.5c2.6 6 21 7.2 24-1.5-3.2 4.6-18 5.6-24 1.5z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/essai-pose/interface.css" />
+  </head>
+  <body>
+    <div id="scene"></div>
+
+    <main id="panneau" class="boite">
+      <p class="signature boite">
+        <svg viewBox="0 0 52 52" aria-hidden="true"><use href="#embleme" /></svg>
+        balade béziers
+      </p>
+
+      <form id="ecrire" novalidate hidden>
+        <label for="texte">Raconte un moment, une pensée ou une idée folle.</label>
+        <textarea
+          id="texte"
+          rows="2"
+          autocomplete="off"
+          aria-describedby="texteErreur texteAide"
+        ></textarea>
+        <p id="texteErreur" role="alert" hidden></p>
+        <p id="texteAide" class="petit">
+          Essai : ton message reste sur cet ordinateur. Les autres messages et toutes les valeurs
+          sont inventés.
+        </p>
+        <div class="envoi">
+          <span id="compteur">0 / 280</span>
+          <button id="envoyer" class="bouton bouton-principal" type="submit">
+            Partir en balade
+          </button>
+        </div>
+      </form>
+      <a id="versEcriture" class="bouton bouton-principal" href="/" hidden>Écrire un message</a>
+
+      <p id="statut" role="status"></p>
+
+      <section id="carte" class="tiroir boite" aria-label="La balade choisie" aria-live="polite">
+        <button id="carteFermer" class="fermer" type="button" aria-label="Fermer la balade" hidden>
+          ✕
+        </button>
+        <div id="carteCorps"></div>
+      </section>
+
+      <div class="onglets">
+        <button
+          id="ouvrirListe"
+          class="bouton"
+          type="button"
+          data-ouvre="liste"
+          aria-controls="liste"
+          aria-expanded="false"
+        >
+          <span>Balades (<span id="listeNombre">0</span>)</span>
+        </button>
+        <button
+          id="ouvrirLegende"
+          class="bouton"
+          type="button"
+          data-ouvre="legende"
+          aria-controls="legende"
+          aria-expanded="false"
+        >
+          Légende
+        </button>
+      </div>
+
+      <section id="liste" class="tiroir boite" aria-label="Toutes les balades, la dernière d’abord">
+        <button class="fermer" type="button" data-ferme aria-label="Fermer la liste">✕</button>
+        <h2>Toutes les balades</h2>
+        <div id="listeCorps"><p class="vide">Chargement des balades</p></div>
+      </section>
+
+      <details id="outils">
+        <summary>Outils de l’essai</summary>
+        <div>
+          <button id="dix" class="bouton" type="button" data-essai>Dix messages d’un coup</button>
+          <button id="auto" class="bouton" type="button" data-essai aria-pressed="true">
+            Messages automatiques
+          </button>
+          <button id="suivre" class="bouton" type="button" aria-pressed="false">
+            Suivre la balade en cours
+          </button>
+          <button id="tourner" class="bouton" type="button" aria-pressed="true">
+            La caméra tourne seule
+          </button>
+        </div>
+      </details>
+      <p id="source" class="petit"></p>
+    </main>
+
+    <div id="zoom" class="boite" role="group" aria-label="Zoom">
+      <button id="zoomPlus" type="button" aria-label="Zoomer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
+      <button id="zoomMoins" type="button" aria-label="Dézoomer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+      </button>
+      <button id="zoomTout" type="button" aria-label="Voir toute la ville">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+        </svg>
+      </button>
+    </div>
+
+    <aside id="legende" class="tiroir boite" aria-label="Légende">
+      <button class="fermer" type="button" data-ferme aria-label="Fermer la légende">✕</button>
+      <button
+        id="plier"
+        class="fermer plier"
+        type="button"
+        aria-label="Plier la légende"
+        aria-expanded="true"
+      >
+        −
+      </button>
+      <h2>Légende</h2>
+      <div class="legende-corps">
+        <h3>L’émotion d’un message, de jour puis de nuit</h3>
+        <ul id="emotions"></ul>
+        <h3>Ce que les messages changent</h3>
+        <ul class="effets">
+          <li>Maison au bord d’un chemin : la couleur du dernier passage</li>
+          <li>Toits et sol : l’émotion du quartier</li>
+          <li>De près, arbres et passants : sa saison, ses habits</li>
+        </ul>
+        <h3>L’humeur des quartiers, sur leurs 20 derniers messages</h3>
+        <ul id="quartiers"></ul>
+      </div>
+    </aside>
+
+    <p id="attribution">
+      ©
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer"
+        >OpenStreetMap</a
+      >
+      (ODbL), Overture Maps, IGN
+    </p>
+
+    <div id="chargement" data-etat="charge">
+      <svg class="embleme" viewBox="0 0 52 52" aria-hidden="true">
+        <g id="embleme" fill="#1C2140" fill-rule="evenodd">
+          <path
+            d="M12.12 33.22C13.47 26.94 17.06 23.8 21.1 22.45V7.63H19.31V4.49H21.55V6.29H23.35V4.49H25.59V6.29H27.39V4.49H29.63V7.63H27.84V14.37L33.22 11.22L39.51 15.26V22.9C42.2 24.69 44 27.39 44.45 30.08C39.51 34.12 32.33 37.26 25.14 38.16C19.31 38.61 14.82 37.26 12.12 33.22ZM22.9 17.96V13.47A1.57 1.57 0 0 1 26.04 13.47V17.96ZM30.08 22.45V18.41A1.12 1.12 0 0 1 32.33 18.41V22.45ZM34.57 22.45V18.41A1.12 1.12 0 0 1 36.82 18.41V22.45Z"
+          />
+          <path
+            d="M7.18 31.43C4.49 39.51 15.26 44.45 27.84 42.2C39.51 39.96 48.49 33.22 48.94 26.49C51.63 34.12 42.2 43.1 28.73 46.24C14.37 49.39 .9 43.1 7.18 31.43Z"
+          />
+        </g>
+      </svg>
+      <p class="nom">balade béziers</p>
+      <ol aria-label="La ville se construit">
+        <li id="charge-terrain" data-etat="cours">Le terrain</li>
+        <li id="charge-chantier">Le chantier</li>
+        <li id="charge-facades">Les façades</li>
+        <li id="charge-habitants">Les habitants</li>
+      </ol>
+      <div id="chargementErreur" role="alert">
+        <p>La ville n’a pas pu se charger.</p>
+        <button id="reessayer" class="bouton bouton-principal" type="button">Réessayer</button>
+      </div>
+    </div>
+
+    <script type="module" src="/essai-pose/main.ts"></script>
+  </body>
+</html>

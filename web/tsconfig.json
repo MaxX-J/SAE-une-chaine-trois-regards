@@ -9,7 +9,9 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "resolveJsonModule": true
   },
-  "include": ["src", "../src/commun/contenu.ts"]
+  "include": ["src", "essai-ville", "essai-pose", "../src/commun/contenu.ts"],
+  "exclude": ["essai-ville/outils"]
 }

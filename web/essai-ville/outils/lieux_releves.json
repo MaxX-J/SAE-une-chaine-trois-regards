@@ -1,0 +1,1355 @@
+{
+ "_source": {
+  "ign": "IGN BD TOPO V3, couche batiment (WFS data.geopf.fr, Licence Ouverte 2.0) : ligne qui décrit le lieu (nature précise, usage non résidentiel, puis la plus haute)",
+  "ortho": "IGN BD ORTHO (WMS data.geopf.fr, ORTHOIMAGERY.ORTHOPHOTOS) : médiane RVB des pixels du toit du bâtiment principal, ombres écartées ; tuile = part des pixels rouges. Script : outils/mesure_toits.js, lancé dans le navigateur le 08/12/2026."
+ },
+ "lieux": {
+  "Théâtre Municipal@43.34436,3.21577": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 17.6,
+    "sol": 64.0,
+    "toit_min": 81.5,
+    "toit_max": 83.3,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     185,
+     173,
+     163
+    ],
+    "tuile": 0.17
+   }
+  },
+  "Théâtre des Franciscains@43.34518,3.22357": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 17.8,
+    "sol": 55.2,
+    "toit_min": 73.0,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     215,
+     188,
+     177
+    ],
+    "tuile": 0.69
+   }
+  },
+  "Musée des Beaux Arts Fayet@43.34261,3.21103": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 15.6,
+    "sol": 64.2,
+    "toit_min": 79.8,
+    "toit_max": 81.5,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     209,
+     183,
+     169
+    ],
+    "tuile": 0.58
+   }
+  },
+  "Musée Taurin@43.34093,3.2123": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 13.9,
+    "sol": 62.9,
+    "toit_min": 76.8,
+    "toit_max": 77.9,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     200,
+     170,
+     155
+    ],
+    "tuile": 0.85
+   }
+  },
+  "Musée Fabregat@43.34146,3.21121": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 15.9,
+    "sol": 66.5,
+    "toit_min": 82.4,
+    "toit_max": 84.9,
+    "annee": 1850
+   },
+   "ortho": {
+    "rgb": [
+     190,
+     166,
+     155
+    ],
+    "tuile": 0.59
+   }
+  },
+  "Ancien théâtre de Béziers@43.34105,3.21363": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Résidentiel",
+    "hauteur": 15.7,
+    "sol": 54.8,
+    "toit_min": 70.5,
+    "toit_max": 74.9,
+    "annee": 1880
+   },
+   "ortho": {
+    "rgb": [
+     209,
+     177,
+     165
+    ],
+    "tuile": 0.69
+   }
+  },
+  "Musée du Catch@43.34071,3.21898": {
+   "ortho": {
+    "rgb": [
+     189,
+     176,
+     165
+    ],
+    "tuile": 0.01
+   }
+  },
+  "Basilique Saint-Aphrodise@43.34707,3.21487": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 16.8,
+    "sol": 65.0,
+    "toit_min": 81.8,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     187,
+     172,
+     161
+    ],
+    "tuile": 0.1
+   }
+  },
+  "Église de l'Immaculée Conception@43.34061,3.22602": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 20.1,
+    "sol": 43.2,
+    "toit_min": 63.3,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     188,
+     168,
+     148
+    ],
+    "tuile": 0.36
+   }
+  },
+  "Église Sainte-Madeleine@43.34494,3.213": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 13.3,
+    "sol": 66.0,
+    "toit_min": 79.3,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     193,
+     181,
+     169
+    ],
+    "tuile": 0.04
+   }
+  },
+  "Église de la Sainte-Famille@43.34643,3.22631": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 13.6,
+    "sol": 71.1,
+    "toit_min": 84.7,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     197,
+     181,
+     178
+    ],
+    "tuile": 0.24
+   }
+  },
+  "Église Saint-Jacques@43.33773,3.21382": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 11.3,
+    "sol": 49.3,
+    "toit_min": null,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     200,
+     186,
+     170
+    ],
+    "tuile": 0.05
+   }
+  },
+  "Église Saint-Joseph@43.35185,3.21792": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 6.2,
+    "sol": 58.8,
+    "toit_min": 65.0,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     193,
+     161,
+     150
+    ],
+    "tuile": 0.67
+   }
+  },
+  "Église Saint-Jude@43.34049,3.21017": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 13.2,
+    "sol": 29.3,
+    "toit_min": 42.5,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     198,
+     176,
+     160
+    ],
+    "tuile": 0.7
+   }
+  },
+  "Église Des Pénitents Bleus@43.34346,3.21554": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 12.6,
+    "sol": 64.9,
+    "toit_min": 77.5,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     202,
+     189,
+     175
+    ],
+    "tuile": 0.05
+   }
+  },
+  "Temple@43.34609,3.22267": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Religieux",
+    "hauteur": 12.0,
+    "sol": 55.6,
+    "toit_min": 67.6,
+    "toit_max": 72.1,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     136,
+     138,
+     134
+    ],
+    "tuile": 0.21
+   }
+  },
+  "Chapelle du Bon Pasteur@43.34771,3.2156": {
+   "ign": {
+    "nature": "Eglise",
+    "usage": "Religieux",
+    "hauteur": 11.6,
+    "sol": 64.8,
+    "toit_min": 76.4,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     170,
+     169,
+     168
+    ],
+    "tuile": 0.08
+   }
+  },
+  "Mosquée Annour@43.33713,3.21806": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 10.2,
+    "sol": 19.9,
+    "toit_min": 30.1,
+    "toit_max": 30.8,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     197,
+     186,
+     176
+    ],
+    "tuile": 0
+   }
+  },
+  "Chapelle Sainte-Rita@43.33986,3.21514": {
+   "ign": {
+    "nature": "Chapelle",
+    "usage": "Religieux",
+    "hauteur": 13.8,
+    "sol": 42.5,
+    "toit_min": 56.3,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     208,
+     156,
+     135
+    ],
+    "tuile": 0.9
+   }
+  },
+  "Lieu de culte (sans nom dans OSM)@43.35223,3.21311": {
+   "ortho": {
+    "rgb": [
+     155,
+     146,
+     142
+    ],
+    "tuile": 0.02
+   }
+  },
+  "Mosquée El Fath@43.33814,3.213": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Résidentiel",
+    "hauteur": 11.0,
+    "sol": 25.0,
+    "toit_min": 36.0,
+    "toit_max": 36.8,
+    "annee": 1900
+   },
+   "ortho": {
+    "rgb": [
+     181,
+     165,
+     145
+    ],
+    "tuile": 0.15
+   }
+  },
+  "Moulin Cordier@43.345,3.20692": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 14.2,
+    "sol": 8.8,
+    "toit_min": 23.0,
+    "toit_max": 25.3,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     184,
+     168,
+     155
+    ],
+    "tuile": 0.28
+   }
+  },
+  "Stade Nautique Léo Lagrange@43.34363,3.23": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Sportif",
+    "hauteur": 11.2,
+    "sol": 61.3,
+    "toit_min": null,
+    "toit_max": 74.2,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     204,
+     211,
+     205
+    ],
+    "tuile": 0
+   }
+  },
+  "Gymnase Lucie Aubrac@43.35118,3.22266": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Sportif",
+    "hauteur": 10.8,
+    "sol": 72.3,
+    "toit_min": null,
+    "toit_max": 83.7,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     168,
+     173,
+     175
+    ],
+    "tuile": 0
+   }
+  },
+  "Halle aux sport du four à chaux@43.34962,3.21084": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Sportif",
+    "hauteur": 9.5,
+    "sol": 21.5,
+    "toit_min": 31.1,
+    "toit_max": 31.8,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     207,
+     218,
+     201
+    ],
+    "tuile": 0
+   }
+  },
+  "Palais des Congrès@43.34257,3.22031": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 15.0,
+    "sol": 46.9,
+    "toit_min": 61.8,
+    "toit_max": 62.5,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     163,
+     166,
+     168
+    ],
+    "tuile": 0
+   }
+  },
+  "Équipement sportif (sans nom dans OSM)@43.33103,3.22469": {
+   "ign": {
+    "nature": "Tribune",
+    "usage": "Sportif",
+    "hauteur": 7.1,
+    "sol": 10.0,
+    "toit_min": 17.1,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     229,
+     231,
+     226
+    ],
+    "tuile": 0
+   }
+  },
+  "L'usine à gaz@43.33597,3.21264": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 15.4,
+    "sol": 10.8,
+    "toit_min": 26.2,
+    "toit_max": 32.8,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     143,
+     132,
+     131
+    ],
+    "tuile": 0
+   }
+  },
+  "Espace Perréal@43.34575,3.23183": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 13.2,
+    "sol": 63.3,
+    "toit_min": 76.5,
+    "toit_max": 78.4,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     178,
+     151,
+     138
+    ],
+    "tuile": 0.36
+   }
+  },
+  "Clinique Champeau Méditerranée@43.34574,3.22741": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 13.5,
+    "sol": 67.8,
+    "toit_min": null,
+    "toit_max": 83.1,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     185,
+     183,
+     177
+    ],
+    "tuile": 0.02
+   }
+  },
+  "Cité Judiciaire de Béziers@43.33616,3.22693": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 15.3,
+    "sol": 16.3,
+    "toit_min": null,
+    "toit_max": 32.2,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     200,
+     200,
+     196
+    ],
+    "tuile": 0
+   }
+  },
+  "Clinique La Pergola@43.35102,3.23076": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 12.9,
+    "sol": 82.4,
+    "toit_min": 95.3,
+    "toit_max": 95.6,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     165,
+     162,
+     162
+    ],
+    "tuile": 0.1
+   }
+  },
+  "Ancien Palais de Justice@43.34116,3.21037": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 20.8,
+    "sol": 60.9,
+    "toit_min": 81.8,
+    "toit_max": 83.0,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     204,
+     183,
+     163
+    ],
+    "tuile": 0.48
+   }
+  },
+  "Béziers Principal@43.34897,3.22128": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 14.4,
+    "sol": 66.5,
+    "toit_min": 80.9,
+    "toit_max": 82.7,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     169,
+     168,
+     165
+    ],
+    "tuile": 0
+   }
+  },
+  "Conseil Départemental Antenne Sociale de Béziers@43.34706,3.21672": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 13.2,
+    "sol": 62.8,
+    "toit_min": null,
+    "toit_max": 80.2,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     203,
+     171,
+     155
+    ],
+    "tuile": 0.69
+   }
+  },
+  "Sous-Préfecture de Béziers@43.34588,3.21767": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 12.0,
+    "sol": 59.8,
+    "toit_min": 71.8,
+    "toit_max": 74.3,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     158,
+     158,
+     155
+    ],
+    "tuile": 0
+   }
+  },
+  "CPAM de l'Hérault@43.3368,3.22455": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 18.1,
+    "sol": 26.9,
+    "toit_min": null,
+    "toit_max": 46.2,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     189,
+     189,
+     184
+    ],
+    "tuile": 0
+   }
+  },
+  "Gare SNCF de Béziers Bat Annexe@43.33619,3.22005": {
+   "ortho": {
+    "rgb": [
+     150,
+     147,
+     142
+    ],
+    "tuile": 0.01
+   }
+  },
+  "Police nationale@43.34552,3.21713": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 9.1,
+    "sol": 61.5,
+    "toit_min": null,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     214,
+     217,
+     216
+    ],
+    "tuile": 0
+   }
+  },
+  "La Prison@43.34128,3.20933": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 16.9,
+    "sol": 56.5,
+    "toit_min": 73.4,
+    "toit_max": 78.6,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     203,
+     186,
+     170
+    ],
+    "tuile": 0.15
+   }
+  },
+  "Béziers Faubourg du Pont@43.34511,3.21689": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 17.1,
+    "sol": 60.6,
+    "toit_min": 77.8,
+    "toit_max": 79.9,
+    "annee": 1991
+   },
+   "ortho": {
+    "rgb": [
+     205,
+     166,
+     152
+    ],
+    "tuile": 0.67
+   }
+  },
+  "Chambre de Commerce et d'Industrie Centre formalite Entre@43.34309,3.21602": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 19.0,
+    "sol": 60.0,
+    "toit_min": 79.0,
+    "toit_max": 82.5,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     201,
+     169,
+     160
+    ],
+    "tuile": 0.58
+   }
+  },
+  "CPAM@43.34259,3.22472": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 12.1,
+    "sol": 47.5,
+    "toit_min": 59.6,
+    "toit_max": 60.9,
+    "annee": 1996
+   },
+   "ortho": {
+    "rgb": [
+     196,
+     170,
+     156
+    ],
+    "tuile": 0.72
+   }
+  },
+  "Bâtiment public (sans nom dans OSM)@43.35201,3.21767": {
+   "ortho": {
+    "rgb": [
+     168,
+     166,
+     165
+    ],
+    "tuile": 0
+   }
+  },
+  "Maison de quartier Martin Luther King@43.33843,3.21012": {
+   "ortho": {
+    "rgb": [
+     195,
+     170,
+     147
+    ],
+    "tuile": 0.62
+   }
+  },
+  "Béziers Citadelle@43.34181,3.21585": {
+   "ortho": {
+    "rgb": [
+     179,
+     182,
+     181
+    ],
+    "tuile": 0
+   }
+  },
+  "Antenne sociale Lorraine Conseil Départemental@43.34664,3.22114": {
+   "ortho": {
+    "rgb": [
+     199,
+     168,
+     149
+    ],
+    "tuile": 0.64
+   }
+  },
+  "Maison Natale de Jean Moulin@43.3471,3.22113": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Résidentiel",
+    "hauteur": 18.3,
+    "sol": 60.9,
+    "toit_min": 79.2,
+    "toit_max": 81.2,
+    "annee": 1900
+   },
+   "ortho": {
+    "rgb": [
+     203,
+     178,
+     160
+    ],
+    "tuile": 0.76
+   }
+  },
+  "Gare de Cars Bus Occitan@43.34535,3.21746": {
+   "ortho": {
+    "rgb": [
+     214,
+     214,
+     211
+    ],
+    "tuile": 0.06
+   }
+  },
+  "Lycée professionnel Jean Mermoz@43.34908,3.23391": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 5.9,
+    "sol": 70.2,
+    "toit_min": 76.1,
+    "toit_max": 76.7,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     184,
+     185,
+     182
+    ],
+    "tuile": 0
+   }
+  },
+  "Lycée professionnel privé le Sacré-Cœur@43.3477,3.21304": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 13.6,
+    "sol": 64.2,
+    "toit_min": 77.8,
+    "toit_max": 81.3,
+    "annee": 1997
+   },
+   "ortho": {
+    "rgb": [
+     197,
+     162,
+     146
+    ],
+    "tuile": 0.82
+   }
+  },
+  "Lycée général et technologique La Trinité@43.3463,3.21983": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 17.0,
+    "sol": 60.4,
+    "toit_min": 77.4,
+    "toit_max": 78.9,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     209,
+     180,
+     163
+    ],
+    "tuile": 0.64
+   }
+  },
+  "Collège La Dullague@43.34386,3.23331": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 8.2,
+    "sol": 55.5,
+    "toit_min": 63.7,
+    "toit_max": 64.8,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     173,
+     167,
+     156
+    ],
+    "tuile": 0.32
+   }
+  },
+  "Lycée général et technologique Henri IV@43.34346,3.20993": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 22.7,
+    "sol": 58.8,
+    "toit_min": 81.5,
+    "toit_max": 83.6,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     215,
+     195,
+     183
+    ],
+    "tuile": 0.34
+   }
+  },
+  "Collège Lucie Aubrac@43.35214,3.22215": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 10.9,
+    "sol": 73.6,
+    "toit_min": 84.5,
+    "toit_max": 86.1,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     155,
+     154,
+     151
+    ],
+    "tuile": 0
+   }
+  },
+  "Institut Universitaire de Technologie de Béziers@43.34666,3.22233": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 16.5,
+    "sol": 56.4,
+    "toit_min": null,
+    "toit_max": null,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     159,
+     161,
+     159
+    ],
+    "tuile": 0
+   }
+  },
+  "Médiathèque André Malraux@43.34796,3.22352": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Commercial et services",
+    "hauteur": 19.3,
+    "sol": 60.2,
+    "toit_min": null,
+    "toit_max": 79.9,
+    "annee": 2008
+   },
+   "ortho": {
+    "rgb": [
+     189,
+     191,
+     189
+    ],
+    "tuile": 0
+   }
+  },
+  "Université Paul Valéry Centre universitaire Du Guesclin@43.34847,3.22461": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 13.2,
+    "sol": 62.1,
+    "toit_min": 75.3,
+    "toit_max": 76.4,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     238,
+     240,
+     239
+    ],
+    "tuile": 0
+   }
+  },
+  "Collège Paul Riquet@43.3452,3.21892": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 21.0,
+    "sol": 53.3,
+    "toit_min": 74.3,
+    "toit_max": 75.8,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     193,
+     173,
+     164
+    ],
+    "tuile": 0.55
+   }
+  },
+  "École (sans nom dans OSM)@43.33734,3.22757": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 8.2,
+    "sol": 24.0,
+    "toit_min": 32.2,
+    "toit_max": 32.4,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     163,
+     164,
+     164
+    ],
+    "tuile": 0
+   }
+  },
+  "Campus du Port Neuf@43.33461,3.21972": {
+   "ign": {
+    "nature": "Indifférenciée",
+    "usage": "Indifférencié",
+    "hauteur": 11.5,
+    "sol": 12.0,
+    "toit_min": null,
+    "toit_max": 39.1,
+    "annee": null
+   },
+   "ortho": {
+    "rgb": [
+     200,
+     199,
+     191
+    ],
+    "tuile": 0.01
+   }
+  },
+  "École primaire Riquet-Renan@43.34255,3.22291": {
+   "ortho": {
+    "rgb": [
+     241,
+     245,
+     246
+    ],
+    "tuile": 0.01
+   }
+  },
+  "École élémentaire Gaveau-Macé@43.33876,3.21351": {
+   "ortho": {
+    "rgb": [
+     202,
+     169,
+     143
+    ],
+    "tuile": 0.84
+   }
+  },
+  "École maternelle Cordier@43.34699,3.22339": {
+   "ortho": {
+    "rgb": [
+     158,
+     158,
+     154
+    ],
+    "tuile": 0
+   }
+  },
+  "École élémentaire Cordier@43.34732,3.22384": {
+   "ortho": {
+    "rgb": [
+     161,
+     158,
+     155
+    ],
+    "tuile": 0
+   }
+  },
+  "Collège Sainte-Madeleine@43.34474,3.21177": {
+   "ortho": {
+    "rgb": [
+     180,
+     157,
+     150
+    ],
+    "tuile": 0.33
+   }
+  },
+  "École primaire Pintat Les Oiseaux@43.35099,3.20963": {
+   "ortho": {
+    "rgb": [
+     180,
+     167,
+     158
+    ],
+    "tuile": 0.01
+   }
+  },
+  "École primaire Notre-Dame - Saint-Pierre@43.34106,3.22564": {
+   "ortho": {
+    "rgb": [
+     164,
+     147,
+     140
+    ],
+    "tuile": 0.34
+   }
+  },
+  "École (sans nom dans OSM)@43.33956,3.22991": {
+   "ortho": {
+    "rgb": [
+     146,
+     147,
+     142
+    ],
+    "tuile": 0.14
+   }
+  },
+  "École élémentaire Casimir Péret@43.34446,3.23337": {
+   "ortho": {
+    "rgb": [
+     202,
+     171,
+     150
+    ],
+    "tuile": 0.93
+   }
+  },
+  "École Maternelle Paul Balmigère@43.3505,3.22418": {
+   "ortho": {
+    "rgb": [
+     151,
+     149,
+     154
+    ],
+    "tuile": 0.01
+   }
+  },
+  "Ecloe élémentaire Pellisson A. Comte@43.35168,3.21646": {
+   "ortho": {
+    "rgb": [
+     202,
+     162,
+     146
+    ],
+    "tuile": 0.92
+   }
+  },
+  "École élémentaire Pellisson Barbeyrac@43.35128,3.21632": {
+   "ortho": {
+    "rgb": [
+     178,
+     156,
+     148
+    ],
+    "tuile": 0.47
+   }
+  },
+  "École (sans nom dans OSM)@43.34408,3.21001": {
+   "ortho": {
+    "rgb": [
+     213,
+     164,
+     140
+    ],
+    "tuile": 0.93
+   }
+  },
+  "École Lakanal@43.34615,3.21218": {
+   "ortho": {
+    "rgb": [
+     192,
+     160,
+     141
+    ],
+    "tuile": 0.69
+   }
+  },
+  "School Sévigné@43.34924,3.21922": {
+   "ortho": {
+    "rgb": [
+     194,
+     151,
+     138
+    ],
+    "tuile": 0.77
+   }
+  },
+  "École maternelle les Oiseaux@43.3511,3.20896": {
+   "ortho": {
+    "rgb": [
+     184,
+     170,
+     159
+    ],
+    "tuile": 0.05
+   }
+  },
+  "Ecole Occitane Calandréta l'Ametlier@43.34964,3.21956": {
+   "ortho": {
+    "rgb": [
+     206,
+     173,
+     154
+    ],
+    "tuile": 0.91
+   }
+  },
+  "École maternelle Riquet-Renan@43.34223,3.22329": {
+   "ortho": {
+    "rgb": [
+     203,
+     164,
+     143
+    ],
+    "tuile": 0.9
+   }
+  },
+  "École maternelle Pellisson@43.35113,3.21677": {
+   "ortho": {
+    "rgb": [
+     224,
+     180,
+     157
+    ],
+    "tuile": 0.96
+   }
+  },
+  "École Calandréta Los Fabreguiers@43.33959,3.21736": {
+   "ortho": {
+    "rgb": [
+     205,
+     166,
+     151
+    ],
+    "tuile": 0.83
+   }
+  },
+  "École élémentaire Roland@43.3458,3.21478": {
+   "ortho": {
+    "rgb": [
+     217,
+     197,
+     183
+    ],
+    "tuile": 0.51
+   }
+  },
+  "Lo Cirdòc - Mediatèca occitana@43.34721,3.22308": {
+   "ortho": {
+    "rgb": [
+     182,
+     173,
+     161
+    ],
+    "tuile": 0
+   }
+  },
+  "École élémentaire Mairan@43.34412,3.21498": {
+   "ortho": {
+    "rgb": [
+     216,
+     188,
+     175
+    ],
+    "tuile": 0.84
+   }
+  },
+  "Nursery School Carpentier@43.34949,3.21923": {
+   "ortho": {
+    "rgb": [
+     204,
+     179,
+     167
+    ],
+    "tuile": 0.76
+   }
+  },
+  "Nursery School Carnot@43.33853,3.2142": {
+   "ortho": {
+    "rgb": [
+     209,
+     171,
+     151
+    ],
+    "tuile": 0.98
+   }
+  },
+  "École Maternelle Paul Bert@43.3421,3.22304": {
+   "ortho": {
+    "rgb": [
+     199,
+     165,
+     147
+    ],
+    "tuile": 0.85
+   }
+  }
+ }
+}
